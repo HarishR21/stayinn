@@ -38,3 +38,10 @@ Short chronological log so each new Codex conversation knows where the previous 
 - Unverified accounts use email OTP only. Account approval remains separate. Restricted approved hotel fields stay immutable for Admins too.
 - Documentation only. No application tests. Verify local links, decision IDs, whitespace and master integrity before committing.
 - Next resolve REQ-003 open questions, then discuss Round 4 catalog and inventory. Do not silently choose OTP limits or change hotel states.
+
+### SES-004 - 2026-12-29 - Round 3.1 verification and account lifecycle
+
+- Updated docs/02-requirements/03-auth-and-rbac-matrix.md and docs/01-product/04-business-requirements.md. DEC-044 through DEC-050 cover all seven answers. DEC-048 supersedes DEC-040.
+- Verify public registrations via OTP before activation. Invite additional Admins by email. All verified roles may use either login method. Demo accounts are preverified.
+- Documentation only. Local links and decision references checked. No application tests.
+- Next discuss Round 4 catalog and inventory before editing. See 01-implementation-status.md for remaining rule reviews.

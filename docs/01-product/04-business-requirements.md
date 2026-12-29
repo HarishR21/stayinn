@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | PRD-004 |
 | Status | Draft |
-| Version | 0.1 |
+| Version | 0.3 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 04](../requirements/hotel-booking-platform.md) |
@@ -48,7 +48,7 @@ Admin rejection requires a reason. The partner can correct and resubmit the reje
 
 An existing pending booking can still be paid within its original ten minutes. A confirmed guest may change dates once under the normal availability, repricing and difference settlement rules. Suspension does not extend deadlines or grant additional permissions. Preserve check-in, check-out and eligible post-stay reviews. Historical reports remain available to Admin.
 
-Guests and Partners may deactivate themselves. Admins can deactivate and reactivate eligible Guest and Partner accounts. Active bookings prevent deactivation and partner hotels must first be suspended. See [account controls](../02-requirements/03-auth-and-rbac-matrix.md).
+Guests and Partners may deactivate themselves. Admins can deactivate and reactivate eligible Guest and Partner accounts. Active bookings prevent deactivation. Suspend only APPROVED hotels before deactivation. PENDING_APPROVAL, REJECTED and SUSPENDED hotels do not block it. Deny hotel approval or reactivation while the owner is deactivated. See [account controls](../02-requirements/03-auth-and-rbac-matrix.md).
 
 ## Revision history
 
@@ -56,3 +56,4 @@ Guests and Partners may deactivate themselves. Admins can deactivate and reactiv
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 2 access and onboarding |
 | 0.2 | 2026-12-29 | Harish R | Round 3 account and access rules |
+| 0.3 | 2026-12-29 | Harish R | Clarify deactivation by hotel state (DEC-048) |

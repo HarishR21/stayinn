@@ -6,13 +6,13 @@ Updated 2026-12-29 | Planning | Submission due 31 December 2026 evening
 |---|---|---|
 | Round 1 product scope | Decisions confirmed, product documents in draft | See DEC-021 through DEC-023 and SES-001 |
 | Round 2 actors and onboarding | Decisions recorded | See DEC-024 through DEC-032 and PRD-004 |
-| Round 3 identity and authorization | Core decisions recorded | Resolve REQ-003 open questions before Round 4 |
+| Round 3 identity and authorization | Round 3.1 decisions recorded | REQ-003 v0.2, DEC-044 through DEC-050 |
+| Round 4 catalog and inventory | Awaiting discussion | Define room counts, maintenance and catalog rules |
 | Requirements, architecture, modules and delivery | Planned in [index](../README.md) | Specify in subsequent rounds |
 | Backend, API, web portals, tests, seed data and hosting | No implementation verified | Track by module and test as work proceeds |
 
 ## Pending review before implementation
 
-- DEC-040. Pending and rejected hotels cannot be suspended. Clarify account deactivation for their owners. DEC-041 closes approved hotel corrections.
 
 - Master sections 01 and 02 B.5, DEC-013. Aggregate checks alone cannot verify a specific per-room allocation.
 - Section 02 A.1, DEC-014. Clarify the 180-day boundary and same-day cutoff.

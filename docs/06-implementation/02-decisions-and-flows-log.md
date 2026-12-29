@@ -46,12 +46,19 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-037` | 2026-12-29 | Credentials | 12 to 128 characters, upper and lower case, number and special character. Adaptive hashing. Throttle after five failures in 15 minutes by account and IP with automatic recovery. | Generic failures. Never store plaintext. | `Locked` |
 | `DEC-038` | 2026-12-29 | Timeouts | Idle and absolute limits in minutes: Guest 30/1440, Partner 30/720, Admin 15/480. Multiple sessions allowed. | Logout ends current session. Credential changes and deactivation revoke all. | `Locked` |
 | `DEC-039` | 2026-12-29 | Recovery | One-use email reset link valid 15 minutes. Current password required for ordinary password changes. Edit name and mobile only. | Immutable email. | `Locked` |
-| `DEC-040` | 2026-12-29 | Deactivation | Guest and Partner self-deactivation or Admin action only without active bookings. Suspend partner hotels first. Admin reactivates eligible accounts. | Preserve operational access for ongoing obligations. | `Locked` |
+| `DEC-040` | 2026-12-29 | Deactivation | Guest and Partner self-deactivation or Admin action only without active bookings. Suspend partner hotels first. Admin reactivates eligible accounts. | Preserve operational access for ongoing obligations. | `SUPERSEDED by DEC-048` |
 | `DEC-041` | 2026-12-29 | Hotel fields | No Partner or Admin corrections to restricted fields after approval. | DEC-028 allowlist remains in force. | `Locked` |
 | `DEC-042` | 2026-12-29 | Admins | Seed one Admin. Admins can create other Admins with equal authority. | No public Admin registration. | `Locked` |
 | `DEC-043` | 2026-12-29 | Audit | Record security and operational changes per REQ-003, excluding credentials, codes and tokens. | Preserve mandatory booking transition history. | `Locked` |
+| `DEC-044` | 2026-12-29 | OTP | Six random decimal digits, keyed hash, five-minute lifetime, five verification attempts, 60-second resend delay and five requests per account per 15 minutes. | Single use. Resend invalidates the old code. | `Locked` |
+| `DEC-045` | 2026-12-29 | Registration | Verify the email by OTP in the registration flow before creating the account and activating its password. | Abandoned registration grants no credentials. | `Locked` |
+| `DEC-046` | 2026-12-29 | Demo | Preverify seeded accounts and approve seeded Partners. | Reviewers can use passwords. | `Locked` |
+| `DEC-047` | 2026-12-29 | Admin invitation | Admin supplies name and email. A single-use email activation link verifies the address and allows password setup. | No public Admin registration. | `Locked` |
+| `DEC-048` | 2026-12-29 | Deactivation | Guest or Partner self-deactivation and Admin deactivation require no active bookings. Suspend only APPROVED hotels before deactivation. PENDING_APPROVAL, REJECTED and SUSPENDED hotels do not block it. Deny hotel approval or reactivation while the owner is deactivated. | Admin reactivates eligible accounts. Supersedes DEC-040. | `Locked` |
+| `DEC-049` | 2026-12-29 | Delivery | On OTP delivery failure show a generic error, allow rate-limited retries and preserve account and booking data. | Only verified users can use passwords. | `Locked` |
+| `DEC-050` | 2026-12-29 | Login | All verified roles including Admin choose email OTP or email and password. | No mandatory second step. | `Locked` |
 
-See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-043.
+See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 
 
 ---
