@@ -12,6 +12,11 @@ import org.springframework.security.web.csrf.CsrfException;
 @Configuration
 class WebSecurity {
     @Bean
+    org.springframework.security.crypto.password.PasswordEncoder passwords() {
+        return new org.springframework.security.crypto.argon2.Argon2PasswordEncoder(16, 32, 1, 19456, 2);
+    }
+
+    @Bean
     Clock clock() {
         return Clock.systemUTC();
     }
