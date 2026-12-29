@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-006 |
 | Status | Draft |
-| Version | 0.5 |
+| Version | 0.6 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -92,6 +92,20 @@ Use an independent database transaction per concurrent request and a controlled 
 | AC-NSH-02 | FR-NSH-01 | For the same unpaid three-night desk stay, record only INR 9,281.88 due and no refund. A one-night prepaid no-show releases no later nights and creates no refund. |
 | AC-NSH-03 | FR-NSH-01 | Race check-in and the no-show sweep. A committed check-in before the cutoff excludes no-show. If the cutoff has arrived while still confirmed, reject check-in even when the sweep is delayed. |
 
+## Reviews and reporting
+
+| ID | Requirement | Expected result |
+|---|---|---|
+| AC-REV-01 | FR-REV-01 | Accept one review by the owner after normal or early checkout, even months later. Reject a different Guest and all other booking states. A multi-room stay permits one submission. Race two submissions and verify exactly one persists. Reject edits. |
+| AC-REV-02 | FR-REV-01 | Accept integer ratings 1 and 5 with no text or 1,000 characters. Reject 0, 6, a fractional rating, a missing rating and 1,001 characters. |
+| AC-REV-03 | FR-REV-02 | A hotel with published ratings 5 and 4 receives a rating-only 4 from another completed booking. Show three reviews and 4.3 immediately. Verify public first name and stay month without contact details or booking reference. |
+| AC-RPT-01 | FR-RPT-01 | Select one city, hotel and date range. Verify consistent cards, charts and tables. Deny Guest and Partner access to platform report endpoints. |
+| AC-RPT-02 | FR-RPT-02 | With 100 active, ten blocked, 72 occupied and INR 180,000 occupied revenue, expect 80%, INR 2,500 ADR and INR 2,000 RevPAR. With available stock and no stays, show zero occupancy, N/A ADR and zero RevPAR. With zero capacity show N/A for all three. |
+| AC-RPT-03 | FR-RPT-02 | Of 100 previously confirmed arrivals, 20 cancelled and eight missed arrival. Expect 20% cancellation and 10% no-show. Adding expired or cancelled unpaid holds does not change either rate. All cancelled gives N/A for no-show. Count a moved stay only under its revised arrival. |
+| AC-RPT-04 | FR-RPT-03 | For the BR-COM-03 no-show example show INR 7,866 revenue, 1,179.90 commission and 6,686.10 payout in the hotel's city, with zero occupied revenue. Collecting an outstanding INR 9,281.88 later clears the receivable without adding revenue. |
+| AC-RPT-05 | FR-RPT-03 | On an early departure with INR 4,000 occupied net and INR 2,000 unused net, the 15% commission is 600 if unused nights are refunded or 900 if retained. Occupied revenue remains 4,000 in both cases. A fully refunded cancellation and a zero-value booking each yield zero commission. |
+| AC-COM-02 | FR-COM-02 | Accept 0%, 12.75% and 100%. Reject negative rates, over 100% and more than two decimal places. Verify the audit record. Change 15% to 20% after booking. On INR 10,000 retained net the existing moved booking earns INR 1,500 commission and a new booking earns INR 2,000. |
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -101,3 +115,4 @@ Use an independent database transaction per concurrent request and a controlled 
 | 0.3 | 2026-12-29 | Harish R | Round 7 pricing and coupon boundary and concurrency scenarios. |
 | 0.4 | 2026-12-29 | Harish R | Round 8 payment, cancellation and modification checks. |
 | 0.5 | 2026-12-29 | Harish R | Round 9 desk and no-show boundary checks. |
+| 0.6 | 2026-12-29 | Harish R | Round 10 review concurrency, report calculations and commission cases. |

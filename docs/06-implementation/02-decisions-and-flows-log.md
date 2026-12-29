@@ -141,6 +141,19 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-132` | 2026-12-29 | Late departure | Flag overdue stays after 11:00 on the scheduled departure date. No extra fee or automatic checkout. | Prevent assignment while occupied. | `Locked` |
 | `DEC-133` | 2026-12-29 | No-show | At 23:59 apply NO_SHOW to unarrived confirmed stays. Charge first night, refund paid excess, release later nights and notify Guest. | Retain coupon use, audit the system action and block check-in. | `Locked` |
 | `DEC-134` | 2026-12-29 | Housekeeping | No housekeeping state or cleaning approval in v1. | Availability still depends on bookings and maintenance. | `Locked` |
+| `DEC-135` | 2026-12-29 | Review content | Require an integer rating of 1 to 5. Written feedback is optional up to 1,000 characters. | Rating-only reviews count. | `Locked` |
+| `DEC-136` | 2026-12-29 | Review edits | Published reviews are immutable. | No edit workflow. | `Locked` |
+| `DEC-137` | 2026-12-29 | Review eligibility | Allow one review per owned CHECKED_OUT booking with no time limit. | Includes early checkout. | `Locked` |
+| `DEC-138` | 2026-12-29 | Publication | Publish immediately with first name, stay month, rating and any text. | No moderation queue. | `Locked` |
+| `DEC-139` | 2026-12-29 | Rating | Use the arithmetic mean of all published ratings. Display one decimal place. | Recalculate on publication. | `Locked` |
+| `DEC-140` | 2026-12-29 | Hotel metrics | Compute daily hotel occupancy, ADR and RevPAR from actual occupied room-nights, sellable capacity and occupied room revenue. | N/A for zero denominators. | `Locked` |
+| `DEC-141` | 2026-12-29 | Booking rates | Group previously confirmed bookings by scheduled arrival. Exclude cancellations from the no-show denominator. | Exclude holds never confirmed. | `Locked` |
+| `DEC-142` | 2026-12-29 | Recognition | Recognize occupied nights as consumed and applicable retained charges when incurred. | Show outstanding desk amounts separately. | `Locked` |
+| `DEC-143` | 2026-12-29 | Commission base | Use retained discounted pre-tax amounts, including retained charges and excluding refunds. | No commission on a fully refunded or fully discounted stay. | `Locked` |
+| `DEC-144` | 2026-12-29 | Rate snapshot | Preserve the commission rate at booking creation, including after date changes. | Later rate changes apply to new bookings. | `Locked` |
+| `DEC-145` | 2026-12-29 | Rate controls | Admin maintains each hotel rate from 0% to 100% inclusive with up to two decimals and a 15% default. | Audit every change. | `Locked` |
+| `DEC-146` | 2026-12-29 | Dashboard | Admin filters by date range, city and hotel. Present operational and financial metrics as cards, charts and detailed tables. | Includes daily hotel trends and city revenue and commission. | `Locked` |
+| `DEC-147` | 2026-12-29 | Payouts | Calculate and display partner payouts in Admin reports only. | No transfer or manual payout processing. Monthly CSV remains FUT-03. | `Locked` |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 
@@ -173,6 +186,10 @@ See [refund and change rules](../02-requirements/02-business-rules.md#cancellati
 ### 2.5 Check-In, Check-Out & No-Show Flow
 
 See [front desk rules](../02-requirements/02-business-rules.md#front-desk-and-no-shows) for DEC-123 through DEC-134. Update unpaid desk balances on date changes. Collect the full balance and assign all rooms together from noon until the 23:59 cutoff. Process no-shows once. Use the 11:00 boundary for early release regardless of refund. Never automatically check out an overdue stay.
+
+### 2.6 Reviews and reporting
+
+See [review and settlement rules](../02-requirements/02-business-rules.md#reviews-and-ratings) for DEC-135 through DEC-147. Publish one immutable review per completed booking. Use occupied nights for operating metrics and arrival dates for cancellation and no-show rates. Retained charges use the original booking commission rate. Calculate payouts without fund transfers.
 
 ---
 

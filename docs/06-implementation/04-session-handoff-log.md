@@ -89,3 +89,10 @@ Short chronological log so each new Codex conversation knows where the previous 
 - Check in all rooms from 12:00 until 23:59 exclusive after full settlement. At 23:59 retain the first night for no-shows. Early checkout through 11:00 releases that night's inventory, later departures release subsequent nights only. Never auto-check out.
 - Planning checks cover references, decision IDs, example times and financial calculations. No application, scheduler or database tests run.
 - Next discuss Round 10 reviews, reports and settlement. Distinguish consumed inventory, actual occupancy and retained charges. See docs/02-requirements/02-business-rules.md and 01-implementation-status.md.
+
+### SES-011 - 2026-12-29 - Round 10 reviews and reporting
+
+- Updated PRD-001, PRD-003, PRD-004, REQ-001, REQ-002, REQ-005, REQ-006 and ARC-005. DEC-135 through DEC-147 cover reviews, metrics, rate snapshots and payouts.
+- Reviews publish once per checked-out booking. Separate occupied revenue from retained charges, and revenue from cash collection. See docs/02-requirements/02-business-rules.md for formulas and the no-show example.
+- Documentation checks cover links, decision and acceptance coverage, sample rates and settlement arithmetic. No application or database tests run.
+- Next discuss Round 11 notifications and automation. Reconcile DEC-018 job triggers and DEC-020 Admin permissions before implementation.

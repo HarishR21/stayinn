@@ -13,7 +13,8 @@ Updated 2026-12-29 | Planning | Submission due 31 December 2026 evening
 | Round 7 pricing, GST and coupons | Decisions recorded | [REQ-002](../02-requirements/02-business-rules.md), DEC-098 through DEC-108 |
 | Round 8 payments and refunds | Decisions recorded | [REQ-002](../02-requirements/02-business-rules.md#cancellation-and-refunds), DEC-109 through DEC-122 |
 | Round 9 front desk and no-shows | Decisions recorded | [REQ-002](../02-requirements/02-business-rules.md#front-desk-and-no-shows), DEC-123 through DEC-134 |
-| Round 10 reviews and reports | Awaiting discussion | Ratings, daily metrics, revenue, commission and settlement |
+| Round 10 reviews and reports | Decisions recorded | [REQ-002](../02-requirements/02-business-rules.md#reporting-and-settlement), DEC-135 through DEC-147 |
+| Round 11 notifications and automation | Awaiting discussion | Event recipients, delivery, retries and scheduler access |
 | Requirements, architecture, modules and delivery | Planned in [index](../README.md) | Specify in subsequent rounds |
 | Backend, API, web portals, tests, seed data and hosting | No implementation verified | Track by module and test as work proceeds |
 

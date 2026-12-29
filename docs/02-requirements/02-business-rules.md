@@ -4,15 +4,15 @@
 |---|---|
 | Doc ID | REQ-002 |
 | Status | Draft |
-| Version | 0.6 |
+| Version | 0.7 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
-| Source Reference | [Master sections 01, 02 A-C/E/F, 03 and 04](../requirements/hotel-booking-platform.md) |
-| Related Docs | [Business requirements](../01-product/04-business-requirements.md), [permissions](03-auth-and-rbac-matrix.md), [DEC-051 through DEC-066](../06-implementation/02-decisions-and-flows-log.md) |
+| Source Reference | [Master sections 01, 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
+| Related Docs | [Business requirements](../01-product/04-business-requirements.md), [permissions](03-auth-and-rbac-matrix.md), [DEC-051 through DEC-147](../06-implementation/02-decisions-and-flows-log.md) |
 
 ## Scope
 
-Rounds 4 through 9 cover catalog, inventory, search, booking, pricing, coupons, payments, cancellations, date changes and front desk operations. Enforce every rule on the server, including ownership checks. Use hotel-local stay dates and store event timestamps in UTC.
+Rounds 4 through 10 cover catalog, inventory, search, booking, pricing, coupons, payments, cancellations, date changes, front desk operations, reviews and reports. Enforce every rule on the server, including ownership checks. Use hotel-local stay dates and store event timestamps in UTC.
 
 ## Catalog and uploads
 
@@ -124,7 +124,7 @@ Determine the arrival condition once per stay. Test occupancy separately on ever
 
 **BR-PRC-04 (DEC-101 to DEC-103).** Use exact decimal arithmetic with BigDecimal. Preserve precision through adjustments. Subtract the allocated coupon before tax. Round each final room-night net to two decimals using HALF_UP. Apply 12% GST below INR 7,500.00 or 18% from INR 7,500.00 to that net, rounding each tax amount HALF_UP to two decimals. Sum the line nets and taxes for the booking. Store the inputs, adjustments, discount shares, nets, rates and taxes at creation. Subsequent rate or occupancy changes cannot reprice an existing booking. A permitted date change requires a new quote.
 
-**BR-COM-01 (DEC-108).** Apply the hotel's commission percentage, default 15%, to the sum of discounted room amounts before GST. Subtract commission from that base for the Partner payout. Do not include taxes in either amount. Settlement adjustments after cancellations, no-shows and early departures remain for later rounds.
+**BR-COM-01 (DEC-108).** Apply the hotel's commission percentage captured at booking creation, default 15%, to the sum of discounted room amounts before GST. Subtract commission from that base for the Partner payout. Do not include taxes in either amount. See BR-COM-02 for settlement adjustments.
 
 ## Coupon rules
 
@@ -242,6 +242,53 @@ Show the Partner the unused nights and their total from the current locked snaps
 
 Use the locked first-night charge including discounts and GST under BR-CAN-01. Automatically refund the prepaid excess under BR-REF-01. For an unpaid desk stay replace the outstanding stay total with just the first-night amount due. A one-night prepaid stay has no refundable remainder. Retain consumed coupon usage, audit the SYSTEM transition and notify the Guest once.
 
+## Reviews and ratings
+
+**BR-REV-01 (DEC-135 to DEC-137).** Only the Guest who owns a CHECKED_OUT booking may submit a review. Normal and early checkout qualify indefinitely. Permit exactly one review per booking regardless of room count. Require an integer from 1 to 5 and allow optional text of up to 1,000 characters. Reject edits and duplicate submissions. A separate completed booking at the same hotel earns its own review.
+
+**BR-REV-02 (DEC-138, DEC-139).** Publish immediately with first name, stay month, rating and any review text. Keep contact details and booking references private. Update the hotel's rating count and arithmetic mean on publication, including ratings without text. Display one decimal place. Use the underlying mean for filtering and sorting under BR-SRC-04. Preserve New for hotels without reviews.
+
+## Reporting and settlement
+
+**BR-RPT-01 (DEC-140).** Calculate daily results by hotel-local stay date. Use historical active capacity and distinct maintenance blocks for that night. Count one occupied room-night per room actually used during a stay. Unused holds, unarrived reservations, cancellations, no-shows and unused nights after early checkout contribute no occupied room-nights. A retained charge alone cannot establish physical occupancy.
+
+| Measure | Calculation |
+|---|---|
+| Available room-nights | Active room-nights less blocked room-nights, including sold rooms in the available capacity |
+| Occupied room revenue | Discounted pre-tax amounts attributable to occupied nights, net of refunds. Exclude charges for unused nights, cancellations and no-shows. |
+| Occupancy percentage | 100 x occupied room-nights / available room-nights |
+| Average daily rate (ADR) | Occupied room revenue / occupied room-nights |
+| Revenue per available room (RevPAR) | Occupied room revenue / available room-nights |
+
+Use N/A whenever a denominator is zero. For combined totals, sum the underlying numerators and denominators before division. For example, 100 active rooms less 10 blocked leaves 90 available. With 72 occupied rooms and INR 180,000 in occupied room revenue, occupancy is 80%, ADR is INR 2,500 and RevPAR is INR 2,000.
+
+**BR-RPT-02 (DEC-141).** Group by the booking's scheduled hotel-local arrival date, using the revised date after a completed move. Count bookings once, independent of room count. Use transition history to identify bookings that reached CONFIRMED. Include immediate confirmations and omit pending holds that expired or were cancelled before confirmation.
+
+| Rate | Calculation |
+|---|---|
+| Cancellation | 100 x cancellations after confirmation / bookings ever confirmed in the arrival group |
+| No-show | 100 x no-shows / (bookings ever confirmed in the group less cancellations after confirmation) |
+
+For 100 previously confirmed bookings, 20 cancellations and 8 no-shows, the rates are 20% and 10%. Apply the same N/A rule to empty denominators.
+
+**BR-RPT-03 (DEC-142, DEC-146).** Recognize room revenue on the consumed night. Recognize a retained charge when it becomes applicable, even if unpaid. Show desk receivables separately. Collection of an already recognized amount reduces the receivable without adding revenue again. Report discounts, refunds, retained charges and GST separately. Sum recognized pre-tax revenue and the corresponding commission by city. Do not count a retained amount both as occupied revenue and as a separate charge.
+
+**BR-COM-02 (DEC-143 to DEC-145).** Snapshot the hotel's commission rate when the booking is created. Keep that rate through payment, date changes and settlement. The Admin can set 0% through 100% inclusive with up to two decimal places. Default to 15%. Audit the hotel, prior and new rates, actor and UTC timestamp. Apply BR-COM-01 to the retained discounted pre-tax base below.
+
+| Outcome | Commission base |
+|---|---|
+| Completed stay | Discounted room revenue before GST |
+| Fully refunded cancellation or fully discounted stay | Zero |
+| Late cancellation or no-show | Retained first-night net for all rooms |
+| Early checkout with unused nights refunded | Retained net after the refund |
+| Early checkout without a refund | Full retained net, including charges for unused nights |
+
+**BR-COM-03 (DEC-147).** Show calculated payout as the retained base less commission. Admin reports do not transfer funds or mark payouts paid. Monthly CSV statements remain in future scope.
+
+### Settlement example
+
+For a no-show on the [weekend booking](#worked-example-for-the-stage-2-plan), retain INR 9,281.88 including INR 1,415.88 GST. The base is INR 7,866.00. At 15% commission is INR 1,179.90 and calculated payout is INR 6,686.10. Recognize the charge without adding occupied nights or occupied revenue to ADR or RevPAR. If the same charge is unpaid at the desk, report INR 9,281.88 outstanding.
+
 ## Verification scenarios
 
 | Check | Expected outcome |
@@ -264,3 +311,4 @@ Use the locked first-night charge including discounts and GST under BR-CAN-01. A
 | 0.4 | 2026-12-29 | Harish R | Round 7 pricing, GST, coupon lifecycle, commission and worked weekend example. |
 | 0.5 | 2026-12-29 | Harish R | Round 8 payment, cancellation and same-duration changes. Confirm coupon rounding. |
 | 0.6 | 2026-12-29 | Harish R | Round 9 desk balances, check-in, departures and no-shows. |
+| 0.7 | 2026-12-29 | Harish R | Round 10 review rules, operating metrics, revenue recognition and settlement. |

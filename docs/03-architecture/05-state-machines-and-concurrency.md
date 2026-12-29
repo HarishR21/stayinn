@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | ARC-005 |
 | Status | Draft |
-| Version | 0.4 |
+| Version | 0.5 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 04 and 05](../requirements/hotel-booking-platform.md) |
@@ -39,7 +39,7 @@ DEC-093 through DEC-097 require pessimistic database locking. The following is a
 2. Under the Guest lock, check same-hotel overlap against live commitments. Use the Guest lock even when no matching booking exists, so two simultaneous first bookings cannot both pass. Recheck hotel status, dates and per-room capacities under the relevant locks.
 3. Lock the affected room types and nightly inventory in a consistent order. Protect the entire affected type schedule against concurrent allocation or maintenance edits, including overlapping chains of stays. For date or type changes include both old and new resources. Check every night and build a feasible allocation for every requested room together.
 4. Protect the coupon and its total and per-Guest usage when present. Recalculate the accepted amount from authoritative data. Reject invalid coupons, stale prices or insufficient inventory without reserving anything. Reconfirmation requires a fresh check.
-5. Persist the booking with its price and capacity snapshots, creation key, public reference, allocations, nightly inventory effects, coupon effects and initial audit entry. Online booking increases held. Eligible Pay at Hotel increases sold directly. Commit together. Roll back the entire attempted creation on failure.
+5. Persist the booking with its price, commission rate and capacity snapshots, creation key, public reference, allocations, nightly inventory effects, coupon effects and initial audit entry. Online booking increases held. Eligible Pay at Hotel increases sold directly. Commit together. Roll back the entire attempted creation on failure.
 6. Return the committed result. Keep gateway and email calls outside the transaction. A retry after a lost response returns the same booking without a second hold.
 
 All competing writers must follow a common lock order. Within a resource class use stable identifiers and ascending stay dates. Include booking state locks for transitions. An expired hold encountered by inventory operations must be reconciled once under the same protections. If this requires additional earlier locks, restart with the required resources in order. Never wait for a user or an external provider while holding the locks.
@@ -89,6 +89,12 @@ Use [BR-DSK-01 through BR-NSH-01](../02-requirements/02-business-rules.md#front-
 - **Departure.** Lock the checked-in booking and assigned rooms. Record actual departure, end physical occupancy and persist the release dates, refund choice, any refund obligation and CHECKED_OUT transition together. Preserve retained room-nights. Retry refund delivery independently of checkout. A late flag alone never releases an occupied room.
 - **No-show.** Every five minutes find still-confirmed stays whose hotel-local arrival cutoff has passed or been reached, including previous local dates. Under lock, recheck the current arrival date, cutoff and state. A completed check-in or cancellation excludes this transition. Persist NO_SHOW, first-night retention, later releases, any refund or debt, audit entry and notification obligation together. Dispatch after commit. Deduplicate processing by booking and transition.
 
+## Review publication and settlement consistency
+
+Enforce one review per booking with a unique booking reference in the review table. Verify authenticated ownership and CHECKED_OUT on the server. Publish and update the hotel rating consistently. When storing aggregate totals, update rating sum and count atomically with insertion so concurrent reviews of different bookings both contribute. A duplicate cannot increment either value. Derive the average from the original ratings.
+
+Preserve the commission rate captured at booking creation when changing dates. Use the accepted room-night amounts and retained charges for settlement. Keep historical capacity and actual stay records available to [reporting](../02-requirements/02-business-rules.md#reporting-and-settlement). Avoid multiplying room amounts when joining a booking to multiple payments or refunds.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -97,3 +103,4 @@ Use [BR-DSK-01 through BR-NSH-01](../02-requirements/02-business-rules.md#front-
 | 0.2 | 2026-12-29 | Harish R | Round 7 coupon locking and zero-value confirmation. |
 | 0.3 | 2026-12-29 | Harish R | Round 8 refund and replacement inventory transactions. |
 | 0.4 | 2026-12-29 | Harish R | Round 9 atomic front desk operations and no-show processing. |
+| 0.5 | 2026-12-29 | Harish R | Round 10 consistent review publication and rate snapshots. |

@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-005 |
 | Status | Draft |
-| Version | 0.5 |
+| Version | 0.6 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -62,6 +62,18 @@ The Partner opens the checked-in stay. For an early departure, review the releas
 
 At the arrival cutoff the system applies the no-show policy to an unarrived confirmed booking. The Guest receives a notification and can see NO_SHOW in My Trips. The Partner sees the remaining desk charge if unpaid. Repeated sweeps have no additional effect. Covers FR-NSH-01.
 
+## UC-14 Review a completed stay
+
+The Guest opens a checked-out booking in My Trips, selects a rating and optionally writes feedback. Before accepting the submission the server verifies eligibility and validates the fields. Success publishes the review immediately and updates the hotel's rating. The booking no longer offers submission. Covers FR-REV-01 and FR-REV-02.
+
+## UC-15 Compare hotel and city results
+
+The Admin selects a date range, compares daily occupancy and rates, and filters by city or hotel. The dashboard shows revenue, commission, payouts and outstanding payments alongside the operating metrics. The Admin can inspect the breakdown of retained charges without treating them as occupied stays. Covers FR-RPT-01 through FR-RPT-03.
+
+## UC-16 Update a hotel commission
+
+The Admin selects a hotel and submits a valid rate. The system records the change and applies it to subsequent booking creation. A booking already created retains its rate even when its dates change. Covers FR-COM-02.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -71,3 +83,4 @@ At the arrival cutoff the system applies the no-show policy to an unarrived conf
 | 0.3 | 2026-12-29 | Harish R | Round 7 coupon and zero balance journeys. |
 | 0.4 | 2026-12-29 | Harish R | Round 8 cancellation, moves and late payment recovery. |
 | 0.5 | 2026-12-29 | Harish R | Round 9 arrival, departure and no-show journeys. |
+| 0.6 | 2026-12-29 | Harish R | Round 10 review and Admin reporting journeys. |

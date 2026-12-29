@@ -5,7 +5,7 @@
 | **Doc ID** | `PRD-003` |
 | **Title** | Actors and Responsibilities |
 | **Status** | `Draft` |
-| **Version** | `0.8` |
+| **Version** | `0.9` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -41,7 +41,7 @@ Every account has one role and a globally unique email (DEC-025).
 - Review exact refunds and charges before cancelling an entire eligible booking.
 - Move a confirmed stay once before scheduled check-in, keeping the same duration, rooms and occupants, subject to availability and repricing.
 - View "My Trips" (Pending Payment, Upcoming, Active Stay, Past, Cancelled & Others).
-- Submit one rating & review per booking after `CHECKED_OUT`.
+- After normal or early checkout, submit one immutable rating and optional written review per booking at any time.
 
 ### 2.2 Hotel Partner (`PARTNER`)
 - Register, obtain Admin account approval and submit each owned hotel profile separately for approval (starts as `PENDING_APPROVAL`).
@@ -60,8 +60,8 @@ Every account has one role and a globally unique email (DEC-025).
 - Review `PENDING_APPROVAL` hotels and **Approve** or **Reject** (rejection **requires a reason**).
 - **Suspend / Deactivate** an already `APPROVED` hotel (hides it from new searches without affecting existing bookings) and optionally reactivate it.
 - Create, activate and deactivate coupons. Restrict financial edits after the first reservation or redemption.
-- Set and update per-hotel commission percentage (default `15%`).
-- View platform-wide reports: occupancy %, ADR, RevPAR, cancellation & no-show rates, revenue & commission per city.
+- Manage audited hotel commission rates from 0% to 100% (default 15%). Existing bookings retain their original rates.
+- View platform-wide reports: occupancy %, ADR, RevPAR, cancellation & no-show rates, revenue and commission per city, receivables and calculated payouts.
 - **Explicit boundary:** Admin does **not** manage or force-cancel individual hotel bookings or perform front-desk operations (strictly separated to the Hotel Partner).
 
 ### 2.4 System / Scheduler (`SYSTEM`)
@@ -124,3 +124,4 @@ stateDiagram-v2
 | 0.6 | 2026-12-29 | Harish R | Round 7 coupon management and confirmation responsibilities. |
 | 0.7 | 2026-12-29 | Harish R | Round 8 Guest cancellation and change permissions. |
 | 0.8 | 2026-12-29 | Harish R | Round 9 front desk and scheduler duties. |
+| 0.9 | 2026-12-29 | Harish R | Round 10 review, commission and dashboard responsibilities. |

@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-001 |
 | Status | Draft |
-| Version | 0.5 |
+| Version | 0.6 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -12,7 +12,7 @@
 
 ## Scope
 
-This draft covers public discovery through booking creation, holds, My Trips, pricing, coupons, payments, refunds, date changes and front desk operations. See [the decision register](../06-implementation/02-decisions-and-flows-log.md) for DEC-067 through DEC-134. Later rounds will extend the SRS.
+This draft covers public discovery through booking creation, holds, My Trips, pricing, coupons, payments, refunds, date changes, front desk operations, reviews and Admin reports. See [the decision register](../06-implementation/02-decisions-and-flows-log.md) for DEC-067 through DEC-147. Later rounds will extend the SRS.
 
 ## Search and discovery
 
@@ -62,7 +62,7 @@ See [booking state machine and concurrency](../03-architecture/05-state-machines
 | FR-CPN-02 | Protect total and per-Guest usage under concurrency, including pending reservations, immediate confirmations, retries and expiry. | BR-CPN-03 |
 | FR-CPN-03 | Admin can configure the code, discount type and value, percentage cap, minimum value and nights, validity, global and per-Guest limits and active status. Enforce financial edit restrictions on the server. | BR-CPN-04 |
 | FR-CPN-04 | For a fully discounted stay, show immediate confirmation with zero due. Record a zero-value payment outcome without opening checkout. | BR-CPN-05 |
-| FR-COM-01 | Calculate commission and payout from discounted pre-tax room revenue at the configured hotel rate. | BR-COM-01 |
+| FR-COM-01 | Calculate commission and payout from discounted pre-tax room revenue at the hotel rate saved at booking creation. | BR-COM-01 |
 
 ## Payments, refunds and date changes
 
@@ -87,6 +87,17 @@ See [booking state machine and concurrency](../03-architecture/05-state-machines
 | FR-DSK-05 | Highlight overdue departures, prevent occupied-room reassignment and support fee-free late checkout without automatic checkout or a cleaning workflow. | BR-DSK-04 |
 | FR-NSH-01 | Mark eligible no-shows automatically. Retain first-night charges, release later nights, initiate refunds or record desk amounts due, retain coupon use, notify the Guest and audit the transition. | BR-NSH-01 |
 
+## Reviews and Admin reporting
+
+| ID | Required behavior | Rules |
+|---|---|---|
+| FR-REV-01 | Offer review submission for an eligible stay in My Trips. Enforce ownership, checkout, one immutable review per booking, rating and text limits on the server. | BR-REV-01 |
+| FR-REV-02 | Immediately publish the Guest's first name, stay month, rating and optional text. Update the review count and one-decimal average in hotel details and search. | BR-REV-02 |
+| FR-RPT-01 | Allow Admins to filter the dashboard by date range, city and hotel. Apply the same filters to summary cards, charts and detailed tables. Keep Partner access limited to calendar and front desk. | BR-RPT-01 to BR-RPT-03, DEC-031 |
+| FR-RPT-02 | Show daily occupancy per hotel, ADR and RevPAR with the underlying available and occupied room-night counts. Show cancellation and no-show rates by scheduled arrival. | BR-RPT-01, BR-RPT-02 |
+| FR-RPT-03 | Report revenue and commission per city. Show gross room revenue, coupon discounts, refunds, retained charges, GST, outstanding desk payments and calculated Partner payouts. | BR-RPT-03, BR-COM-03 |
+| FR-COM-02 | Validate and audit Admin rate changes per hotel. Keep the booking's original rate throughout its lifecycle and calculate commission on the retained discounted room amount before GST. | BR-COM-01, BR-COM-02 |
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -96,3 +107,4 @@ See [booking state machine and concurrency](../03-architecture/05-state-machines
 | 0.3 | 2026-12-29 | Harish R | Round 7 pricing, coupons and commission. |
 | 0.4 | 2026-12-29 | Harish R | Round 8 payment, refund and date move requirements. |
 | 0.5 | 2026-12-29 | Harish R | Round 9 Partner operations and no-shows. |
+| 0.6 | 2026-12-29 | Harish R | Round 10 review, Admin dashboard and settlement requirements. |

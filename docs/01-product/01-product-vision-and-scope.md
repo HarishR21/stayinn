@@ -5,7 +5,7 @@
 | **Doc ID** | `PRD-001` |
 | **Title** | Product Vision and Scope |
 | **Status** | `Draft`|
-| **Version** | `0.9` |
+| **Version** | `0.10` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -39,7 +39,7 @@ The platform earns a configurable per-hotel commission on discounted room revenu
 | **Post-Booking Lifecycle** | Exact refund preview, whole-booking cancellation and test refunds, one same-duration date change with repricing; "My Trips" (upcoming & past stays); post-checkout review & rating aggregation |
 | **Partner Operations** | Manage hotels, room types, image uploads, physical rooms, date-specific prices and maintenance. View the 30-day calendar, arrivals, departures, active stays, overdue departures and pending payments. Collect desk balances, assign rooms together and process departures. |
 | **Admin Operations** | Create additional Admins, manage cities and amenities, approve partners, approve/reject/suspend hotels; manage coupons; configure per-hotel commission % (default 15%) |
-| **Reports & Analytics** | Daily occupancy % per hotel, ADR, RevPAR, cancellation & no-show rates, revenue & commission per city |
+| **Reports & Analytics** | Admin dashboard with date, city and hotel filters, daily occupancy per hotel, ADR, RevPAR, cancellation and no-show rates, revenue and commission per city, tax, discounts, refunds, retained charges, receivables and calculated payouts |
 | **Automation & Notifications** | Schedulers for payment-hold expiry and no-show marking; email notifications via **Mailpit** (dev/local) swappable via SMTP config to **Gmail App Password** (plus in-app notification list) |
 | **Engineering Standards** | Versioned DB migrations, OpenAPI/Swagger docs hosted publicly, automated unit/integration/concurrency tests, env-var config, seed data, public hosted URL |
 
@@ -47,6 +47,7 @@ The platform earns a configurable per-hotel commission on discounted room revenu
 
 | Excluded Area | Reason / Note |
 |---|---|
+| Partner fund transfers and manual payout processing | Admin reports show calculated payouts. Monthly CSV remains in future scope. |
 | Room transfers after check-in and housekeeping workflows | Initial scope uses fixed assignments and availability checks at checkout. |
 | SMS gateway and phone OTP | Not required for v1.0; email OTP is in scope |
 | Real payment settlement / live Razorpay production keys | Razorpay is integrated in mock/test mode only |
@@ -82,3 +83,4 @@ See [business requirements](04-business-requirements.md) for submission fields, 
 | 0.7 | 2026-12-29 | Harish R | Round 7 discounted commission base and zero-value payments. |
 | 0.8 | 2026-12-29 | Harish R | Round 8 same-duration changes and test refunds. |
 | 0.9 | 2026-12-29 | Harish R | Round 9 desk workflow and exclusions. |
+| 0.10 | 2026-12-29 | Harish R | Round 10 reporting and calculated payouts. |
