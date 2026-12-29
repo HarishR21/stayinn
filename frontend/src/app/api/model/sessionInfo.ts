@@ -9,7 +9,7 @@
  */
 
 
-export interface GuestSession {
+export interface SessionInfo {
     role?: string;
     status?: string;
     idleMinutes?: number;
