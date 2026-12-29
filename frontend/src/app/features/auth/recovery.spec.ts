@@ -16,6 +16,7 @@ describe('Account recovery', () => {
 
   function setup(fragment:string|null = null) {
     const api = {
+      currentSession:vi.fn().mockReturnValue(error(401)),
       csrf:vi.fn(()=>of({})), myProfile:vi.fn(()=>of(profile)),
       updateProfile:vi.fn().mockReturnValue(of({...profile,fullName:'New name'})),
       changePassword:vi.fn().mockReturnValue(of(null)),
@@ -128,6 +129,23 @@ describe('Account recovery', () => {
     await view.complete(input);
     expect(api.completePasswordReset).toHaveBeenCalledWith({token,next:input.next});
     expect(navigate).toHaveBeenCalledWith('/login?changed=1',{replaceUrl:true});
+  });
+
+  it('keeps a different signed-in account and confirms the reset without redirecting',async ()=>{
+    const {api,navigate,access} = setup('a'.repeat(43));
+    api.currentSession.mockReturnValue(of({role:'PARTNER',status:'ACTIVE',idleMinutes:30,
+      expiresAt:new Date(Date.now()+3600000).toISOString()}));
+    const fixture = TestBed.createComponent(Recovery);
+    fixture.detectChanges();
+    await fixture.componentInstance.complete(input);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=status]').textContent).toContain('different account');
+    expect(fixture.nativeElement.querySelector('a').getAttribute('href')).toBe('/profile');
+    expect(fixture.nativeElement.querySelector('password-form')).toBeNull();
+    expect(access.session()?.role).toBe('PARTNER');
+    expect(navigate).toHaveBeenCalledTimes(1);
+    await fixture.componentInstance.complete(input);
+    expect(api.completePasswordReset).toHaveBeenCalledOnce();
   });
 
   it('stops submission of expired or invalid links',async ()=>{

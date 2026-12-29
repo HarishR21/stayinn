@@ -196,6 +196,32 @@ class RecoveryTests {
         verifyNoInteractions(mail);
     }
 
+    @Test void resetOnlyRevokesTargetAndAuditsSignedInCaller() throws Exception {
+        account("GUEST","ACTIVE",true);
+        var caller = signIn();
+        var target = UUID.randomUUID();
+        String recipient = target+"@example.test";
+        db.sql("insert into account values (?,?,?,?,?,?,?,?)")
+            .params(target,recipient,"Other User","+910123456789",passwords.encode(password),"ADMIN","ACTIVE",
+                java.sql.Timestamp.from(now)).update();
+        var other = postJson("sessions/password",Map.of("email",recipient,"password",password))
+            .andExpect(status().isOk()).andReturn().getResponse().getCookie("SESSION");
+        mvc.perform(post("/api/v1/password-resets").cookie(caller).with(csrf())
+            .header("X-Real-IP",user.toString()).contentType("application/json")
+            .content(json.writeValueAsBytes(Map.of("email",recipient)))).andExpect(status().isAccepted());
+        String token = inbox.poll(10,TimeUnit.SECONDS);
+        assertNotNull(token);
+        mvc.perform(post("/api/v1/password-resets/complete").cookie(caller).with(csrf())
+            .contentType("application/json").content(json.writeValueAsBytes(Map.of("token",token,"next",pair(next)))))
+            .andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/users/me").cookie(caller)).andExpect(jsonPath("$.email").value(address));
+        mvc.perform(get("/api/v1/sessions/current").cookie(other)).andExpect(status().isUnauthorized());
+        assertEquals(2,db.sql("""
+            select count(*) from auth_audit where account_id=? and actor_type='GUEST'
+            and actor_id=? and action in ('RESET_REQUEST','PASSWORD_RESET')
+            """).params(target,user).query(Integer.class).single());
+    }
+
     @Test void anonymousRequestTargetsAccountWithoutImpersonatingIt() throws Exception {
         account("ADMIN","ACTIVE",true);
         String token = issue();

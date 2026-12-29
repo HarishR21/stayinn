@@ -15,7 +15,12 @@ import { PasswordForm } from './password-form';
     <section class="registration">
       <div class="courtyard coast" aria-hidden="true"></div>
       <div class="panel">
-        @if (reset) {
+        @if (otherSession()) {
+          <h1>Password updated</h1>
+          <p role="status" class="lead">This browser is still signed in to a different account.
+            To use the new password, sign out from that account first.</p>
+          <a class="link" routerLink="/profile">Go to current profile</a>
+        } @else if (reset) {
           <h1>Choose a new password</h1>
           @if (invalid()) {
             <p class="lead" role="alert">This link is invalid or expired. Open the latest email or request a new link.</p>
@@ -46,7 +51,9 @@ import { PasswordForm } from './password-form';
           </form>
         }
         @if (error()) { <p class="error" role="alert">{{error()}}</p> }
-        <p class="mt-6 text-center"><a class="link" routerLink="/login">Back to sign in</a></p>
+        @if (!otherSession()) {
+          <p class="mt-6 text-center"><a class="link" routerLink="/login">Back to sign in</a></p>
+        }
       </div>
     </section>`
 })
@@ -61,6 +68,7 @@ export default class Recovery {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly sent = signal(false);
+  readonly otherSession = signal(false);
   readonly email = new FormControl('',{nonNullable:true, validators:[
     Validators.required,Validators.email,Validators.maxLength(254)
   ]});
@@ -88,7 +96,7 @@ export default class Recovery {
   }
 
   async complete(input:PasswordChange) {
-    if (this.invalid() || this.busy()) return;
+    if (this.invalid() || this.busy() || !this.token) return;
     this.busy.set(true);
     this.error.set('');
     try {
@@ -96,6 +104,10 @@ export default class Recovery {
       await firstValueFrom(this.api.completePasswordReset({token:this.token,next:input.next}));
       this.token = '';
       this.access.clear();
+      if (await this.access.refresh()) {
+        this.otherSession.set(true);
+        return;
+      }
       await this.router.navigateByUrl('/login?changed=1',{replaceUrl:true});
     } catch (e:any) {
       if (e.error?.code === 'RESET_INVALID') {
