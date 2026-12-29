@@ -54,8 +54,8 @@ public class LoginService {
         return delivery.challenge();
     }
 
-    public UUID verify(UUID id, String code, String ip) {
-        UUID result = tx.execute(status -> {
+    public SessionService.Grant verify(UUID id, String code, String ip) {
+        var result = tx.execute(status -> {
             String email = db.sql("select email from login_challenge where id=?").param(id)
                 .query(String.class).optional().orElse(null);
             limits.check(ip,email);
@@ -81,7 +81,7 @@ public class LoginService {
             db.sql("delete from login_challenge where id=?").param(id).update();
             db.sql("update account set verified_at=? where id=? and verified_at is null")
                 .params(Timestamp.from(now),user.id()).update();
-            return user.id();
+            return user.grant();
         });
         if (result == null) throw new AuthFailure(401,"LOGIN_CODE_INVALID");
         return result;
@@ -98,24 +98,24 @@ public class LoginService {
 
     private Optional<Credentials> account(String email) {
         return db.sql("""
-            select id, role, status, password_hash, verified_at is not null
+            select id, role, status, password_hash, verified_at is not null, credential_version
             from account where email=? for update
             """).param(email).query((rs,i) -> new Credentials(new SessionService.Identity(
-                rs.getObject(1,UUID.class),rs.getString(2),rs.getString(3)),rs.getString(4),rs.getBoolean(5))).optional();
+                rs.getObject(1,UUID.class),rs.getString(2),rs.getString(3),rs.getLong(6)),rs.getString(4),rs.getBoolean(5))).optional();
     }
 
-    private UUID requireSuccess(UUID result) {
+    private SessionService.Grant requireSuccess(SessionService.Grant result) {
         if (result == null) throw new AuthFailure(401,"LOGIN_FAILED");
         return result;
     }
 
-    public UUID password(String email, String password, String ip) {
+    public SessionService.Grant password(String email, String password, String ip) {
         return requireSuccess(tx.execute(status -> {
             limits.check(ip,email);
             var credentials = account(email);
             boolean matches = passwords.matches(password, credentials.map(Credentials::hash).orElse(dummyHash));
             if (matches && credentials.filter(c -> c.verified() && c.user().allowed()).isPresent())
-                return credentials.get().user().id();
+                return credentials.get().user().grant();
             limits.failed(ip,email);
             history.audit(credentials.map(c -> c.user().id()).orElse(null),"PASSWORD_LOGIN","FAILURE");
             return null;

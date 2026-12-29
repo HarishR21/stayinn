@@ -1,13 +1,15 @@
 import { Component, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TitleCasePipe } from '@angular/common';
 import { MatButton } from '@angular/material/button';
 import { firstValueFrom } from 'rxjs';
-import { AuthService, GuestProfile } from '../../api';
+import { PasswordForm } from './password-form';
+import { AuthService, GuestProfile, PasswordChange } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
 
 @Component({
-  imports: [MatButton,TitleCasePipe],
+  imports: [MatButton,TitleCasePipe,ReactiveFormsModule,PasswordForm],
   template: `
     <section class="max-w-lg mx-auto my-8 border border-slate-200 rounded-3xl p-6 sm:p-10 wrap-anywhere">
       @if (access.restricted()) {
@@ -17,6 +19,39 @@ import { GuestAccess } from '../../core/guest-access';
       } @else if (profile(); as guest) {
         <h1>Your profile</h1>
         <p class="lead">{{access.session()?.role | titlecase}} account</p>
+        <div class="flex items-center justify-between border-t border-slate-200 pt-4 mb-4">
+          <h2 class="text-lg font-bold">Personal information</h2>
+          @if (!editing() && !changing()) {
+            <button class="link" [disabled]="busy()" (click)="edit()">Edit</button>
+          }
+        </div>
+        @if (editing()) {
+          <form [formGroup]="details" (ngSubmit)="save()" novalidate>
+            <div>
+              <label for="fullName">Full name</label>
+              <div class="entry"><input id="fullName" formControlName="fullName" autocomplete="name"
+                required maxlength="120" aria-describedby="name-help" /></div>
+              @if (details.controls.fullName.invalid && details.controls.fullName.touched) {
+                <small id="name-help" class="error">Enter your full name.</small>
+              }
+            </div>
+            <div>
+              <label for="mobile">Mobile number</label>
+              <div class="entry"><span class="prefix">+91</span>
+                <input id="mobile" formControlName="mobile" autocomplete="tel-national" inputmode="numeric"
+                  required maxlength="10" aria-describedby="mobile-help" />
+              </div>
+              @if (details.controls.mobile.invalid && details.controls.mobile.touched) {
+                <small id="mobile-help" class="error">Enter exactly 10 digits.</small>
+              }
+            </div>
+            <p class="text-sm">Email address · {{guest.email}}</p>
+            <div class="flex gap-4">
+              <button matButton="filled" [disabled]="busy()">{{busy() ? 'Saving…' : 'Save changes'}}</button>
+              <button class="link" type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
+            </div>
+          </form>
+        } @else {
         <dl class="grid gap-2 mb-6">
           <dt class="text-sm font-semibold">Full name</dt>
           <dd class="mb-3">{{guest.fullName}}</dd>
@@ -26,6 +61,18 @@ import { GuestAccess } from '../../core/guest-access';
           }</dd>
           <dt class="text-sm font-semibold">Mobile number</dt><dd>{{guest.mobile}}</dd>
         </dl>
+        }
+        @if (!editing()) {
+          <section class="border-t border-slate-200 py-4">
+            <h2 class="text-lg font-bold mb-2">Security</h2>
+            @if (changing()) {
+              <password-form [busy]="busy()" (saved)="change($event)" (cancelled)="toggleChange(false)" />
+            } @else {
+              <button class="link" (click)="toggleChange(true)" [disabled]="busy()">Change password</button>
+            }
+          </section>
+        }
+        @if (notice()) { <p class="my-3 text-emerald-800" role="status">{{notice()}}</p> }
         <button matButton="filled" [disabled]="busy()" (click)="signOut()">Sign out</button>
       } @else if (!error()) { <p role="status">Loading profile…</p> }
       @if (error()) {
@@ -42,6 +89,67 @@ export default class Profile {
   profile = signal<GuestProfile | null>(null);
   error = signal('');
   busy = signal(false);
+
+  readonly changing = signal(false);
+
+  toggleChange(open:boolean) {
+    this.error.set('');
+    this.notice.set('');
+    this.changing.set(open);
+  }
+
+  async change(input:PasswordChange) {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      await firstValueFrom(this.api.csrf());
+      await firstValueFrom(this.api.changePassword(input));
+      this.profile.set(null);
+      this.access.clear();
+      await this.router.navigateByUrl('/login?changed=1',{replaceUrl:true});
+    } catch (e:any) {
+      if (e.status === 401 || e.status === 403) this.access.expire();
+      else this.error.set(e.error?.detail ?? 'Unable to change your password. Please try again.');
+    } finally { this.busy.set(false); }
+  }
+
+  readonly editing = signal(false);
+  readonly notice = signal('');
+  readonly details = inject(FormBuilder).nonNullable.group({
+    fullName:['',[Validators.required,Validators.maxLength(120),Validators.pattern(/.*\S.*/)]],
+    mobile:['',[Validators.required,Validators.pattern(/^[0-9]{10}$/)]],
+  });
+
+  edit() {
+    this.error.set('');
+    this.notice.set('');
+    const guest = this.profile()!;
+    this.details.reset({fullName:guest.fullName,mobile:guest.mobile?.slice(-10)});
+    this.editing.set(true);
+  }
+
+  cancel() {
+    this.details.reset();
+    this.editing.set(false);
+    this.error.set('');
+  }
+
+  async save() {
+    this.details.markAllAsTouched();
+    if (this.details.invalid || this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      await firstValueFrom(this.api.csrf());
+      this.profile.set(await firstValueFrom(this.api.updateProfile(this.details.getRawValue())));
+      this.cancel();
+      this.notice.set('Your profile has been updated.');
+    } catch (e:any) {
+      if (e.status === 401 || e.status === 403) this.access.expire();
+      else this.error.set('Unable to save your changes. Please try again.');
+    } finally { this.busy.set(false); }
+  }
 
   constructor() { if (!this.access.restricted()) this.load(); }
 

@@ -6,7 +6,7 @@
 
 StayInn is a hotel booking platform for India. Guests compare stays and book rooms, hotel partners manage inventory and the front desk, and platform admins approve listings and monitor revenue.
 
-**Guest accounts.** Register, verify your email, sign in by password or email code and view your profile on the local HTTPS application. Profile editing, booking, verified deployment and public hosting remain pending.
+**Guest accounts.** Register, verify your email, sign in by password or email code and manage your profile or recover access on the local HTTPS application. Booking, verified deployment and public hosting remain pending.
 
 [Documentation index](docs/README.md) · [Product backlog](docs/05-delivery/05-product-backlog.md) · [Implementation status](docs/06-implementation/01-implementation-status.md)
 
@@ -46,7 +46,7 @@ docker @dc up -d --build --wait --wait-timeout 300
 docker @dc ps
 ```
 
-Open [StayInn](https://localhost:8443), [About](https://localhost:8443/about), [Swagger UI](https://localhost:8443/swagger-ui.html) or [OpenAPI](https://localhost:8443/v3/api-docs). The contract includes registration, password and OTP login, CSRF, session and read-only profile operations. [Mailpit](http://localhost:8025) is local only. Stop with `docker @dc stop` and repeat the startup command to resume. Keep the named volumes and original passwords.
+Open [StayInn](https://localhost:8443), [About](https://localhost:8443/about), [Swagger UI](https://localhost:8443/swagger-ui.html) or [OpenAPI](https://localhost:8443/v3/api-docs). The contract includes registration, password and OTP login, CSRF, session, profile editing and password recovery operations. [Mailpit](http://localhost:8025) is local only. Stop with `docker @dc stop` and repeat the startup command to resume. Keep the named volumes and original passwords.
 
 See [the settings template](infrastructure/.env.example). TLS_DIR holds localhost.crt and localhost.key. HTTPS_PORT and MAILPIT_PORT select loopback ports. DB_USER and DB_PASSWORD initialize PostgreSQL. Compose supplies DB_URL, the development profile, SMTP_HOST and SMTP_PORT. MINIO_ROOT_USER, MINIO_ROOT_PASSWORD and MINIO_BUCKET initialize private development storage. The pinned Bitnami legacy MinIO package is for isolated development only. Supply hosted storage, SMTP, OTP, test payment and demo credentials separately when those features arrive.
 
@@ -66,6 +66,14 @@ Run the settings script again on an existing scaffold checkout to add OTP_SECRET
 
 Five failures in a rolling 15-minute window temporarily limit authentication by email and IP across methods. Login codes are single use, last five minutes and allow five attempts. Wait 60 seconds between sends. Only five login sends per address are allowed in 15 minutes. The local backend writes daily rolling diagnostic files under /app/logs in the diagnostics volume. The 30-day file policy is independent of business audit history.
 
+## Edit your profile or recover access
+
+- Open [Your profile](https://localhost:8443/profile) after signing in. Edit your name or ten-digit mobile number. Email and role stay fixed.
+- In Security, choose **Change password** and enter your current password and a different new password twice. Successful changes sign you out on every device.
+- From [Forgot password](https://localhost:8443/forgot-password), request a link for a test account. The same response appears for unknown addresses and does not confirm delivery. If no message arrives, check your address and spam folder and retry after 60 seconds. Open the newest reset message in [Mailpit](http://localhost:8025). Keep the reset page open until you submit. Reloading it clears the token, so reopen the original email link if needed.
+- A reset link works once and expires at 15 minutes. Wait at least 60 seconds between sends. Up to five requests per address are allowed in 15 minutes, subject to IP limits. A successful reset or password change invalidates other reset links and outstanding sign-in codes. Resetting does not verify an email. If this browser is signed in to a different account, that session stays open. Follow **Go to current profile** and sign out before switching accounts.
+- Local Compose supplies PUBLIC_ORIGIN using the configured HTTPS port. Set it to the public HTTPS origin for deployment. Keep reset links private.
+
 ## Verification
 
 For local source tests use Java 25, Node 24, npm 11 and Docker. Maven runs PostgreSQL Testcontainers and exports backend/target/openapi.json. Regenerate with `npm run api:generate` from frontend after intentional API changes. Review generated changes and remove obsolete generated files before committing. The comparison checks missing, changed and extra files.
@@ -81,6 +89,8 @@ npm.cmd run build
 npm.cmd test -- --watch=false --coverage
 npx.cmd playwright install chromium
 $env:NODE_EXTRA_CA_CERTS = 'C:\All\Config\stayinn\localhost.crt'
+# Optional local persistence check. This briefly restarts stayinn-local-backend-1.
+# $env:STAYINN_RESTART_CHECK = '1'
 npx.cmd playwright test e2e --workers=1
 Set-Location ..
 ```
@@ -98,8 +108,8 @@ Harish R creates one branch per epic from `development`. Commit each verified st
 | State | Scope |
 |---|---|
 | Documented | Product scope, business rules, access matrix, architecture, API catalog, 11 epics and 30 stories |
-| Local | Guest registration, sign-in by email code or password, profile, logout, Angular shell, Spring Boot, OpenAPI, PostgreSQL sessions, private supporting services and Compose |
-| Pending | Recovery, account administration, booking and other business features, verified Jenkins deployment, final seed data and public hosting |
+| Local | Guest registration, sign-in by email code or password, profile editing, password changes, recovery, logout, Angular shell, Spring Boot, OpenAPI, PostgreSQL sessions, private supporting services and Compose |
+| Pending | Account administration, booking and other business features, verified Jenkins deployment, final seed data and public hosting |
 
 The delivery target is **31 December 2026 evening, India time**. The [risk register](docs/05-delivery/03-risk-register.md) flags the schedule. Hosting and hosted storage still need verification. The [final dataset](docs/05-delivery/04-deliverables-and-seed-data.md) will cover Chennai, Coimbatore and Bengaluru. Use isolated fixtures for development until then.
 

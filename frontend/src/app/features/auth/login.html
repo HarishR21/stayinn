@@ -3,6 +3,9 @@
   <div class="panel">
     <h1>Welcome back</h1>
     <p class="lead">Sign in to your StayInn account.</p>
+    @if (changed) {
+      <p role="status">Password updated. Sign in with your new password.</p>
+    }
     @if (expired) {
       <p role="status">Your session has expired. Please sign in again.</p>
     }
@@ -34,6 +37,7 @@
         </div>
         <small id="password-error" class="error">@if (password.touched && password.invalid) { Enter your password. }</small>
       </div>
+      <a class="link justify-self-end" routerLink="/forgot-password">Forgot password?</a>
       <button matButton="filled" [disabled]="busy()">{{busy() ? 'Signing in…' : 'Sign in'}}</button>
       } @else if (challenge()) {
         <p role="status">If this account is eligible, we sent a six-digit code. Use the latest email.</p>

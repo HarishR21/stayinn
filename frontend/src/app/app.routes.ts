@@ -5,6 +5,8 @@ export const routes: Routes = [
   { path: '', title: 'StayInn | Stays across India', loadComponent: () => import('./features/home') },
   { path: 'about', title: 'About StayInn', loadComponent: () => import('./features/about') },
   { path:'profile', canActivate:[guestGuard], title:'Your profile | StayInn', loadComponent:()=>import('./features/auth/profile') },
+  { path:'forgot-password', title:'Forgot password | StayInn', loadComponent:()=>import('./features/auth/recovery') },
+  { path:'reset-password', title:'Reset password | StayInn', loadComponent:()=>import('./features/auth/recovery') },
   { path:'login', canActivate:[visitorGuard], title:'Sign in | StayInn', loadComponent:()=>import('./features/auth/login') },
   { path:'register', canActivate:[visitorGuard], title:'Create account | StayInn', loadComponent:()=>import('./features/auth/register') },
   { path: '**', redirectTo: '' },

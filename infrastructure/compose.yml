@@ -26,6 +26,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?}
       SPRING_PROFILES_ACTIVE: development
       LOGGING_FILE_NAME: /app/logs/stayinn.log
+      PUBLIC_ORIGIN: https://localhost:${HTTPS_PORT:-8443}
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
       OTP_SECRET: ${OTP_SECRET:?}

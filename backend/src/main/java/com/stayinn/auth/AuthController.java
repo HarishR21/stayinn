@@ -22,6 +22,14 @@ public class AuthController {
     private final JdbcClient db;
     private final SessionService sessions;
     private final AuthHistory history;
+    private final ProfileService profiles;
+
+    @PatchMapping("/users/me")
+    public GuestProfile updateProfile(@Valid @RequestBody ProfileService.ProfileUpdate input,
+                                      HttpSession session, Authentication authentication) {
+        profiles.update(session,authentication,input);
+        return myProfile(session,authentication);
+    }
 
     public record Verification(@NotNull @Pattern(regexp="[0-9]{6}") String code) {
         @Override public String toString() { return "Verification[redacted]"; }
@@ -58,7 +66,7 @@ public class AuthController {
             history.audit(null,"REGISTRATION_LOGIN","FAILURE");
             throw failure;
         }
-        return sessions.start(id,"REGISTRATION_LOGIN",request,response);
+        return sessions.start(new SessionService.Grant(id,0),"REGISTRATION_LOGIN",request,response);
     }
 
     @GetMapping("/sessions/current")

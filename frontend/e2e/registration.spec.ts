@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 test.use({ baseURL: 'https://localhost:8443' });
 
 test('TC-US02-01 and TC-US02-02 registration, password and email sign-in', async ({page}) => {
-  test.setTimeout(90000);
+  test.setTimeout(process.env.STAYINN_RESTART_CHECK === '1' ? 270000 : 150000);
   const email = randomUUID()+'@example.test';
   const password = randomUUID()+'Aa1!';
   await page.goto('/');
@@ -101,5 +101,101 @@ test('TC-US02-01 and TC-US02-02 registration, password and email sign-in', async
     await page.getByRole('button',{name:'Sign out'}).click();
     await expect(page).toHaveURL('/');
     expect((await page.request.get('/api/v1/sessions/current')).status()).toBe(401);
+  });
+
+  await test.step('TC-US02-03 edit profile, change password and recover access',async () => {
+    const fits = async () => {
+      for (const width of [360,768,1440]) {
+        await page.setViewportSize({width,height:900});
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      }
+    };
+    const tabTo = async (control:import('@playwright/test').Locator) => {
+      await expect(control).toBeVisible();
+      for (let i=0;i<25;i++) {
+        if (await control.evaluate(el=>el===document.activeElement)) return;
+        await page.keyboard.press('Tab');
+      }
+      await expect(control).toBeFocused();
+    };
+    const enter = async (control:import('@playwright/test').Locator) => {
+      await tabTo(control);
+      await page.keyboard.press('Enter');
+    };
+    const type = async (control:import('@playwright/test').Locator,value:string) => {
+      await tabTo(control);
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.insertText(value);
+    };
+    const signIn = async (secret:string) => {
+      await type(page.getByLabel('Email address'),email);
+      await type(page.locator('input#password'),secret);
+      await enter(page.getByRole('button',{name:'Sign in',exact:true}));
+      await expect(page.getByText(email)).toBeVisible();
+    };
+    const choose = async (secret:string) => {
+      await expect(page.getByLabel('New password',{exact:true})).toBeVisible();
+      await fits();
+      await type(page.getByLabel('New password',{exact:true}),secret);
+      await type(page.getByLabel('Confirm new password',{exact:true}),secret);
+    };
+    await page.goto('/login');
+    await signIn(password);
+    await enter(page.getByRole('button',{name:'Edit',exact:true}));
+    await expect(page.getByLabel('Full name')).toBeVisible();
+    await fits();
+    await type(page.getByLabel('Full name'),'Returning Guest');
+    await type(page.getByLabel('Mobile number'),'0011223344');
+    await enter(page.getByRole('button',{name:'Save changes'}));
+    await expect(page.getByText('Your profile has been updated.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Returning Guest')).toBeVisible();
+    await expect(page.getByText('+910011223344')).toBeVisible();
+    await enter(page.getByRole('button',{name:'Change password'}));
+    await type(page.getByLabel('Current password'),password);
+    const changed = randomUUID()+'Aa1!';
+    await choose(changed);
+    await enter(page.getByRole('button',{name:'Save password'}));
+    await expect(page.getByRole('status')).toContainText('Password updated');
+    await signIn(changed);
+    await enter(page.getByRole('button',{name:'Sign out'}));
+    await expect(page).toHaveURL('/');
+    await enter(page.getByRole('link',{name:'Sign in',exact:true}));
+    await enter(page.getByRole('link',{name:'Forgot password?'}));
+    for (const width of [360,768,1440]) {
+      await page.setViewportSize({width,height:900});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await expect(page.locator('.coast')).toBeVisible({visible:width===1440});
+    }
+    await type(page.getByLabel('Email address'),email);
+    await enter(page.getByRole('button',{name:'Send reset link'}));
+    await expect(page.getByRole('status')).toContainText('If an account exists');
+    let link = '';
+    await expect.poll(async () => {
+      const inbox = await page.request.get(mail+'/search',{params:{query:'to:'+email}});
+      const item = (await inbox.json()).messages.find((m:{Subject:string})=>m.Subject.startsWith('Reset'));
+      if (!item) return false;
+      const message = await (await page.request.get(mail+'/message/'+item.ID)).json();
+      link = message.Text.match(/https:\/\/localhost:8443\/reset-password#[A-Za-z0-9_-]{43}/)?.[0] ?? '';
+      return !!link;
+    },{timeout:15000}).toBe(true);
+    await page.goto(link);
+    await expect.poll(()=>new URL(page.url()).hash.length).toBe(0);
+    const recovered = randomUUID()+'Aa1!';
+    await choose(recovered);
+    await enter(page.getByRole('button',{name:'Reset password'}));
+    await expect(page.getByRole('status')).toContainText('Password updated');
+    if (process.env.STAYINN_RESTART_CHECK === '1') {
+      const { execFileSync } = await import('node:child_process');
+      execFileSync('docker',['restart','stayinn-local-backend-1'],{timeout:60000});
+      await expect.poll(async () => (await page.request.get('/v3/api-docs')).status(),
+        {timeout:60000}).toBe(200);
+      await page.reload();
+    }
+    await signIn(recovered);
+    await expect(page.getByText('+910011223344')).toBeVisible();
+    await expect(page.getByText('Returning Guest')).toBeVisible();
+    await enter(page.getByRole('button',{name:'Sign out'}));
+    await expect(page).toHaveURL('/');
   });
 });
