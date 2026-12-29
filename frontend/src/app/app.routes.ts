@@ -2,6 +2,7 @@ import { adminGuard, applicantGuard, guestGuard, visitorGuard } from './core/gue
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
+  { path:'admin/partner-applications', canActivate:[adminGuard], title:'Partner applications | StayInn', loadComponent:()=>import('./features/partner/queue') },
   { path:'partner/application', canActivate:[applicantGuard], title:'Partner application | StayInn', loadComponent:()=>import('./features/partner/application') },
   { path: '', title: 'StayInn | Stays across India', loadComponent: () => import('./features/home') },
   { path: 'about', title: 'About StayInn', loadComponent: () => import('./features/about') },
