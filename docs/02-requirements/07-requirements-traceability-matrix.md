@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.1 |
+| Version | 1.2 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -84,6 +84,10 @@ Read each row from the [master](../requirements/hotel-booking-platform.md) to th
 
 For each case implement the linked positive, refusal and boundary scenarios in [QA](../05-delivery/02-testing-and-qa-strategy.md). Record actual test names, revision, evidence and gaps against the story. For master section 05 application delivery see [release checklist](../05-delivery/04-deliverables-and-seed-data.md). The four section 03 bonuses stay in [future scope](../01-product/02-future-scope.md).
 
+### US03-01 verification scope
+
+DEC-234 to DEC-236 and BR-NTF-01 to BR-NTF-03 extend the Partner submission and review checks. See [PartnerTests](../../backend/src/test/java/com/stayinn/PartnerTests.java), [Angular checks](../../frontend/src/app/features/partner/partner.spec.ts) and [TC-US03-01](../../frontend/e2e/partner.spec.ts). Recheck pending denial and approved submission with the real API-HTL-01 handler in US03-03. Verify inbox access under US10-01.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -91,3 +95,4 @@ For each case implement the linked positive, refusal and boundary scenarios in [
 | 0.1 | 2026-12-29 | Harish R | Round 15 master to test mapping for planned application work. |
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
 | 1.1 | 2026-12-29 | Harish R | Map API-USR-01 to the US02-01 landing page and retain recovery coverage. |
+| 1.2 | 2026-12-29 | Harish R | Trace US03-01 approval and delivery tests and dependent scenarios. |

@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | API-001 |
 | Status | Approved |
-| Version | 1.0 |
+| Version | 1.1 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -54,6 +54,14 @@ Commas mean any listed caller subject to the stated conditions. Preserve DEC-029
 | API-PRT-03 | GET | `/api/v1/partner-applications` | A | List and inspect Partner submissions by status. |
 | API-PRT-04 | POST | `/api/v1/partner-applications/{applicationId}/approve` | A | Activate the pending Partner independently of hotel approvals. |
 | API-PRT-05 | POST | `/api/v1/partner-applications/{applicationId}/reject` | A | Reject the pending Partner with a reason. |
+
+### Partner application details
+
+API-AUT-02 defaults to Guest. For Partners send `registrationType` of `PARTNER` and a trimmed, nonblank `businessName` up to 150 characters. Names may repeat. Only API-AUT-04 creates the account and submits the first revision.
+
+API-PRT-01 returns the current revision to its applicant. API-PRT-02 requires its `applicationId`, full name, ten mobile digits and business name. Each resubmission creates a new review ID. The verified email stays fixed. API-PRT-03 accepts `status` (default PENDING_APPROVAL, also REJECTED or APPROVED), `search` (business, name or email), zero-based `page` and `size` (10, 25 or 50). Results include revision history, oldest submissions first.
+
+API-PRT-04 ends restricted sessions. API-PRT-05 requires a trimmed `reason` of 5–500 characters. Both return 204. A stale revision or invalid transition returns 409 APPLICATION_STATE. Refresh before reviewing the current revision. See DEC-234 through DEC-236.
 
 ## Catalog and hotel lifecycle
 
@@ -177,3 +185,4 @@ Serve Swagger UI assets and configuration through the same proxy under [ARC-006]
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 14 planned methods, resource paths, responsibilities and access scopes. |
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
+| 1.1 | 2026-12-29 | Harish R | Document Partner registration and review contracts for US03-01. |

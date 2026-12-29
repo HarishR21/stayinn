@@ -86,7 +86,14 @@ docker @dc up -d --build --wait --wait-timeout 300
 1. [Sign in](https://localhost:8443/login) with the development Admin email and TEST_ADMIN_PASSWORD. Open [Accounts](https://localhost:8443/admin/accounts) and choose **Invite Admin**. Enter a name and an unused test email. Repeating the action replaces the link. Wait at least 60 seconds between sends, with at most five per address in 15 minutes.
 2. Sign out or use a private window. Open the latest [Mailpit](http://localhost:8025) link within 24 hours. Enter ten mobile digits and a confirmed password. The link works once. If you refresh before submitting, reopen the original email. Sign in separately after activation.
 3. Filter the directory by name, email, role or status. Deactivation requires a reason. Only an Admin can reactivate an account. Admins cannot be targets. Pending and rejected Partner applications stay in their approval flow.
-4. In an active Guest or Partner profile, confirm **Deactivate account** with the current password. All sessions end. The history is preserved. Test with a disposable Guest until Partner onboarding is available. Hotel and live reservation checks are due in US03-04 and US06-02.
+4. In an active Guest or Partner profile, confirm **Deactivate account** with the current password. All sessions end. The history is preserved. Use disposable accounts. Hotel and live reservation checks are due in US03-04 and US06-02.
+
+## Try Partner approval
+
+1. Open [Partner registration](https://localhost:8443/register/partner), enter a business name and complete email verification through Mailpit. The applicant can check status and sign out.
+2. In another browser profile, use the development Admin above. Open [Applications](https://localhost:8443/admin/partner-applications), search by email and reject with a reason of 5–500 characters. In the applicant window select **Refresh status**. Correct the business name, full name or mobile and resubmit.
+3. Refresh the Admin queue with **Apply filters**, inspect **Application history** and approve the new submission. Approval ends restricted sessions. Sign in again as the Partner to see [My hotels](https://localhost:8443/partner/hotels). Hotel submission follows in US03-03.
+4. Check Mailpit for submission, resubmission and decision emails. The ten-second delivery worker also stores inbox messages. Inbox navigation follows in US10-01. Failed channels retry after 1, 5 and 15 minutes. A crash after SMTP acceptance but before recording success can cause a repeat email.
 
 ## Verification
 
@@ -105,7 +112,7 @@ npx.cmd playwright install chromium
 $env:NODE_EXTRA_CA_CERTS = 'C:\All\Config\stayinn\localhost.crt'
 # Optional local persistence check. This briefly restarts stayinn-local-backend-1.
 # $env:STAYINN_RESTART_CHECK = '1'
-# Include TC-US02-04 when the isolated development Admin is configured.
+# Include TC-US02-04 and TC-US03-01 when the isolated development Admin is configured.
 $env:TEST_ADMIN_PASSWORD = (Get-Content -LiteralPath $env:STAYINN_ENV_FILE |
     Where-Object { $_.StartsWith('TEST_ADMIN_PASSWORD=') }) -replace '^TEST_ADMIN_PASSWORD=',''
 try {
@@ -130,7 +137,8 @@ Harish R creates one branch per epic from `development`. Commit each verified st
 |---|---|
 | Documented | Product scope, business rules, access matrix, architecture, API catalog, 11 epics and 30 stories |
 | Local | Guest registration, sign-in by email code or password, profile editing, password changes, recovery, account administration, logout, Angular shell, Spring Boot, OpenAPI, PostgreSQL sessions, private supporting services and Compose |
-| Pending | Account administration, booking and other business features, verified Jenkins deployment, final seed data and public hosting |
+| Local | Partner registration, review, correction, approval, notification delivery and empty hotel portfolio |
+| Pending | Catalogs, hotel submission, booking and other business features, inbox UI, verified Jenkins deployment, final seed data and public hosting |
 
 The delivery target is **31 December 2026 evening, India time**. The [risk register](docs/05-delivery/03-risk-register.md) flags the schedule. Hosting and hosted storage still need verification. The [final dataset](docs/05-delivery/04-deliverables-and-seed-data.md) will cover Chennai, Coimbatore and Bengaluru. Use isolated fixtures for development until then.
 
