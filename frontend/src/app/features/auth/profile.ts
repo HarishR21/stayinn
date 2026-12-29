@@ -4,12 +4,13 @@ import { Router } from '@angular/router';
 import { TitleCasePipe } from '@angular/common';
 import { MatButton } from '@angular/material/button';
 import { firstValueFrom } from 'rxjs';
+import { Deactivate } from './deactivate';
 import { PasswordForm } from './password-form';
 import { AuthService, GuestProfile, PasswordChange } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
 
 @Component({
-  imports: [MatButton,TitleCasePipe,ReactiveFormsModule,PasswordForm],
+  imports: [MatButton,TitleCasePipe,ReactiveFormsModule,PasswordForm,Deactivate],
   template: `
     <section class="max-w-lg mx-auto my-8 border border-slate-200 rounded-3xl p-6 sm:p-10 wrap-anywhere">
       @if (access.restricted()) {
@@ -71,6 +72,9 @@ import { GuestAccess } from '../../core/guest-access';
               <button class="link" (click)="toggleChange(true)" [disabled]="busy()">Change password</button>
             }
           </section>
+        }
+        @if (!busy() && !editing() && !changing() && guest.id && access.session()?.role!=='ADMIN') {
+          <self-deactivation [id]="guest.id" />
         }
         @if (notice()) { <p class="my-3 text-emerald-800" role="status">{{notice()}}</p> }
         <button matButton="filled" [disabled]="busy()" (click)="signOut()">Sign out</button>

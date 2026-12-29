@@ -14,6 +14,7 @@ export default class Login {
   private api = inject(AuthService);
   private router = inject(Router);
   private host = inject(ElementRef);
+  readonly deactivated = inject(ActivatedRoute).snapshot.queryParamMap.has('deactivated');
   readonly activated = inject(ActivatedRoute).snapshot.queryParamMap.has('activated');
   readonly changed = inject(ActivatedRoute).snapshot.queryParamMap.has('changed');
   readonly expired = inject(ActivatedRoute).snapshot.queryParamMap.has('expired');

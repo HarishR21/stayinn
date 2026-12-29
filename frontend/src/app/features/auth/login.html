@@ -3,6 +3,7 @@
   <div class="panel">
     <h1>Welcome back</h1>
     <p class="lead">Sign in to your StayInn account.</p>
+    @if (deactivated) { <p role="status">Account deactivated. Contact an Admin to restore access.</p> }
     @if (activated) { <p role="status">Admin account activated. Sign in with your new password.</p> }
     @if (changed) {
       <p role="status">Password updated. Sign in with your new password.</p>
