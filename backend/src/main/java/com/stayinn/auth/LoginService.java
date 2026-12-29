@@ -1,6 +1,10 @@
 package com.stayinn.auth;
 
 import java.util.*;
+import java.time.*;
+import java.sql.Timestamp;
+import java.security.MessageDigest;
+import org.springframework.mail.MailException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -14,7 +18,69 @@ public class LoginService {
     private final TransactionTemplate tx;
     private final PasswordEncoder passwords;
     private final AuthHistory history;
+    private final Clock clock;
+    private final OtpCodes codes;
     private String dummyHash;
+
+    public record LoginChallenge(UUID challengeId, Instant expiresAt, Instant resendAt) {}
+
+    public LoginChallenge send(String email, String ip) {
+        UUID id = UUID.randomUUID();
+        String code = codes.generate();
+        Instant now = clock.instant();
+        Instant end = now.plusSeconds(300);
+        UUID recipient = tx.execute(status -> {
+            var user = account(email).map(Credentials::user).filter(SessionService.Identity::allowed);
+            UUID target = user.map(SessionService.Identity::id).orElse(null);
+            // Unknown addresses receive the same response shape and cooldown.
+            db.sql("""
+                insert into login_challenge(id,email,account_id,code_hash,expires_at) values (?,?,?,?,?)
+                on conflict(email) do update set id=excluded.id,account_id=excluded.account_id,
+                    code_hash=excluded.code_hash,expires_at=excluded.expires_at,failures=0
+                """).params(id,email,target,codes.digest(id,code),Timestamp.from(end)).update();
+            return target;
+        });
+        if (recipient != null) {
+            try {
+                codes.send(email,code,"Your StayInn sign-in code");
+            } catch (MailException ex) {
+                db.sql("delete from login_challenge where id=?").param(id).update();
+                history.audit(recipient,"OTP_DELIVERY","FAILURE");
+                throw new AuthFailure(503,"DELIVERY_FAILED");
+            }
+        }
+        return new LoginChallenge(id,end,now.plusSeconds(60));
+    }
+
+    public UUID verify(UUID id, String code, String ip) {
+        UUID result = tx.execute(status -> {
+            String email = db.sql("select email from login_challenge where id=?").param(id)
+                .query(String.class).optional().orElse(null);
+            if (email == null) {
+                history.audit(null,"OTP_LOGIN","FAILURE");
+                return null;
+            }
+            var account = account(email).map(Credentials::user);
+            Instant now = clock.instant();
+            var user = account.filter(SessionService.Identity::allowed).orElse(null);
+            var hash = db.sql("""
+                select code_hash from login_challenge
+                where id=? and account_id=? and expires_at>? and failures<5 for update
+                """).params(id,user == null ? null : user.id(),Timestamp.from(now))
+                .query((rs,i) -> rs.getBytes(1)).optional();
+            if (user == null || hash.isEmpty() || !MessageDigest.isEqual(hash.get(),codes.digest(id,code))) {
+                db.sql("update login_challenge set failures=failures+1 where id=? and failures<5").param(id).update();
+                history.audit(account.map(SessionService.Identity::id).orElse(null),"OTP_LOGIN","FAILURE");
+                return null;
+            }
+            db.sql("delete from login_challenge where id=?").param(id).update();
+            db.sql("update account set verified_at=? where id=? and verified_at is null")
+                .params(Timestamp.from(now),user.id()).update();
+            return user.id();
+        });
+        if (result == null) throw new AuthFailure(401,"LOGIN_CODE_INVALID");
+        return result;
+    }
 
     @jakarta.annotation.PostConstruct
     void initialize() {

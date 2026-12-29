@@ -4,10 +4,7 @@ import java.security.*;
 import java.sql.Timestamp;
 import java.time.*;
 import java.util.*;
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mail.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,23 +17,12 @@ public class RegistrationService {
     private final JdbcClient db;
     private final TransactionTemplate tx;
     private final PasswordEncoder passwords;
-    private final MailSender mail;
+    private final OtpCodes codes;
     private final Clock clock;
     private final AuthHistory history;
-    private final SecureRandom random = new SecureRandom();
-    @Value("${OTP_SECRET}") private String secret;
+
 
     public record Challenge(UUID registrationId, Instant expiresAt, Instant resendAt, Instant registrationExpiresAt) {}
-
-    private byte[] digest(UUID id, String code) {
-        try {
-            var mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(HexFormat.of().parseHex(secret), "HmacSHA256"));
-            return mac.doFinal((id + ":" + code).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        } catch (GeneralSecurityException ex) {
-            throw new IllegalStateException(ex);
-        }
-    }
 
     private void lock(String subject) {
         db.sql("select pg_advisory_xact_lock(hashtextextended(?,0))").param(subject)
@@ -60,7 +46,7 @@ public class RegistrationService {
     public Challenge send(RegistrationInput input, UUID previous, String ip) {
         String address = input == null ? email(previous) : input.email();
         UUID id = previous == null ? UUID.randomUUID() : previous;
-        String code = String.format(Locale.ROOT, "%06d", random.nextInt(1000000));
+        String code = codes.generate();
         // Persist request limits even for duplicate addresses and failed mail delivery.
         tx.executeWithoutResult(status -> {
             lock(ip);
@@ -90,19 +76,14 @@ public class RegistrationService {
             }
             Instant until = now.plusSeconds(300).isBefore(end) ? now.plusSeconds(300) : end;
             db.sql("update registration set code_hash=?,code_until=?,failures=0 where id=?")
-                .params(digest(id,code), Timestamp.from(until),id).update();
+                .params(codes.digest(id,code), Timestamp.from(until),id).update();
             record(address,"SEND",now);
             return new Challenge(id,until,now.plusSeconds(60),end);
         });
-        var message = new SimpleMailMessage();
-        message.setFrom("StayInn <accounts@stayinn.local>");
-        message.setTo(address);
-        message.setSubject("Verify your StayInn email");
-        message.setText("Your StayInn verification code is " + code + ". It expires within five minutes. Do not share it.");
         try {
-            mail.send(message);
+            codes.send(address,code,"Verify your StayInn email");
         } catch (MailException ex) {
-            db.sql("update registration set code_hash=null where id=? and code_hash=?").params(id,digest(id,code)).update();
+            db.sql("update registration set code_hash=null where id=? and code_hash=?").params(id,codes.digest(id,code)).update();
             throw new AuthFailure(503,"DELIVERY_FAILED");
         }
         return result;
@@ -123,7 +104,7 @@ public class RegistrationService {
                 """).params(id, Timestamp.from(now), Timestamp.from(now))
                 .query((rs,i) -> rs.getBytes(1)).optional()
                 .orElseThrow(() -> new AuthFailure(400,"CODE_INVALID"));
-            if (!MessageDigest.isEqual(hash, digest(id,code))) {
+            if (!MessageDigest.isEqual(hash, codes.digest(id,code))) {
                 db.sql("update registration set failures=failures+1 where id=?").param(id).update();
                 record(ip,"FAIL",now);
                 record(address,"FAIL",now);

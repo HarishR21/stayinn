@@ -23,6 +23,22 @@ public class LoginController {
 
     private String normalize(String value) { return value.strip().toLowerCase(Locale.ROOT); }
 
+    public record LoginEmail(@Email @NotBlank @Size(max=254) String email) {}
+
+    @PostMapping("/login-challenges")
+    public LoginService.LoginChallenge requestLoginCode(@Valid @RequestBody LoginEmail input,
+                                                          HttpServletRequest request) {
+        return login.send(normalize(input.email()),AuthController.ip(request));
+    }
+
+    @PostMapping("/login-challenges/{challengeId}/verify")
+    public SessionService.SessionInfo verifyLoginCode(@PathVariable UUID challengeId,
+            @Valid @RequestBody AuthController.Verification input, HttpServletRequest request,
+            HttpServletResponse response) {
+        UUID id = login.verify(challengeId,input.code(),AuthController.ip(request));
+        return sessions.start(id,"OTP_LOGIN",request,response);
+    }
+
     @PostMapping("/sessions/password")
     public SessionService.SessionInfo signIn(@Valid @RequestBody PasswordLogin input,
                                              HttpServletRequest request, HttpServletResponse response) {
