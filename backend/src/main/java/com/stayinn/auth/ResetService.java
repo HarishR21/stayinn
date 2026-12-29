@@ -1,7 +1,5 @@
 package com.stayinn.auth;
 
-import java.nio.charset.StandardCharsets;
-import java.security.*;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.*;
@@ -20,10 +18,10 @@ public class ResetService {
     private final Clock clock;
     private final PasswordService passwords;
     private final ResetMail delivery;
-    private final SecureRandom random = new SecureRandom();
+
 
     public UUID complete(String token, String next) {
-        byte[] hash = digest(token);
+        byte[] hash = LinkToken.digest(token);
         AuthFailure invalid = new AuthFailure(400,"RESET_INVALID");
         // Lock the account first, then recheck the token under lock after any concurrent rotation.
         record Result(UUID id, AuthFailure failure) {}
@@ -45,19 +43,11 @@ public class ResetService {
         return result.id();
     }
 
-    private byte[] digest(String token) {
-        try {
-            return MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.US_ASCII));
-        } catch (NoSuchAlgorithmException unavailable) {
-            throw new IllegalStateException(unavailable);
-        }
-    }
+
 
     public void request(String email, String ip) {
-        byte[] bytes = new byte[32];
-        random.nextBytes(bytes);
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        byte[] hash = digest(token);
+        String token = LinkToken.generate();
+        byte[] hash = LinkToken.digest(token);
         UUID id = tx.execute(status -> {
             var now = limits.reserveSend(ip,email,"RESET_SEND");
             var account = db.sql("select id from account where email=? and status<>'DEACTIVATED' for update")
