@@ -28,7 +28,7 @@ public class AuthController {
     }
     public record GuestProfile(UUID id, String fullName, String email, String mobile, boolean verified) {}
 
-    private String ip(HttpServletRequest request) {
+    static String ip(HttpServletRequest request) {
         return "ip:" + Objects.requireNonNullElse(request.getHeader("X-Real-IP"),request.getRemoteAddr());
     }
 
