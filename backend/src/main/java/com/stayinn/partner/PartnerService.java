@@ -17,6 +17,7 @@ public class PartnerService {
     private final Clock clock;
     private final AuthHistory audit;
     private final SessionService sessions;
+    private final com.stayinn.notification.Outbox outbox;
 
     public record Application(UUID applicationId,String businessName,String fullName,String email,
                               String mobile,Instant submittedAt,String reviewStatus,String rejectionReason) {}
@@ -133,5 +134,26 @@ public class PartnerService {
             default -> from==null ? "PARTNER_SUBMITTED" : "PARTNER_RESUBMITTED";
         };
         audit.decision(actor,actor.equals(id) ? "PARTNER" : "ADMIN",id,null,event,"SUCCESS",reason,from,to);
+        var recipients=new ArrayList<UUID>();
+        recipients.add(id);
+        if (to.equals("PENDING_APPROVAL")) {
+            recipients.addAll(db.sql("select id from account where role='ADMIN' and status='ACTIVE'")
+                .query(UUID.class).list());
+        }
+        String outcome=switch(event) {
+            case "PARTNER_APPROVED" -> "approved";
+            case "PARTNER_REJECTED" -> "rejected";
+            case "PARTNER_RESUBMITTED" -> "resubmitted";
+            default -> "submitted";
+        };
+        String subject="StayInn Partner application "+outcome;
+        String instruction=switch(to) {
+            case "ACTIVE" -> "Sign in again to access My hotels.";
+            case "REJECTED" -> "Sign in to see the reason and correct the application.";
+            default -> "Sign in to view the pending application.";
+        };
+        UUID application=db.sql("select application_id from partner_profile where account_id=?")
+            .param(id).query(UUID.class).single();
+        outbox.enqueue(event,application,subject,subject+". "+instruction,recipients);
     }
 }
