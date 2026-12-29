@@ -17,13 +17,15 @@ Updated 2026-12-29 | Planning | Application delivery due 31 December 2026 evenin
 | Round 11 notifications and automation | Decisions recorded | [REQ-002](../02-requirements/02-business-rules.md#notifications-and-automation), DEC-148 through DEC-157 |
 | Round 12 non-functional requirements | Targets recorded | [REQ-004](../02-requirements/04-non-functional-requirements.md), DEC-158 through DEC-169 |
 | Round 13 technology and architecture | Design documented | [ARC-001](../03-architecture/01-technology-baseline.md) through ARC-008 plus ARC-010, DEC-170 through DEC-185 |
-| Round 14 design, modules and APIs | Awaiting discussion | Define ARC-009, module boundaries and endpoint catalog |
+| Round 14 design, modules and APIs | Design and planned operations documented | [ARC-009](../03-architecture/09-ui-ux-and-design-system.md), [MOD-001](../04-modules-and-api/01-module-breakdown.md), [API-001](../04-modules-and-api/02-api-specification.md), [API-002](../04-modules-and-api/03-api-standards-and-error-handling.md), DEC-186 through DEC-202 |
+| Round 15 delivery and planning review | Awaiting discussion | Roadmap, tests, risks, seed data, backlog, done criteria, assumptions, glossary and traceability |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Planned only | Supply both Dockerfiles, infrastructure/compose.yml, Jenkinsfile.dev, ci.groovy, deploy.ps1 and client tooling with the app |
 | Backend, API, web portals, tests, seed data and hosting | No implementation verified | Track by module and test as work proceeds |
 
 ## Pending review before implementation
 
+- DEC-194 through DEC-202. Check draft parameter names, page numbering and schemas against generated OpenAPI when scaffolding. Verify rendered contrast and accessibility once UI components exist.
 - DEC-180. Verify a pinned local MinIO build and select a maintained compatible cloud store for hosted images.
 - DEC-183 to DEC-185. Confirm the public hostname, local proxy port, agent Docker access and compatible dependency pins when scaffolding. No deployment or DNS changes yet.
 - DEC-066. Design and test whole-stay feasibility under concurrent inventory updates, including front-desk choices.

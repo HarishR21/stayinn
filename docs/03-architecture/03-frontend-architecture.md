@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | ARC-003 |
 | Status | Draft |
-| Version | 0.1 |
+| Version | 0.2 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -35,10 +35,11 @@ A screen calls a feature service, which calls a generated API service. For examp
 
 Use Signals for local state, computed signals for derived display state and RxJS for request cancellation, debouncing and inbox polling. Cancel stale search responses. Keep the same idempotency key on retries of an unchanged booking request. Do not automatically replay mutations after authentication. Clear private state on logout or account change.
 
-Use Angular Material controls, Tailwind utilities and shared custom components. Follow NFR-UI-01 and NFR-ACC-01. Keep secrets and session credentials out of browser storage. Render decimal money from exact API values without binary floating-point price calculations. Round 14 specifies screens and visual design.
+Use Angular Material controls, Tailwind utilities and shared custom components. Follow NFR-UI-01 and NFR-ACC-01. Keep secrets and session credentials out of browser storage. Render decimal money from exact API values without binary floating-point price calculations. Follow the [design system](09-ui-ux-and-design-system.md) for logo colors, typography, portal layouts and accessible Chart.js reports.
 
 ## Revision history
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 13 portal boundaries, state and typed client workflow. |
+| 0.2 | 2026-12-29 | Harish R | Round 14 Link the design and reporting conventions. |

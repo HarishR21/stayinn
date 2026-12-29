@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | ARC-004 |
 | Status | Draft |
-| Version | 0.1 |
+| Version | 0.2 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -12,7 +12,7 @@
 
 ## Logical relationships
 
-PostgreSQL 17 is the source of record. The diagrams group relationships by workflow. Names are logical until Flyway migrations are written. Repeated entities denote the same records.
+PostgreSQL 17 is the source of record. The diagrams group relationships by workflow. Names are logical until Flyway migrations are written. Repeated entities denote the same records. Preserve internal relational keys. Give each independently addressable resource a unique, stable public UUID. Keep the booking reference separately unique under FR-BKG-04 and [DEC-197](../04-modules-and-api/03-api-standards-and-error-handling.md).
 
 ```mermaid
 erDiagram
@@ -58,6 +58,7 @@ erDiagram
     BOOKING ||--o| REVIEW : permits
     BOOKING {
         bigint id PK
+        uuid public_id UK
         string public_reference UK
         bigint guest_id FK
         bigint hotel_id FK
@@ -98,3 +99,4 @@ Use Flyway versioned migrations. Separate schema migrations from repeatable envi
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 13 logical schema and nightly storage. |
+| 0.2 | 2026-12-29 | Harish R | Round 14 Distinguish public UUIDs, booking references and internal keys. |

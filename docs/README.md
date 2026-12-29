@@ -6,7 +6,7 @@
 | **Tech Direction** | Spring Boot modular monolith, Angular 22, PostgreSQL 17, Docker Compose and Jenkins |
 | **Timeline** | 29 Dec 2026 – 31 Dec 2026 (evening submission) |
 | **Source Baseline** | [requirements/hotel-booking-platform.md](./requirements/hotel-booking-platform.md) |
-| **Status** | Active Planning (`v0.3`) |
+| **Status** | Active Planning (`v0.4`) |
 | **Last Updated** | 2026-12-29 |
 
 ---
@@ -67,6 +67,7 @@ docs/
 │   ├── 03-error-and-resolution-log.md         # Errors encountered, root cause, fix & guardrail
 │   └── 04-session-handoff-log.md              # Per-session Codex handoff summary
 └── templates/
+    ├── stayinn-logo-001.png                   # Original StayInn artwork
     └── doc-template.md                        # Standard document metadata & revision template
 ```
 
@@ -100,6 +101,8 @@ docs/
 
 ## Quick Navigation
 
+- [Design system and logo palette](03-architecture/09-ui-ux-and-design-system.md)
+- [Module ownership](04-modules-and-api/01-module-breakdown.md), [endpoint catalog](04-modules-and-api/02-api-specification.md) and [API conventions](04-modules-and-api/03-api-standards-and-error-handling.md)
 - [Technology baseline](03-architecture/01-technology-baseline.md) and [system diagram](03-architecture/02-system-architecture.md)
 - [Data model and ER diagrams](03-architecture/04-data-model-and-er-diagram.md)
 - [Local Compose, Jenkins and public routing plan](03-architecture/06-deployment-and-operations.md)

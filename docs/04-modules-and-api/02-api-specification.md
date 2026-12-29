@@ -1,0 +1,178 @@
+# API specification
+
+| Field | Value |
+|---|---|
+| Doc ID | API-001 |
+| Status | Draft |
+| Version | 0.1 |
+| Owner | StayInn Project Owner |
+| Last Updated | 2026-12-29 |
+| Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
+| Related Docs | [Architecture decisions](../06-implementation/02-decisions-and-flows-log.md), [Modules](01-module-breakdown.md), [standards and errors](03-api-standards-and-error-handling.md), [access matrix](../02-requirements/03-auth-and-rbac-matrix.md) |
+
+## Reading this catalog
+
+Planned contracts under DEC-194 through DEC-202. Each row maps one method and path to a stable documentation ID. Paths are relative to the hosted origin. Check the full [business rules](../02-requirements/02-business-rules.md) before implementing an operation. Public documentation grants no application permissions.
+
+| Access | Required scope |
+|---|---|
+| Public | No login required. Restrict discovery to public records and validate challenges, links and CSRF where applicable. |
+| Session | Any live session, including restricted Partner sessions. |
+| Applicant | Signed-in pending or rejected Partner, limited to own application and eligible correction. |
+| Member | Active Guest, Partner or Admin, own account or inbox only. |
+| G | Active Guest, own requests and bookings only. |
+| P | Active Partner, owned hotel and linked records only. |
+| A | Active Admin within the stated operation. No booking or desk override. |
+
+Commas mean any listed caller subject to the stated conditions. Preserve DEC-029 for suspended hotels. Restrict administrative views to required information. Deny mixed hotel IDs and unrelated resources. Resolve application ownership and profile identity from the session.
+
+## Identity and account access
+
+| ID | Method | Path | Allowed | Purpose |
+|---|---|---|---|---|
+| API-AUT-01 | GET | `/api/v1/csrf` | Public | Get the browser CSRF token for the current session context. |
+| API-AUT-02 | POST | `/api/v1/registrations` | Public | Start Guest or Partner registration and send an OTP. No Admin role. |
+| API-AUT-03 | POST | `/api/v1/registrations/{registrationId}/resend` | Public | Replace the registration code within send limits. |
+| API-AUT-04 | POST | `/api/v1/registrations/{registrationId}/verify` | Public | Verify the bound challenge once, create the account and start its scoped session. |
+| API-AUT-05 | POST | `/api/v1/sessions/password` | Public | Authenticate a verified account with email and password. |
+| API-AUT-06 | POST | `/api/v1/login-challenges` | Public | Request or resend an email login OTP with a generic response. |
+| API-AUT-07 | POST | `/api/v1/login-challenges/{challengeId}/verify` | Public | Verify the OTP, verify email if necessary and start a scoped session. |
+| API-AUT-08 | GET | `/api/v1/sessions/current` | Session | Return current role, account state and session limits. |
+| API-AUT-09 | DELETE | `/api/v1/sessions/current` | Session | End this session. |
+| API-AUT-10 | POST | `/api/v1/password-resets` | Public | Request a single-use reset link without disclosing account existence. |
+| API-AUT-11 | POST | `/api/v1/password-resets/complete` | Public | Validate link and password, revoke sessions and preserve email verification state. |
+| API-AUT-12 | POST | `/api/v1/admin-invitations` | A | Invite an Admin by name and email. |
+| API-AUT-13 | POST | `/api/v1/admin-invitations/accept` | Public | Consume the invitation, verify email and set the password. |
+| API-USR-01 | GET | `/api/v1/users/me` | Member | Read own profile. |
+| API-USR-02 | PATCH | `/api/v1/users/me` | Member | Change own name and mobile only. |
+| API-USR-03 | POST | `/api/v1/users/me/change-password` | Member | Verify current password, replace it and revoke all sessions. |
+| API-USR-04 | GET | `/api/v1/users` | A | Find Guest and Partner accounts for administration. |
+| API-USR-05 | POST | `/api/v1/users/{userId}/deactivate` | G, P, A | Deactivate self or an eligible Guest or Partner as Admin. Enforce FR-AUT-06. |
+| API-USR-06 | POST | `/api/v1/users/{userId}/reactivate` | A | Restore an eligible Guest or Partner account. Leave hotel suspension intact. |
+| API-PRT-01 | GET | `/api/v1/partner-applications/mine` | Applicant | Read own status and any rejection reason. |
+| API-PRT-02 | POST | `/api/v1/partner-applications/mine/resubmit` | Applicant | Correct and resubmit a rejected application. |
+| API-PRT-03 | GET | `/api/v1/partner-applications` | A | List and inspect Partner submissions by status. |
+| API-PRT-04 | POST | `/api/v1/partner-applications/{applicationId}/approve` | A | Activate the pending Partner independently of hotel approvals. |
+| API-PRT-05 | POST | `/api/v1/partner-applications/{applicationId}/reject` | A | Reject the pending Partner with a reason. |
+
+## Catalog and hotel lifecycle
+
+| ID | Method | Path | Allowed | Purpose |
+|---|---|---|---|---|
+| API-CAT-01 | GET | `/api/v1/cities` | Public | Search active cities by partial name. Admin may include inactive records. |
+| API-CAT-02 | POST | `/api/v1/cities` | A | Add a unique Indian city and state. |
+| API-CAT-03 | PATCH | `/api/v1/cities/{cityId}` | A | Edit city details within approved property restrictions. |
+| API-CAT-04 | POST | `/api/v1/cities/{cityId}/deactivate` | A | Deactivate only when no approved hotel depends on this city. |
+| API-CAT-05 | GET | `/api/v1/amenities` | Public | Read the catalog by applicability. |
+| API-CAT-06 | POST | `/api/v1/amenities` | A | Define an amenity and its scope. |
+| API-CAT-07 | PATCH | `/api/v1/amenities/{amenityId}` | A | Edit a definition while preserving valid assignments. |
+| API-HTL-01 | POST | `/api/v1/hotels` | P | Submit profile, images, room types and physical rooms together for review. |
+| API-HTL-02 | GET | `/api/v1/hotel-submissions` | P, A | List owned submissions or the Admin review queue by state, including approved hotels. |
+| API-HTL-03 | GET | `/api/v1/hotel-submissions/{hotelId}` | P, A | Read the authorized property record, inventory submitted and decision reasons. |
+| API-HTL-04 | POST | `/api/v1/hotels/{hotelId}/resubmit` | P | Correct and resubmit a rejected listing with complete required information. |
+| API-HTL-05 | POST | `/api/v1/hotels/{hotelId}/approve` | A | Approve an eligible pending listing with an active owner. |
+| API-HTL-06 | POST | `/api/v1/hotels/{hotelId}/reject` | A | Reject a pending listing with a reason. |
+| API-HTL-07 | POST | `/api/v1/hotels/{hotelId}/suspend` | A | Stop discovery and new sales. Preserve existing commitments. |
+| API-HTL-08 | POST | `/api/v1/hotels/{hotelId}/reactivate` | A | Restore a suspended listing after eligibility checks. |
+| API-HTL-09 | PATCH | `/api/v1/hotels/{hotelId}` | P | Update permitted description and amenity fields only. Manage rooms and prices separately. |
+| API-HTL-10 | GET | `/api/v1/images/{imageId}` | Public, P, A | Serve a published image or an authorized private preview for its owner or reviewer. |
+
+## Inventory, maintenance and pricing
+
+| ID | Method | Path | Allowed | Purpose |
+|---|---|---|---|---|
+| API-INV-01 | GET | `/api/v1/hotels/{hotelId}/room-types` | P | List managed types, capacities, amenities, images, prices and derived room counts. |
+| API-INV-02 | POST | `/api/v1/hotels/{hotelId}/room-types` | P | Add a room type and its optional images. |
+| API-INV-03 | PATCH | `/api/v1/room-types/{roomTypeId}` | P | Edit allowed attributes or active flag with commitment checks. |
+| API-INV-04 | GET | `/api/v1/hotels/{hotelId}/rooms` | P | List physical rooms by type, floor and activity. |
+| API-INV-05 | POST | `/api/v1/hotels/{hotelId}/rooms` | P | Add a unique physical number to a type at this hotel. |
+| API-INV-06 | PATCH | `/api/v1/rooms/{roomId}` | P | Edit, transfer within hotel or deactivate subject to continuity checks. |
+| API-INV-07 | GET | `/api/v1/hotels/{hotelId}/availability-calendar` | P | Return all 30 local dates and BR-INV-06 values per type. |
+| API-INV-08 | GET | `/api/v1/rooms/{roomId}/maintenance-blocks` | P | Inspect scheduled blocks and their dates. |
+| API-INV-09 | POST | `/api/v1/rooms/{roomId}/maintenance-blocks` | P | Block a dated interval with reason or return authorized conflict details. |
+| API-INV-10 | POST | `/api/v1/maintenance-blocks/{blockId}/release` | P | End a block early and recalculate affected nights. |
+| API-PRC-01 | GET | `/api/v1/room-types/{roomTypeId}/price-overrides` | P | Inspect override dates and rates for a range. |
+| API-PRC-02 | PUT | `/api/v1/room-types/{roomTypeId}/price-overrides/{startDate}/{endDate}` | P | Replace the specified interval with a nightly rate after confirming any overwrite. |
+| API-PRC-03 | DELETE | `/api/v1/room-types/{roomTypeId}/price-overrides/{startDate}/{endDate}` | P | Restore base pricing for the interval without changing locked bookings. |
+
+## Discovery, quotes and coupons
+
+| ID | Method | Path | Allowed | Purpose |
+|---|---|---|---|---|
+| API-SRC-01 | GET | `/api/v1/hotels` | Public | Search by city, dates and occupancy with filters, sort and paged cheapest feasible totals. |
+| API-SRC-02 | GET | `/api/v1/hotels/{hotelId}` | Public | Read approved hotel details, gallery, policies and rating summary. |
+| API-SRC-03 | GET | `/api/v1/hotels/{hotelId}/availability` | Public | Return eligible types and live nightly breakdowns for the dates and per-room counts. |
+| API-SRC-04 | POST | `/api/v1/hotels/{hotelId}/quotes` | Public | Price selected room types together and return the full nightly quote without reservation. |
+| API-REV-01 | GET | `/api/v1/hotels/{hotelId}/reviews` | Public | Page through published reviews with public author fields only. |
+| API-CPN-01 | POST | `/api/v1/coupon-previews` | G | Evaluate one code for the chosen stay and return a revised quote or eligibility error. |
+| API-CPN-02 | GET | `/api/v1/coupons` | A | List coupon terms, activity, usage and reservations. |
+| API-CPN-03 | POST | `/api/v1/coupons` | A | Create a flat or capped percentage coupon with eligibility and usage limits. |
+| API-CPN-04 | PATCH | `/api/v1/coupons/{couponId}` | A | Edit permitted terms under BR-CPN-04. |
+| API-CPN-05 | POST | `/api/v1/coupons/{couponId}/activate` | A | Enable new applications within validity. |
+| API-CPN-06 | POST | `/api/v1/coupons/{couponId}/deactivate` | A | Stop new applications and preserve accepted terms. |
+
+## Bookings, payment and settlement
+
+| ID | Method | Path | Allowed | Purpose |
+|---|---|---|---|---|
+| API-BKG-01 | POST | `/api/v1/bookings` | G | Create all rooms under one idempotency key. Return booking state, reference, total and any deadline. |
+| API-BKG-02 | GET | `/api/v1/bookings` | G | Page own My Trips bookings by group or state. |
+| API-BKG-03 | GET | `/api/v1/bookings/{bookingId}` | G | Read own snapshot, allowed actions, balance, deadline, move and refund progress. |
+| API-PAY-01 | POST | `/api/v1/bookings/{bookingId}/payment-attempts` | G | Start a Razorpay test order for an eligible original hold or date change difference. |
+| API-PAY-02 | POST | `/api/v1/payment-attempts/{attemptId}/verify` | G | Submit checkout evidence. Verify the provider result server-side and reconcile once. |
+| API-PAY-03 | GET | `/api/v1/bookings/{bookingId}/payments` | G | Read attempt outcomes and linked refund amounts and statuses. |
+| API-CAN-01 | GET | `/api/v1/bookings/{bookingId}/cancellation-preview` | G | Preview the exact refund, retained charge and outstanding balance for the whole booking. |
+| API-CAN-02 | POST | `/api/v1/bookings/{bookingId}/cancel` | G | Revalidate consent, cancel once and release applicable capacity and coupon reservation. |
+| API-CHG-01 | POST | `/api/v1/bookings/{bookingId}/date-change-previews` | G | Quote a new arrival for the original duration, including coupon eligibility and settlement. |
+| API-CHG-02 | POST | `/api/v1/bookings/{bookingId}/change-dates` | G | Apply the accepted move or hold replacement capacity pending a top-up. |
+| API-REV-02 | POST | `/api/v1/bookings/{bookingId}/reviews` | G | Publish one immutable rating and optional text after checkout. |
+
+## Front desk
+
+| ID | Method | Path | Allowed | Purpose |
+|---|---|---|---|---|
+| API-DSK-01 | GET | `/api/v1/hotels/{hotelId}/front-desk` | P | List arrivals, departures, active stays, overdue stays and balances. Search by reference or Guest name. |
+| API-DSK-02 | GET | `/api/v1/bookings/{bookingId}/room-options` | P | Show provisional suggestions and eligible alternatives for all booked rooms. |
+| API-DSK-03 | POST | `/api/v1/bookings/{bookingId}/desk-payments` | P | Record receipt of the full outstanding desk amount once, including applicable retained debts. |
+| API-DSK-04 | POST | `/api/v1/bookings/{bookingId}/check-in` | P | Check the arrival window and full settlement, then assign every room together. |
+| API-DSK-05 | GET | `/api/v1/bookings/{bookingId}/check-out-preview` | P | Return unused nights, locked amounts and the available refund choices. |
+| API-DSK-06 | POST | `/api/v1/bookings/{bookingId}/check-out` | P | Record departure and any all-or-none refund decision. Release unused nights in either case. |
+
+## Commission and platform reports
+
+| ID | Method | Path | Allowed | Purpose |
+|---|---|---|---|---|
+| API-COM-01 | GET | `/api/v1/hotels/{hotelId}/commission` | A | Read the effective rate and prior changes. |
+| API-COM-02 | PUT | `/api/v1/hotels/{hotelId}/commission` | A | Replace the rate for future bookings and audit both values. |
+| API-RPT-01 | GET | `/api/v1/reports/summary` | A | Return dashboard aggregates for the common date, city and hotel filters. |
+| API-RPT-02 | GET | `/api/v1/reports/hotel-days` | A | Return daily occupancy, available and occupied counts, ADR and RevPAR by hotel. |
+| API-RPT-03 | GET | `/api/v1/reports/arrivals` | A | Return cancellation and no-show counts, denominators and rates by scheduled arrival. |
+| API-RPT-04 | GET | `/api/v1/reports/cities` | A | Return city revenue, discounts, retained charges, refunds, GST, receivables, commission and payouts. |
+
+## Inbox and restricted operations
+
+| ID | Method | Path | Allowed | Purpose |
+|---|---|---|---|---|
+| API-NTF-01 | GET | `/api/v1/notifications` | Member | Page the signed-in user's inbox with unread count. Poll every 30 seconds. |
+| API-NTF-02 | POST | `/api/v1/notifications/{notificationId}/mark-read` | Member | Mark one owned item read without deleting it. |
+| API-NTF-03 | POST | `/api/v1/notifications/mark-all-read` | Member | Mark the caller's items read and return the remaining count. |
+| API-JOB-01 | POST | `/api/v1/scheduled-jobs/{jobName}/runs` | A | Request a normal sweep of one allowed job in private development or demo only. Audit the request. |
+
+## Hosted documentation
+
+| ID | Method | Path | Allowed | Purpose |
+|---|---|---|---|---|
+| API-DOC-01 | GET | `/swagger-ui.html` | Public | Open human-readable documentation for the enabled contract. |
+| API-DOC-02 | GET | `/v3/api-docs` | Public | Read the OpenAPI description of enabled operations. |
+
+## Internal processing
+
+Only the backend confirms verified online payments. No client may set a booking state directly. Expiry, no-shows, reconciliation, refund execution and message delivery are internal work. For API-JOB-01 restrict jobName to the seven [BR-JOB-01 jobs](../02-requirements/02-business-rules.md#notifications-and-automation). Accept no target ID, synthetic time or forced outcome. Omit that operation from public routing and the production contract.
+
+Serve Swagger UI assets and configuration through the same proxy under [ARC-006](../03-architecture/06-deployment-and-operations.md). At implementation, compare registered application routes against the enabled catalog and generated OpenAPI document. Cover inputs, responses, role restrictions and errors for each enabled operation.
+
+## Revision history
+
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 0.1 | 2026-12-29 | Harish R | Round 14 planned methods, resource paths, responsibilities and access scopes. |

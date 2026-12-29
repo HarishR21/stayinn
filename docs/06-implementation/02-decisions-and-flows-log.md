@@ -192,6 +192,23 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-183` | 2026-12-29 | Containers | Separate Angular frontend and Spring Boot backend containers under Docker Compose. | Proxy app, API and documentation behind one hostname. | `Locked` |
 | `DEC-184` | 2026-12-29 | Hosting | Run on the local Docker host. Publish the app and API docs later via Cloudflare Tunnel on harishr.tech. | Public availability remains mandatory. Route still to be configured. | `Locked` |
 | `DEC-185` | 2026-12-29 | Pipeline | Jenkins only for CI, with manual deployment of a verified image pair. | Use infrastructure/compose.yml, Jenkinsfile.dev, ci.groovy and deploy.ps1 with two application Dockerfiles at scaffold time. | `Locked` |
+| `DEC-186` | 2026-12-29 | Visual design | Use a modern travel marketplace layout with large property photography and prominent search. | Keep stay details and prices easy to scan. | `Locked` |
+| `DEC-187` | 2026-12-29 | Brand | Use the supplied stayinn-logo-001.png with sampled navy #09224E and blue #036EE4. | Use darker supporting blue for normal text on tinted backgrounds. | `Locked` |
+| `DEC-188` | 2026-12-29 | Typography | Plus Jakarta Sans for headings and Inter for body and controls. | Shared typography across all three portals. | `Locked` |
+| `DEC-189` | 2026-12-29 | Navigation | Use horizontal Guest navigation and collapsible Partner and Admin sidebars. | Keep the owned hotel switcher visible for Partners. | `Locked` |
+| `DEC-190` | 2026-12-29 | Theme | Light theme with shared semantic tokens. | Leave dark theme for future consideration. | `Locked` |
+| `DEC-191` | 2026-12-29 | Search UI | Horizontal desktop cards with left filters and a mobile filter drawer. | Preserve the current search across navigation. | `Locked` |
+| `DEC-192` | 2026-12-29 | Checkout | Select rooms, review Guest and booking details, then pay and confirm. | Revalidate selections after login and show the server deadline. | `Locked` |
+| `DEC-193` | 2026-12-29 | Charts | Use Chart.js for interactive Admin reports with equivalent tables. | Partners retain calendar and desk access only. | `Locked` |
+| `DEC-194` | 2026-12-29 | Resources | Use resource-based /api/v1 paths without role prefixes. | Enforce role and ownership in the backend. | `Locked` |
+| `DEC-195` | 2026-12-29 | Responses | Return typed success DTOs directly. | Generated Angular methods expose the result shape. | `Locked` |
+| `DEC-196` | 2026-12-29 | Errors | Use Problem Details with stable codes, safe messages, field errors when applicable, UTC timestamps and correlation IDs. | Satisfy NFR-API-01. | `Locked` |
+| `DEC-197` | 2026-12-29 | Identifiers | Use UUIDs for public resource IDs and separate readable booking references. | Internal keys remain private. | `Locked` |
+| `DEC-198` | 2026-12-29 | Pagination | Use page, size, sort and total count for paged results. | Search stays at ten hotels per page. | `Locked` |
+| `DEC-199` | 2026-12-29 | Updates | Use PUT for replacement and PATCH for partial changes. | Enforce allowed fields on the server. | `Locked` |
+| `DEC-200` | 2026-12-29 | Actions | Use dedicated endpoints for lifecycle commands. | No arbitrary status writes or unverified payment confirmations. | `Locked` |
+| `DEC-201` | 2026-12-29 | Money | Use decimal strings for monetary JSON fields. | Preserve exact amounts across clients and services. | `Locked` |
+| `DEC-202` | 2026-12-29 | Dates | Use ISO calendar dates and UTC event timestamps. | Evaluate local cutoffs in each hotel time zone. | `Locked` |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 
@@ -236,6 +253,10 @@ See [recipient matrix and job schedule](../02-requirements/02-business-rules.md#
 ### 2.8 Architecture and hosting
 
 See [technology](../03-architecture/01-technology-baseline.md) and [operations](../03-architecture/06-deployment-and-operations.md) for DEC-170 through DEC-185. Use separate frontend and backend containers on the existing Docker host, one public hostname through the existing tunnel, and Jenkins-only CI with manual deployment. Generate the Angular client when the API changes.
+
+### 2.9 Design and API contracts
+
+See [ARC-009](../03-architecture/09-ui-ux-and-design-system.md), [modules](../04-modules-and-api/01-module-breakdown.md), [API operations](../04-modules-and-api/02-api-specification.md) and [standards](../04-modules-and-api/03-api-standards-and-error-handling.md) for DEC-186 through DEC-202. Use the supplied logo and light palette. Generate Angular clients for resource-based operations with typed results and Problem Details. Public resource UUIDs and display references never replace ownership checks.
 
 ---
 

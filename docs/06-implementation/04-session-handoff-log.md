@@ -117,3 +117,10 @@ Short chronological log so each new Codex conversation knows where the previous 
 - Angular and Spring Boot run in separate containers. Use the existing host tunnel for one public origin under harishr.tech. Jenkins is the sole CI service with manual deployment. Generate and commit Angular API clients. Create runnable files with the app scaffold. Follow the NexusBank Jenkinsfile.dev pattern with two images, parallel tests, Trivy, manual approval, smoke checks and compatible rollback.
 - Verified Docker Engine 29.10.1 (Linux), Compose v5.8.1 and running Jenkins and Cloudflared Windows services. No application build, pipeline, live routing, DNS changes or external deployment. Check Jenkins agent access separately.
 - Next discuss Round 14 UI, modules and API contracts before editing. Preserve the app-only planning scope. See 01-implementation-status.md for open technical choices.
+
+### SES-015 - 2026-12-29 - Round 14 design, modules and APIs
+
+- Added docs/03-architecture/09-ui-ux-and-design-system.md, the supplied docs/templates/stayinn-logo-001.png and docs/04-modules-and-api/01 through 03. See DEC-186 through DEC-202. Updated the index, REQ-003, ARC-003, ARC-004 and ARC-010.
+- Use navy #09224E and blue #036EE4, a light theme, three Guest checkout steps and Admin-only Chart.js reports. API-001 lists 94 planned operations including documentation routes. API-002 defines typed results, Problem Details and draft request conventions.
+- Documentation checks cover internal links, palette contrast, decision and operation IDs, unique method/path pairs and JSON examples. No running application, generated client or rendered accessibility tests yet.
+- Next discuss Round 15 delivery, QA, seed data, risks and planning review. Keep the master unchanged. Confirm delivery assumptions before editing. Scaffold only after planning approval.

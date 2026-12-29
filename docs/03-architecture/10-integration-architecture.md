@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | ARC-010 |
 | Status | Draft |
-| Version | 0.1 |
+| Version | 0.2 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -12,7 +12,7 @@
 
 ## Backend contract to Angular
 
-Spring MVC request and response DTOs define the API. Springdoc produces a machine-readable OpenAPI description at /v3/api-docs and a human-readable Swagger UI. Document every endpoint with stable operation IDs, role and ownership rules, validation, responses and errors. Serve business operations under /api/v1. Round 14 defines individual operations.
+Spring MVC request and response DTOs define the API. Springdoc produces a machine-readable OpenAPI description at /v3/api-docs and a human-readable Swagger UI. Document every endpoint with stable operation IDs, role and ownership rules, validation, responses and errors. Serve business operations under /api/v1. Use the [operation catalog](../04-modules-and-api/02-api-specification.md) and [contract conventions](../04-modules-and-api/03-api-standards-and-error-handling.md) to document and test the generated client.
 
 For example, the backend can describe a hotel price field named totalPrice. Generation creates an Angular method and a TypeScript response model containing that field. A component reads the model to show the price. A developer still designs the page and writes the business logic. Regenerating after a rename allows the Angular build to identify stale field references.
 
@@ -37,3 +37,4 @@ Use provider test doubles for deterministic unit tests, PostgreSQL integration t
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 13 API generation and external service boundaries. |
+| 0.2 | 2026-12-29 | Harish R | Round 14 Connect OpenAPI generation to planned operations and errors. |
