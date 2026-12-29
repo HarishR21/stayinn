@@ -186,3 +186,9 @@ Short chronological log so each new Codex conversation knows where the previous 
 - All four EP-02 stories passed their current local checks on `feature/ep02-identity-and-session`. Final tested application and tests at 9c11cf5. US02-04-T12 is the documentation handoff. No merge or push by Codex. Maven 46/46, Angular 26/26, Chromium 6/6. See 01-implementation-status.md for the combined evidence and remaining AC-AUT-04 scenarios in US03-04 and US06-02.
 - See backend/src/main/java/com/stayinn/auth/AccountService.java, InvitationService.java, V6__account_administration.sql, frontend/src/app/features/auth/ and frontend/e2e/administration.spec.ts. DEC-231 through DEC-233, ERR-014 and ERR-015. Keep local.env, existing volumes and Mailpit private. README.md documents the development Admin. No new image required.
 - Harish R handles the merge into development and creates the next branch. Suggested name `feature/ep03-partner-and-hotel-onboarding`. Discuss US03-01 Partner approval before editing. Retain separate approval and activation states. RSK-01 remains high with 25 unverified stories.
+
+### SES-026 - 2026-12-30 - US03-01 Partner approval · Harish R
+
+- On feature/ep03-partner-and-hotel-onboarding from 534b485, T01–T12 through 0e17120. See backend/src/main/java/com/stayinn/partner/ and notification/, Flyway V7/V8, frontend/src/app/features/partner/, frontend/e2e/partner.spec.ts and README.md. DEC-234 to DEC-236 and ERR-016/017.
+- AC-PRT-01 and TC-US03-01 passed locally. Maven 52/52, Angular 31/31 and Chromium 7/7 plus restart, contract drift, build, coverage and smoke checks. See 01-implementation-status.md for evidence, API-HTL-01 follow-up and inbox scope. Keep external settings and Mailpit private.
+- Discuss US03-02 City and amenity catalogs on this branch before editing. EP-03 remains open. Harish R manages merges. RSK-01 remains high with 24 unverified stories.

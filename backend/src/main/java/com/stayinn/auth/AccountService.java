@@ -22,7 +22,7 @@ public class AccountService {
     public record AccountRow(UUID id, String fullName, String email, String role, String status) {}
     public record AccountPage(List<AccountRow> items, int page, int size, String sort, long totalElements) {}
 
-    UUID admin(Authentication auth, HttpSession session) {
+    public UUID admin(Authentication auth, HttpSession session) {
         var user = sessions.current(session,auth);
         if (!"ADMIN".equals(user.role()) || !"ACTIVE".equals(user.status())) throw denied();
         return UUID.fromString(auth.getName());

@@ -7,9 +7,18 @@ import { RegistrationInput } from '../../api';
   selector: 'guest-form',
   imports: [ReactiveFormsModule, MatButton],
   template: `
-    <h1>Create your account</h1>
+    <h1>{{partner() ? 'Register as a Partner' : 'Create your account'}}</h1>
     <p class="lead">Enter your details to get started.</p>
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (partner()) {
+        <div>
+          <label for="business">Business name</label>
+          <div class="entry"><input id="business" required autocomplete="organization" maxlength="150"
+            [formControl]="business" [attr.aria-invalid]="business.touched && business.invalid"
+            aria-describedby="business-help" /></div>
+          <small id="business-help" class="error">@if (business.touched && business.invalid) { Enter your business name. }</small>
+        </div>
+      }
       @for (field of fields; track field.key) {
         @let control = form.controls[field.key];
         @let invalid = control.touched && (control.invalid || (field.key === 'confirmPassword' && form.hasError('mismatch')));
@@ -36,6 +45,8 @@ import { RegistrationInput } from '../../api';
   styleUrl: './auth.css'
 })
 export class GuestForm {
+  readonly partner = input(false);
+  readonly business = inject(FormBuilder).nonNullable.control('',[V.required,V.pattern(/.*\S.*/),V.maxLength(150)]);
   readonly busy = input(false);
   readonly submitted = output<RegistrationInput>();
   readonly visible = signal(false);
@@ -58,7 +69,11 @@ export class GuestForm {
   submit() {
     this.form.markAllAsTouched();
     if (this.busy()) return;
-    if (this.form.valid) this.submitted.emit(this.form.getRawValue());
+    if (this.partner()) this.business.markAsTouched();
+    if (this.form.valid && (!this.partner() || this.business.valid)) {
+      const values = this.form.getRawValue();
+      this.submitted.emit(this.partner() ? {...values,registrationType:'PARTNER',businessName:this.business.value.trim()} : values);
+    }
     else setTimeout(() => this.host.nativeElement.querySelector('[aria-invalid="true"]')?.focus());
   }
 }

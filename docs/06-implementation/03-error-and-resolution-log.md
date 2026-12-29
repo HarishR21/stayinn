@@ -80,3 +80,11 @@ Records errors, bugs, build/migration failures, concurrency surprises, and deplo
 ### ERR-015 — Escape could not dismiss the account dialogs
 
 2026-12-29 · Harish R · Angular prevents the default browser action when a template listener returns false. The previous cancel expression returned false while idle. In accounts.html and deactivate.ts allow native cancellation when idle and suppress it only during submission. TC-US02-04 checks dismissal and reopening of both dialogs.
+
+### ERR-016 — Notification tests shared background work
+
+2026-12-29 · Harish R · DeliveryWorker ran between tests while the mock Clock was reset. Accumulated Admin deliveries also filled a bounded dispatch batch before the current applicant. Disable automatic dispatch in backend/src/test/resources/application.properties, invoke the worker with an explicit clock and finish due work after each PartnerTests case. Keep the ten-second production schedule and test parallel claims separately.
+
+### ERR-017 — Restart exceeded the Partner browser check
+
+2026-12-29 · Harish R · The local backend process took 97 seconds to start during concurrent verification. The proxy still returned 502 at the 90-second test deadline. frontend/e2e/partner.spec.ts now polls for HTTP 200 for up to 180 seconds. TC-US03-01 passed with STAYINN_RESTART_CHECK=1 and in the combined Chromium run.

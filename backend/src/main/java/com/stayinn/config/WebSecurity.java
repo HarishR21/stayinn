@@ -40,7 +40,11 @@ class WebSecurity {
                     "/api/v1/login-challenges/*/verify").anonymous()
                 .requestMatchers(HttpMethod.POST,"/api/v1/admin-invitations/accept").permitAll()
                 .requestMatchers(HttpMethod.POST,"/api/v1/admin-invitations","/api/v1/users/*/reactivate").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.GET,"/api/v1/users").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET,"/api/v1/users","/api/v1/partner-applications").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET,"/api/v1/partner-applications/mine").hasRole("RESTRICTED_PARTNER")
+                .requestMatchers(HttpMethod.POST,"/api/v1/partner-applications/mine/resubmit").hasRole("RESTRICTED_PARTNER")
+                .requestMatchers(HttpMethod.POST,"/api/v1/partner-applications/*/approve",
+                    "/api/v1/partner-applications/*/reject").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST,"/api/v1/users/*/deactivate").hasAnyRole("GUEST","PARTNER","ADMIN")
                 .requestMatchers("/api/v1/sessions/current").authenticated()
                 .requestMatchers("/api/v1/users/me","/api/v1/users/me/change-password").hasAnyRole("GUEST","PARTNER","ADMIN")
@@ -49,6 +53,7 @@ class WebSecurity {
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint((req, res, cause) -> {
                     if (req.getRequestURI().startsWith("/api/v1/") &&
+                            !req.getRequestURI().startsWith("/api/v1/partner-applications") &&
                             !java.util.Set.of("/api/v1/sessions/current","/api/v1/users/me","/api/v1/users/me/change-password").contains(req.getRequestURI()))
                         errors.write(res, 404, "RESOURCE_NOT_FOUND");
                     else errors.write(res, 401, "AUTHENTICATION_REQUIRED");

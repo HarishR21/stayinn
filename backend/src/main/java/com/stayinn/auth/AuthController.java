@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping(value = "/api/v1", produces = "application/json")
-@Tag(name = "Auth", description = "Use GET /csrf before mutations and after authentication changes. Send X-XSRF-TOKEN with the XSRF-TOKEN cookie value. Registration currently supports Guests only.")
+@Tag(name = "Auth", description = "Use GET /csrf before mutations and after authentication changes. Send X-XSRF-TOKEN with the XSRF-TOKEN cookie value. Partner registration requires registrationType PARTNER and businessName.")
 @RequiredArgsConstructor
 public class AuthController {
     private final RegistrationService registrations;

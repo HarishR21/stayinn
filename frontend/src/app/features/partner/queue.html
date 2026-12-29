@@ -1,0 +1,69 @@
+<section class="directory">
+  <h1>Partner applications</h1>
+  <p class="lead">Review business details and decide who can submit hotels.</p>
+  <form class="filters" [formGroup]="filters" (ngSubmit)="load()">
+    <label>Search applications<input formControlName="search" placeholder="Business, name or email" maxlength="254" /></label>
+    <label>Status<select formControlName="status">
+      <option value="PENDING_APPROVAL">Pending approval</option>
+      <option value="REJECTED">Rejected</option>
+      <option value="APPROVED">Approved</option>
+    </select></label>
+    <label>Page size<select formControlName="size">
+      @for (size of [10,25,50]; track size) { <option [ngValue]="size">{{size}}</option> }
+    </select></label>
+    <button matButton="filled" [disabled]="busy()">Apply filters</button>
+  </form>
+  @if (notice()) { <p role="status" class="text-emerald-800 mb-4">{{notice()}}</p> }
+  @if (error()) { <p role="alert" class="error">{{error()}} <button class="link" (click)="load()">Refresh list</button></p> }
+  @if (busy() && !dialog.open) { <p role="status">Loading applications…</p> }
+  @else if (result(); as data) {
+    @if (data.items?.length) {
+      <table aria-label="Partner applications">
+        <thead><tr><th>Business and applicant</th><th>Submitted</th><th>Status</th><th>Decision</th></tr></thead>
+        <tbody>
+          @for (entry of data.items; track entry.application?.applicationId) {
+            @if (entry.application; as row) {
+              <tr>
+                <td><strong>{{row.businessName}}</strong><br>{{row.fullName}}<br>{{row.email}}<br>{{row.mobile}}
+                  <details><summary>Application history</summary>
+                    @for (change of entry.history; track $index) {
+                      <div class="border-l-2 border-blue-200 pl-3 mt-3">
+                        <p>{{change.occurredAt | date:'medium'}}</p>
+                        <strong>{{change.reviewStatus==='PENDING_APPROVAL' ? 'Submitted' : change.reviewStatus}}</strong>
+                        <p>{{change.businessName}} · {{change.fullName}} · {{change.mobile}}</p>
+                        @if (change.rejectionReason) { <p>{{change.rejectionReason}}</p> }
+                      </div>
+                    }
+                  </details>
+                </td>
+                <td>{{row.submittedAt | date:'mediumDate'}}</td>
+                <td><span class="badge" [class.active]="row.reviewStatus==='APPROVED'">{{row.reviewStatus==='PENDING_APPROVAL' ? 'Pending' : row.reviewStatus}}</span></td>
+                <td>
+                  @if (row.reviewStatus==='PENDING_APPROVAL') {
+                    <button class="link" (click)="open(row,false)">Approve</button>
+                    <button class="link error" (click)="open(row,true)">Reject</button>
+                  } @else { {{row.rejectionReason || 'Approved'}} }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    } @else { <p role="status">No matching applications.</p> }
+    <div class="flex flex-wrap gap-3 items-center mt-5">
+      <span>{{data.totalElements}} applications · Page {{data.page!+1}}</span>
+      <button class="link" [disabled]="!data.page" (click)="load(data.page!-1,false)">Previous</button>
+      <button class="link" [disabled]="(data.page!+1)*data.size! >= data.totalElements!" (click)="load(data.page!+1,false)">Next</button>
+    </div>
+  }
+  <dialog #dialog aria-labelledby="decision-title" (cancel)="busy() ? $event.preventDefault() : null">
+    <h2 id="decision-title">{{reject() ? 'Reject application?' : 'Approve Partner?'}}</h2>
+    <p class="my-3">{{selected()?.businessName}} · {{selected()?.email}}</p>
+    @if (reject()) {
+      <label>Reason for rejection<textarea rows="4" [formControl]="reason" maxlength="500" required></textarea></label>
+      <small [class.error]="reason.invalid && reason.touched">Enter 5–500 characters. The applicant will see this reason.</small>
+    } @else { <p>The Partner can submit hotels for separate review.</p> }
+    <button matButton="filled" [disabled]="busy()" (click)="decide()">{{reject() ? 'Confirm rejection' : 'Confirm approval'}}</button>
+    <button class="link" [disabled]="busy()" (click)="dialog.close()">Cancel</button>
+  </dialog>
+</section>

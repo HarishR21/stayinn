@@ -1,6 +1,6 @@
 # Implementation status
 
-Updated 2026-12-29 | Planning baseline v1.0 approved | Application delivery due 31 December 2026 evening
+Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 31 December 2026 evening
 
 | Area | Status | Next action |
 |---|---|---|
@@ -23,11 +23,11 @@ Updated 2026-12-29 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | Identity and account administration verified locally | Partner onboarding, other features, seed and hosting pending. |
+| Business modules, portals, seed and hosting | Identity, account administration and Partner approval verified locally | Catalogs, hotel submissions, other features, seed and hosting pending. |
 
 ## Implementation queue
 
-**Next for discussion** is [US03-01 Partner approval](../05-delivery/epics/03-partner-and-hotel-onboarding.md#us03-01-partner-approval). Harish R merges EP-02 into `development` and creates the EP-03 branch from updated `development`. EP-01 remains partially complete under DEC-224.
+**Next for discussion** is [US03-02 City and amenity catalogs](../05-delivery/epics/03-partner-and-hotel-onboarding.md#us03-02-city-and-amenity-catalogs) on `feature/ep03-partner-and-hotel-onboarding`. EP-01 remains partially complete under DEC-224.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -36,11 +36,12 @@ Updated 2026-12-29 | Planning baseline v1.0 approved | Application delivery due 
 | US02-02 | Done | TC-US02-02 passed locally. See SES-022. |
 | US02-03 | Done | TC-US02-03 passed locally. See SES-023. |
 | US02-04 | Done | TC-US02-04 passed locally. Shared AC-AUT-04 scenarios continue in US03-04 and US06-02. See SES-025. |
-| US03-01 through US10-02 | Planned | Follow the backlog in order. |
+| US03-01 | Done | TC-US03-01 and AC-PRT-01 passed locally. Repeat API-HTL-01 authorization in US03-03. See SES-026. |
+| US03-02 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
-**Schedule risk RSK-01** is high. Twenty-five unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
+**Schedule risk RSK-01** is high. Twenty-four unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
 
 ## US01-01 verification · Harish R · 2026-12-29
 
@@ -103,3 +104,11 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - Frontend `npm run api:generate`, `npm run api:check` and `npm test -- --watch=false --coverage` passed. Angular 26/26 including administration.spec.ts, 603/613 business lines (98.36%), 80/111 functions (72.07%). Production images built in Compose. Five healthy services, no selected sensitive markers found in backend logs and all four local HTTPS checks in infrastructure/deploy.ps1 -SmokeOnly passed.
 - `npx playwright test e2e --workers=1` with the external development Admin passed 6/6 in Chromium. frontend/e2e/administration.spec.ts verified activation via Mailpit, replay denial, Guest redirect and deactivation, Admin decisions, restored login, Escape and directory fit at 360/768/1440 px. registration.spec.ts and scaffold.spec.ts passed earlier journeys on the combined build. Partner accounts used backend fixtures. Other browsers and hosting remain pending.
 - TC-US02-04 and current AC-AUT-04 scenarios passed. Live hotel and reservation safeguards cannot run yet. US03-04 must suspend only approved hotels, block approval and hotel reactivation for inactive owners, and leave hotels suspended on account restoration. US06-02 must block both self and Admin deactivation for PENDING_PAYMENT, CONFIRMED and CHECKED_IN stays of Guests or Partner hotels, including concurrent bookings. Extend the locked transition in AccountService.change and verify with real records.
+
+## US03-01 verification · Harish R · 2026-12-30
+
+- feature/ep03-partner-and-hotel-onboarding from 534b485. T01–T12 span a6906ce through 0e17120. T13 records the handoff. DEC-234 through DEC-236, ERR-016 and ERR-017. V7 and V8 migrated the existing Compose database. API-AUT-02/03/04 and API-PRT-01 through 05 cover FR-AUT-01/03/08/09/10.
+- Backend ./mvnw.cmd -B -ntp verify "-Djacoco.append=false" passed 52/52 with PostgreSQL. PartnerTests includes registrationBoundariesAndResend, restrictedAccessAndReview, concurrentDecisionsAndRollback, concurrentCorrectionsAndRepeatedApproval, concurrentWorkersDeliverOncePerRecipientAndChannel and independentChannelsAndRetryDeadlines. scripts/Measure-BackendCoverage.ps1 reported overall 738/776 (95.10%) and business logic 559/569 (98.24%).
+- Frontend npm run api:generate, npm run api:check, npm run build and npm test -- --watch=false --coverage passed. 31/31 tests including features/partner/partner.spec.ts. Frontend business logic 754/769 (98.04%). All three NFR-TST-01 thresholds passed.
+- Docker Compose development rebuild and infrastructure/deploy.ps1 -SmokeOnly passed all four HTTPS routes. npx playwright test e2e --workers=1 passed 7/7 Chromium checks including EP-01 and EP-02 regressions. frontend/e2e/partner.spec.ts also passed separately with STAYINN_RESTART_CHECK=1. Verified Mailpit, independent Admin review, rejection, correction, restart persistence, approval, session revocation, fresh sign-in and empty portfolio at 360/768/1440 px.
+- Pending POST /api/v1/hotels returned 403 under default denial. US03-03 must test pending refusal and approved submission with the implemented handler. BR-NTF-01 to 03 delivery and inbox storage are present. Inbox UI and recipient access follow in US10-01. Hosted SMTP, browser matrix and release checks remain open.

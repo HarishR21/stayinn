@@ -50,6 +50,7 @@ public class ApiErrors {
             case "INVITATION_INVALID" -> "This invitation is invalid or expired. Ask an Admin for a new link.";
             case "INVITATION_DELIVERY_FAILED" -> "Unable to send the invitation. Try again in a minute.";
             case "ACCOUNT_STATE" -> "This account is no longer eligible. Refresh the account list.";
+            case "APPLICATION_STATE" -> "This application has changed. Refresh before trying again.";
             case "RESET_INVALID" -> "This link is invalid or expired. Request a new link.";
             case "CURRENT_PASSWORD_INVALID" -> "The current password is incorrect.";
             case "PASSWORD_REUSED" -> "Choose a password different from your current password.";
