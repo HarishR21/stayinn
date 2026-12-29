@@ -1,0 +1,33 @@
+package com.stayinn.auth;
+
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.annotation.*;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+@Component
+@EnableScheduling
+@RequiredArgsConstructor
+public class AuthHistory {
+    private final JdbcClient db;
+    private final Clock clock;
+
+    void audit(UUID id, String action, String outcome) {
+        db.sql("insert into auth_audit(occurred_at,actor_type,account_id,action,outcome) values (?,?,?,?,?)")
+            .params(Timestamp.from(clock.instant()),id == null ? "VISITOR" : "GUEST",id,action,outcome).update();
+    }
+
+    @Scheduled(cron = "0 0 * * * *", zone = "UTC")
+    @Transactional
+    public void cleanup() {
+        var now = clock.instant();
+        db.sql("delete from registration where expires_at<=?").param(Timestamp.from(now)).update();
+        db.sql("update registration set code_hash=null where code_until<=? and code_hash is not null")
+            .param(Timestamp.from(now)).update();
+        db.sql("delete from auth_attempt where occurred_at<=?").param(Timestamp.from(now.minusSeconds(900))).update();
+    }
+}

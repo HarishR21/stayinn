@@ -13,6 +13,8 @@ export const reportApiErrors: HttpInterceptorFn = (request, next) => {
     tap({
       error: (response: unknown) => {
         if (!(response instanceof HttpErrorResponse)) return;
+        // These views present actionable errors inline. Anonymous session probes may return 401.
+        if (/^\/api\/v1\/(registrations|sessions|users|csrf)(\/|$)/.test(request.url)) return;
         const id = response.headers.get('X-Correlation-ID');
         errors.message.set('Request failed. Please try again.' + (id ? ' Reference ' + id : ''));
       },

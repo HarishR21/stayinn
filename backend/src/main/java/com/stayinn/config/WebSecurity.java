@@ -12,6 +12,11 @@ import org.springframework.security.web.csrf.CsrfException;
 @Configuration
 class WebSecurity {
     @Bean
+    org.springframework.security.crypto.password.PasswordEncoder passwords() {
+        return new org.springframework.security.crypto.argon2.Argon2PasswordEncoder(16, 32, 1, 19456, 2);
+    }
+
+    @Bean
     Clock clock() {
         return Clock.systemUTC();
     }
@@ -19,16 +24,26 @@ class WebSecurity {
     @Bean
     SecurityFilterChain security(HttpSecurity http, ApiErrors errors) {
         return http
+            .logout(logout -> logout.disable())
+            .addFilterBefore(new SessionExpiry(clock()), org.springframework.security.web.csrf.CsrfFilter.class)
             .csrf(csrf -> csrf.spa())
             .requestCache(cache -> cache.disable())
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**",
                     "/v3/api-docs", "/v3/api-docs/**", "/actuator/health/**", "/actuator/metrics/**").permitAll()
-                // Public GETs reach MVC's 404 handler until the first application routes are enabled.
-                .requestMatchers(HttpMethod.GET, "/api/v1/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/csrf").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/registrations",
+                    "/api/v1/registrations/*/resend", "/api/v1/registrations/*/verify").anonymous()
+                .requestMatchers("/api/v1/sessions/current", "/api/v1/users/me").hasRole("GUEST")
+                .requestMatchers("/api/v1/**").denyAll()
                 .anyRequest().authenticated())
             .exceptionHandling(ex -> ex
-                .authenticationEntryPoint((req, res, cause) -> errors.write(res, 401, "AUTHENTICATION_REQUIRED"))
+                .authenticationEntryPoint((req, res, cause) -> {
+                    if (req.getRequestURI().startsWith("/api/v1/") &&
+                            !java.util.Set.of("/api/v1/sessions/current","/api/v1/users/me").contains(req.getRequestURI()))
+                        errors.write(res, 404, "RESOURCE_NOT_FOUND");
+                    else errors.write(res, 401, "AUTHENTICATION_REQUIRED");
+                })
                 .accessDeniedHandler((req, res, cause) -> errors.write(res, 403,
                     cause instanceof CsrfException ? "CSRF_INVALID" : "ACCESS_DENIED")))
             .build();

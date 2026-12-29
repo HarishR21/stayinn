@@ -156,3 +156,9 @@ Short chronological log so each new Codex conversation knows where the previous 
 - Next verify the branch and discuss US02-01 Guest registration, TC-US02-01, AC-AUT-01 and AC-NFR-03 before editing. Use local Compose and Mailpit.
 - Resume US01-02 from updated development after EP-10. OQ-02, TC-US01-02 and RSK-07 remain open. Complete and merge verified deployment before US11-01.
 - Documentation only. Reviewed README.md, DEL-001, DEL-003, DEL-005, DEL-006, EP-01, EP-02, EP-11 and docs/06-implementation/. Verified all 30 story dependencies and traceability rows, local links and master integrity. No application tests, merge or deployment in this round.
+
+### SES-021 - 2026-12-29 - US02-01 Guest registration · Harish R
+
+- Implemented Guest registration through profile and logout on `feature/ep02-identity-and-session` from b7ea5fc. See backend/src/, frontend/src/app/, frontend/e2e/registration.spec.ts, scripts/, infrastructure/, README.md and the US02-01 record through 8e19954. DEC-225 and ERR-006 to ERR-008 cover choices and fixes.
+- TC-US02-01, AC-AUT-01 and local AC-NFR-03 passed. Maven 12/12, Vitest 4/4, Playwright 5/5, API drift, Compose and HTTPS smoke passed. Keep local.env and volumes. The external OTP key is required. Only sunlit-boutique.png was used. Harish R supplies any additional images.
+- Next discuss US02-02 Secure sign in on this same branch. Reuse the Guest session, CSRF and challenge controls. Check timeout boundaries, throttling and audit for both login methods. RSK-01 remains high. Leave merges to Harish R.

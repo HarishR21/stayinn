@@ -6,7 +6,7 @@
 
 StayInn is a hotel booking platform for India. Guests compare stays and book rooms, hotel partners manage inventory and the front desk, and platform admins approve listings and monitor revenue.
 
-**Local scaffold.** The landing page, About page and API documentation run on one HTTPS origin. Business features, verified deployment and public hosting remain pending.
+**Guest registration.** Create and verify a Guest account on the local HTTPS application. Returning-user login, profile editing, booking, verified deployment and public hosting remain pending.
 
 [Documentation index](docs/README.md) · [Product backlog](docs/05-delivery/05-product-backlog.md) · [Implementation status](docs/06-implementation/01-implementation-status.md)
 
@@ -46,9 +46,17 @@ docker @dc up -d --build --wait --wait-timeout 300
 docker @dc ps
 ```
 
-Open [StayInn](https://localhost:8443), [About](https://localhost:8443/about), [Swagger UI](https://localhost:8443/swagger-ui.html) or [OpenAPI](https://localhost:8443/v3/api-docs). The contract contains no business operations yet. [Mailpit](http://localhost:8025) is local only. Stop with `docker @dc stop` and repeat the startup command to resume. Keep the named volumes and original passwords.
+Open [StayInn](https://localhost:8443), [About](https://localhost:8443/about), [Swagger UI](https://localhost:8443/swagger-ui.html) or [OpenAPI](https://localhost:8443/v3/api-docs). The contract includes registration, CSRF, session and read-only profile operations. [Mailpit](http://localhost:8025) is local only. Stop with `docker @dc stop` and repeat the startup command to resume. Keep the named volumes and original passwords.
 
 See [the settings template](infrastructure/.env.example). TLS_DIR holds localhost.crt and localhost.key. HTTPS_PORT and MAILPIT_PORT select loopback ports. DB_USER and DB_PASSWORD initialize PostgreSQL. Compose supplies DB_URL, the development profile, SMTP_HOST and SMTP_PORT. MINIO_ROOT_USER, MINIO_ROOT_PASSWORD and MINIO_BUCKET initialize private development storage. The pinned Bitnami legacy MinIO package is for isolated development only. Supply hosted storage, SMTP, OTP, test payment and demo credentials separately when those features arrive.
+
+## Try Guest registration
+
+Run the settings script again on an existing scaffold checkout to add OTP_SECRET, a random 32-byte hex key outside Git. Existing passwords and certificates are retained. Rebuild the local stack as above.
+
+1. Open [Register](https://localhost:8443/register). Use a unique test email, any ten digits for the +91 number and matching passwords of 12–128 characters with uppercase, lowercase, a digit and a special character.
+2. Open [Mailpit](http://localhost:8025) and enter the latest six-digit code. A registration lasts 15 minutes. Codes expire after five minutes, after five failed attempts or when replaced. Resend after 60 seconds, up to five sends per email in 15 minutes.
+3. Verify the profile, refresh and sign out. Returning-user login is due in US02-02. Use a fresh address for another registration. Mailpit is a local test inbox. Use fictional data only.
 
 ## Verification
 
