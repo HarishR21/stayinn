@@ -39,6 +39,19 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-030` | 2026-12-29 | Admin | Admin manages cities and amenities and approves partner accounts in addition to DEC-020 duties. | Extends DEC-020 without granting booking powers. | `Locked` |
 | `DEC-031` | 2026-12-29 | Reports | Partner reporting is limited to the 30-day calendar and front desk. | Platform reports remain Admin-only. | `Locked` |
 | `DEC-032` | 2026-12-29 | Retention | Deactivate accounts and suspend hotels. Preserve referenced records, transactions, reviews and audit history. | Unsubmitted forms can be discarded. No persisted hotel draft exists. | `Locked` |
+| `DEC-033` | 2026-12-29 | Sessions | Spring Security server sessions, secure HttpOnly cookies and CSRF protection. | One web application. | `Locked` |
+| `DEC-034` | 2026-12-29 | Registration | Shared login, separate Guest and Partner forms. Require full name, email, mobile, password and confirmation, plus partner business name. | Route by server-assigned role. | `Locked` |
+| `DEC-035` | 2026-12-29 | Email | Email OTP verifies email and signs in. Until verified, OTP is the only login method. Afterwards allow OTP or email and password. | Verification never grants partner approval. | `Locked` |
+| `DEC-036` | 2026-12-29 | Partners | Pending partners see status only. Rejected partners see reasons and can correct and resubmit. Active partners manage owned hotels. | Account and hotel approvals are separate. | `Locked` |
+| `DEC-037` | 2026-12-29 | Credentials | 12 to 128 characters, upper and lower case, number and special character. Adaptive hashing. Throttle after five failures in 15 minutes by account and IP with automatic recovery. | Generic failures. Never store plaintext. | `Locked` |
+| `DEC-038` | 2026-12-29 | Timeouts | Idle and absolute limits in minutes: Guest 30/1440, Partner 30/720, Admin 15/480. Multiple sessions allowed. | Logout ends current session. Credential changes and deactivation revoke all. | `Locked` |
+| `DEC-039` | 2026-12-29 | Recovery | One-use email reset link valid 15 minutes. Current password required for ordinary password changes. Edit name and mobile only. | Immutable email. | `Locked` |
+| `DEC-040` | 2026-12-29 | Deactivation | Guest and Partner self-deactivation or Admin action only without active bookings. Suspend partner hotels first. Admin reactivates eligible accounts. | Preserve operational access for ongoing obligations. | `Locked` |
+| `DEC-041` | 2026-12-29 | Hotel fields | No Partner or Admin corrections to restricted fields after approval. | DEC-028 allowlist remains in force. | `Locked` |
+| `DEC-042` | 2026-12-29 | Admins | Seed one Admin. Admins can create other Admins with equal authority. | No public Admin registration. | `Locked` |
+| `DEC-043` | 2026-12-29 | Audit | Record security and operational changes per REQ-003, excluding credentials, codes and tokens. | Preserve mandatory booking transition history. | `Locked` |
+
+See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-043.
 
 
 ---

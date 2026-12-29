@@ -42,16 +42,17 @@ The server validates each submission independently before it enters PENDING_APPR
 
 Latitude and longitude are optional. The seed dataset still requires at least ten hotels with three room types each across three cities.
 
-Admin rejection requires a reason. The partner can correct and resubmit the rejected application. After approval the server rejects changes outside DEC-028, including changes to name, location, contacts, images and time zone. An exception process for incorrect approved details remains undecided.
+Admin rejection requires a reason. The partner can correct and resubmit the rejected application. After approval the server rejects changes outside DEC-028, including changes to name, location, contacts, images and time zone. Neither Partner nor Admin can correct restricted fields after approval (DEC-041).
 
 ## Suspension and retention
 
 An existing pending booking can still be paid within its original ten minutes. A confirmed guest may change dates once under the normal availability, repricing and difference settlement rules. Suspension does not extend deadlines or grant additional permissions. Preserve check-in, check-out and eligible post-stay reviews. Historical reports remain available to Admin.
 
-Account deactivation authority and handling of outstanding stays need confirmation before implementation.
+Guests and Partners may deactivate themselves. Admins can deactivate and reactivate eligible Guest and Partner accounts. Active bookings prevent deactivation and partner hotels must first be suspended. See [account controls](../02-requirements/03-auth-and-rbac-matrix.md).
 
 ## Revision history
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 2 access and onboarding |
+| 0.2 | 2026-12-29 | Harish R | Round 3 account and access rules |

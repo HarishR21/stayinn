@@ -5,7 +5,7 @@
 | **Doc ID** | `PRD-003` |
 | **Title** | Actors and Responsibilities |
 | **Status** | `Draft` |
-| **Version** | `0.3` |
+| **Version** | `0.4` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -21,7 +21,7 @@ StayInn defines **four explicit actors**, recorded verbatim in booking and hotel
 |---|---|---|---|
 | **Guest** | `GUEST` | End customer who discovers hotels, books stays, applies coupons, pays, manages bookings, and submits post-stay reviews | Self-registration |
 | **Hotel Partner** | `PARTNER` | Property owner/manager who may own multiple hotels (DEC-021). Each hotel has one owner. Manages catalog, pricing, inventory blocks, and front-desk operations | Self-registration, Admin account approval, then submits each hotel for Admin approval |
-| **Platform Admin** | `ADMIN` | StayInn operator who governs hotel onboarding/compliance, coupons, commissions, and platform-wide reporting | Pre-seeded (no public self-signup) |
+| **Platform Admin** | `ADMIN` | StayInn operator who governs hotel onboarding/compliance, coupons, commissions, and platform-wide reporting | One seeded Admin and additional accounts created by Admins only |
 | **System / Scheduler** | `SYSTEM` | Automated background jobs that expire unpaid holds, mark no-shows, and dispatch notifications | Internal service actor (not a login user) |
 
 > **Unauthenticated Visitor:** Can browse public city/hotel listings, search availability, and view live room pricing/breakdowns, but must sign in as `GUEST` to create a booking or view trips. Ratings and reviews are public (DEC-024).
@@ -54,6 +54,7 @@ Every account has one role and a globally unique email (DEC-025).
 - Reporting is limited to the calendar and front desk. Apply the [approved hotel edit restrictions](04-business-requirements.md) to every owned hotel.
 
 ### 2.3 Platform Admin (`ADMIN`)
+- Create equal-access Admin accounts and manage eligible Guest and Partner deactivation and reactivation.
 - Approve partner accounts and manage city and amenity lists.
 - Review `PENDING_APPROVAL` hotels and **Approve** or **Reject** (rejection **requires a reason**).
 - **Suspend / Deactivate** an already `APPROVED` hotel (hides it from new searches without affecting existing bookings) and optionally reactivate it.
@@ -117,3 +118,4 @@ stateDiagram-v2
 | `0.1` | `2026-12-29` | Harish R | Initial draft |
 | 0.2 | 2026-12-29 | Harish R | Align scope and responsibilities with DEC-021 |
 | 0.3 | 2026-12-29 | Harish R | Round 2 access, onboarding and hotel operations (DEC-024 to DEC-032) |
+| 0.4 | 2026-12-29 | Harish R | Round 3 account and access rules |

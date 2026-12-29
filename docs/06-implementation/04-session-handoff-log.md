@@ -31,3 +31,10 @@ Short chronological log so each new Codex conversation knows where the previous 
 - Q5 and Q10 together allow discarding unsubmitted input without a persisted DRAFT. Q6 restricts approved hotel edits. Rejected applications retain DEC-006 resubmission.
 - Documentation only. Check links, staged diff and master integrity before commit. No application tests.
 - Next discuss Round 3 identity and authorization, including account approval, deactivation and correction of locked fields. See 01-implementation-status.md.
+
+### SES-003 - 2026-12-29 - Round 3 authentication
+
+- Added docs/02-requirements/03-auth-and-rbac-matrix.md (REQ-003). Updated PRD-001, PRD-003, PRD-004 and DEC-033 through DEC-043.
+- Unverified accounts use email OTP only. Account approval remains separate. Restricted approved hotel fields stay immutable for Admins too.
+- Documentation only. No application tests. Verify local links, decision IDs, whitespace and master integrity before committing.
+- Next resolve REQ-003 open questions, then discuss Round 4 catalog and inventory. Do not silently choose OTP limits or change hotel states.

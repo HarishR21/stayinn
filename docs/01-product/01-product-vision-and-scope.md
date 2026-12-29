@@ -5,7 +5,7 @@
 | **Doc ID** | `PRD-001` |
 | **Title** | Product Vision and Scope |
 | **Status** | `Draft`|
-| **Version** | `0.3` |
+| **Version** | `0.4` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -31,14 +31,14 @@ The platform earns a configurable per-hotel commission on room revenue before ta
 
 | Area | Included Capabilities |
 |---|---|
-| **Identity & Access** | One role per unique email, public discovery, Guest and Partner self-registration, Admin approval of Partner accounts, secure login, RBAC for `GUEST`, `PARTNER`, `ADMIN`, protected UI routes and API endpoints |
+| **Identity & Access** | One role per unique email, public discovery, Guest and Partner self-registration, Admin approval of Partner accounts, email OTP or verified email and password, RBAC for `GUEST`, `PARTNER`, `ADMIN`, protected UI routes and API endpoints |
 | **Hotel Hierarchy & Onboarding** | `City → Hotel → Room Type → Room`; one partner may own multiple hotels, each with one owner (DEC-021); approved partner submits hotel (`PENDING_APPROVAL`); admin approves, rejects (with reason), or suspends; partner edits & resubmits rejected hotel |
 | **Guest Search & Discovery** | Search by city, check-in/check-out dates, rooms, guests; filter by price, rating, amenities; sort by price or rating; hotel details with live per-night price breakdown |
 | **Booking & Hold** | Multi-room-type bookings (1 hotel, up to 4 rooms, 1–30 nights, up to 180 days ahead); 10-minute `PENDING_PAYMENT` inventory hold; `Pay at Hotel` (≤ 3 nights); coupon application; anti-overlap check |
 | **Payments (Test Mode)** | **Razorpay Test Mode** (`rzp_test_...` API + Checkout.js modal) to transition bookings `PENDING_PAYMENT → CONFIRMED` or leave pending on failure |
 | **Post-Booking Lifecycle** | Refund preview & cancellation; one-time date change with re-pricing; "My Trips" (upcoming & past stays); post-checkout review & rating aggregation |
 | **Partner Operations** | Hotel, room type, physical room & date-wise price override management; maintenance blocking; 30-day availability calendar; front desk (arrivals, departures, check-in with room assignment, check-out / early check-out) |
-| **Admin Operations** | Manage cities and amenities, approve partners, approve/reject/suspend hotels; manage coupons; configure per-hotel commission % (default 15%) |
+| **Admin Operations** | Create additional Admins, manage cities and amenities, approve partners, approve/reject/suspend hotels; manage coupons; configure per-hotel commission % (default 15%) |
 | **Reports & Analytics** | Daily occupancy % per hotel, ADR, RevPAR, cancellation & no-show rates, revenue & commission per city |
 | **Automation & Notifications** | Schedulers for payment-hold expiry and no-show marking; email notifications via **Mailpit** (dev/local) swappable via SMTP config to **Gmail App Password** (plus in-app notification list) |
 | **Engineering Standards** | Versioned DB migrations, OpenAPI/Swagger docs hosted publicly, automated unit/integration/concurrency tests, env-var config, seed data, public hosted URL |
@@ -47,7 +47,7 @@ The platform earns a configurable per-hotel commission on room revenue before ta
 
 | Excluded Area | Reason / Note |
 |---|---|
-| Real SMS gateway / OTP verification | Not required for v1.0; email handles notifications |
+| SMS gateway and phone OTP | Not required for v1.0; email OTP is in scope |
 | Real payment settlement / live Razorpay production keys | Razorpay is integrated in mock/test mode only |
 | Real GST invoicing / e-invoicing / tax filing | GST % is calculated for display/pricing rules only |
 | Third-party channel managers / OTA sync (Booking.com, Agoda, etc.) | Outside marketplace MVP scope |
@@ -75,3 +75,4 @@ See [business requirements](04-business-requirements.md) for submission fields, 
 | `0.1` | `2026-12-29` | Harish R | Initial draft |
 | 0.2 | 2026-12-29 | Harish R | Align scope and responsibilities with DEC-021 |
 | 0.3 | 2026-12-29 | Harish R | Round 2 access, onboarding and hotel operations (DEC-024 to DEC-032) |
+| 0.4 | 2026-12-29 | Harish R | Round 3 account and access rules |
