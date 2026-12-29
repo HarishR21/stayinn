@@ -23,6 +23,7 @@ public class HotelSubmission {
     private final com.stayinn.inventory.NightlyStock stock;
     private final TransactionTemplate tx;
     private final PropertyImages images;
+    private final HotelCatalog catalog;
     private final ObjectMapper json;
     private final ApplicationEventPublisher events;
 
@@ -56,6 +57,7 @@ public class HotelSubmission {
                     """).params(id,owner).query(Long.class).optional().orElseThrow(HotelSubmission::stale);
                 if (!revision.equals(input.version())) throw stale();
             }
+            catalog.lockAndValidate(input.listing());
             var selected=new HashMap<UUID,PropertyImages.Photo>();
             var listing=images.resolve(input.listing(),staged,images.retained(id),selected);
             var now=Timestamp.from(clock.instant());

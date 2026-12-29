@@ -19,6 +19,7 @@ public class HotelReview {
     private final ObjectMapper json;
     private final HotelSubmission submissions;
     private final NightlyStock stock;
+    private final HotelCatalog catalog;
     private final ApplicationEventPublisher events;
 
     public record Decision(@NotNull @PositiveOrZero Long version) {}
@@ -91,6 +92,7 @@ public class HotelReview {
         if (current!=version) throw HotelSubmission.stale();
         if (reason==null) {
             Listing listing=profile(id);
+            catalog.lockAndValidate(listing);
             stock.ensureHorizon(id,listing.zone());
         } else if (reason.isBlank() || reason.length()<5 || reason.length()>500) throw CatalogRules.invalid();
         String next=reason==null ? "APPROVED" : "REJECTED";
