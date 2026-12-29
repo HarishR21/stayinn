@@ -227,6 +227,9 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-218` | 2026-12-29 | Delivery risk | Prioritize complete mandatory journeys, simplify optional visual polish first and report risks immediately. | No mandatory requirement may be cut. | `Locked` |
 | `DEC-219` | 2026-12-29 | Approval | Approve sections 01 through 05 as the v1.0 planning baseline. | Implementation evidence, integration checks and final seed details remain open. | `Locked` |
 | `DEC-220` | 2026-12-29 | Branches | Harish R creates one branch per epic from development and merges it back after every story is complete, verified and committed. | Supersedes DEC-204 and DEC-205. Keep separate story commits, main for releases and fix/* for corrections. Epic branch names are suggestions. | `Locked` |
+| `DEC-221` | 2026-12-29 | Local development | Use https://localhost:8443 and an external C:\All\Config\stayinn\local.env with a locally trusted certificate. Keep 8090 available for the proposed tunnel origin. | Isolate development secrets, ports and persistent data. | `Locked` |
+| `DEC-222` | 2026-12-29 | Delivery | Supply verification stages and smoke scripts in US01-01. Complete and prove the manual pipeline and recovery in US01-02. | Reconcile DEC-185 with EP-01 and DEL-005. | `Locked` |
+| `DEC-223` | 2026-12-29 | Git | Use feat(US01-01-T01) style task references with descriptive bullets. Commit as each task is built. | Harish R requested numbered task commits within the story. | `Locked` |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 

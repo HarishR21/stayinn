@@ -143,3 +143,9 @@ Short chronological log so each new Codex conversation knows where the previous 
 - DEC-220 supersedes the story branch instructions in DEC-204, DEC-205 and SES-016. Harish R creates and merges one branch per epic. Use one conversation per story and commit each story separately. Keep the same branch until every story in that epic is verified and committed.
 - Reviewed document revisions, links, master coverage, API and acceptance mappings, 11 epic branches and 30 stories. No application build, deployment or merge performed.
 - Next verify the planning merge is present on the EP-01 branch created by Harish R. Discuss [US01-01](../05-delivery/epics/01-foundation-and-local-runtime.md#us01-01-project-scaffold) before editing. US01-02 follows on that same branch.
+
+### SES-019 - 2026-12-29 - US01-01 Project scaffold · Harish R
+
+- Completed US01-01 on feature/ep01-foundation-and-local-runtime, 38efbab through 89e5905. See backend/, frontend/, infrastructure/, scripts/, README.md and the verification record in 01-implementation-status.md. DEC-221 to DEC-223 and ERR-001 to ERR-005 document decisions and fixes.
+- TC-US01-01 passed for the local stack. Maven 5/5, Vitest 2/2, Playwright 4/4, contract drift, HTTPS, private bucket, restart and persistence checks passed. The master remains unchanged. No business routes or deployment yet.
+- Next discuss US01-02 and OQ-02 on this branch. Complete the manual Jenkins contract and test it on an isolated target before merging. Retain the local volumes and external configuration. Review public GET authorization before enabling business endpoints. RSK-01 remains high.
