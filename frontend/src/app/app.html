@@ -6,6 +6,12 @@
     <a routerLink="/about" routerLinkActive="active" ariaCurrentWhenActive="page">About</a>
   </nav>
 </header>
+@if (errors.message()) {
+  <div role="alert" class="px-8 py-3">
+    {{ errors.message() }}
+    <button class="underline" (click)="errors.message.set('')">Dismiss</button>
+  </div>
+}
 <main id="content" tabindex="-1"><router-outlet /></main>
 <footer class="flex flex-wrap justify-between gap-4">
   <span>© StayInn</span>

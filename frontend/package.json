@@ -3,6 +3,8 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
+    "api:generate": "node ../scripts/client.mjs",
+    "api:check": "node ../scripts/client.mjs --check && tsc -p tsconfig.app.json --noEmit",
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
