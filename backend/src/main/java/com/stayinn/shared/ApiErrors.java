@@ -1,0 +1,62 @@
+package com.stayinn.shared;
+
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.time.Clock;
+import lombok.RequiredArgsConstructor;
+import org.slf4j.MDC;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import tools.jackson.databind.ObjectMapper;
+
+@RestControllerAdvice
+@RequiredArgsConstructor
+public class ApiErrors {
+    private final Clock clock;
+    private final ObjectMapper mapper;
+
+    private ProblemDetail problem(int status, String code) {
+        var error = ProblemDetail.forStatus(HttpStatus.valueOf(status));
+        error.setDetail(switch (status) {
+            case 400 -> "Check the supplied values.";
+            case 401 -> "Sign in to continue.";
+            case 403 -> "This request is not allowed.";
+            case 404 -> "The requested resource was not found.";
+            default -> "The request could not be completed.";
+        });
+        error.setProperty("code", code);
+        error.setProperty("timestamp", clock.instant());
+        error.setProperty("correlationId", MDC.get("correlationId"));
+        return error;
+    }
+
+    public void write(HttpServletResponse response, int status, String code) throws IOException {
+        response.setStatus(status);
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        mapper.writeValue(response.getOutputStream(), problem(status, code));
+    }
+
+    record InvalidField(String field, String code, String message) {}
+
+    @ExceptionHandler(Exception.class)
+    ProblemDetail handle(Exception cause) {
+        int status = cause instanceof ErrorResponse web ? web.getStatusCode().value() : 500;
+        var error = problem(status, switch (status) {
+            case 400 -> "VALIDATION_FAILED";
+            case 404 -> "RESOURCE_NOT_FOUND";
+            case 500 -> "INTERNAL_ERROR";
+            default -> HttpStatus.valueOf(status).name();
+        });
+        if (cause instanceof MethodArgumentNotValidException invalid) {
+            error.setProperty("fieldErrors", invalid.getFieldErrors().stream()
+                .map(field -> new InvalidField(field.getField(), field.getCode(), "Check this value."))
+                .toList());
+        }
+        return error;
+    }
+}
