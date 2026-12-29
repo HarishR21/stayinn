@@ -106,4 +106,39 @@ public class RegistrationService {
         }
         return result;
     }
+
+    public UUID verify(UUID id, String code, String ip) {
+        String address = email(id);
+        UUID account = tx.execute(status -> {
+            lock(ip);
+            lock(address);
+            Instant now = clock.instant();
+            Instant since = now.minusSeconds(900);
+            if (count(address,"FAIL",since) >= 5 || count(ip,"FAIL",since) >= 5)
+                throw new AuthFailure(429,"RATE_LIMITED");
+            var hash = db.sql("""
+                select code_hash from registration where id=? and code_hash is not null
+                and failures < 5 and code_until>? and expires_at>? for update
+                """).params(id, Timestamp.from(now), Timestamp.from(now))
+                .query((rs,i) -> rs.getBytes(1)).optional()
+                .orElseThrow(() -> new AuthFailure(400,"CODE_INVALID"));
+            if (!MessageDigest.isEqual(hash, digest(id,code))) {
+                db.sql("update registration set failures=failures+1 where id=?").param(id).update();
+                record(ip,"FAIL",now);
+                record(address,"FAIL",now);
+                return null; // Commit failed attempts before returning an error.
+            }
+            UUID user = UUID.randomUUID();
+            int created = db.sql("""
+                insert into account(id,email,full_name,mobile,password_hash,role,status,verified_at)
+                select ?,email,full_name,mobile,password_hash,'GUEST','ACTIVE',? from registration
+                where id=? on conflict(email) do nothing
+                """).params(user, Timestamp.from(now), id).update();
+            if (created != 1) throw new AuthFailure(409,"ACCOUNT_EXISTS");
+            db.sql("delete from registration where id=?").param(id).update();
+            return user;
+        });
+        if (account == null) throw new AuthFailure(400,"CODE_INVALID");
+        return account;
+    }
 }
