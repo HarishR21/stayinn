@@ -28,3 +28,8 @@ management:
   endpoints.web.exposure.include: health,metrics
   endpoint.health.probes.enabled: true
 logging.structured.format.console: ecs
+logging.structured.format.file: ecs
+logging.logback.rollingpolicy:
+  file-name-pattern: "${logging.file.name:stayinn.log}.%d{yyyy-MM-dd}.%i.gz"
+  max-history: 30
+  clean-history-on-start: true

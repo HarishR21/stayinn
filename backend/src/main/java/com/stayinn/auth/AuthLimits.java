@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 class AuthLimits {
     private final JdbcClient db;
     private final Clock clock;
+    private final AuthHistory history;
 
     void lock(String subject) {
         db.sql("select pg_advisory_xact_lock(hashtextextended(?,0))").param(subject)
@@ -31,8 +32,10 @@ class AuthLimits {
         lock(ip);
         if (email != null) lock(email);
         Instant since = clock.instant().minusSeconds(900);
-        if (count(ip,"FAIL",since) >= 5 || (email != null && count(email,"FAIL",since) >= 5))
+        if (count(ip,"FAIL",since) >= 5 || (email != null && count(email,"FAIL",since) >= 5)) {
+            history.throttled(email);
             throw new AuthFailure(429,"RATE_LIMITED");
+        }
     }
 
     void failed(String ip, String email) {
