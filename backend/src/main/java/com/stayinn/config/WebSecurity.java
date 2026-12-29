@@ -31,6 +31,7 @@ class WebSecurity {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**",
                     "/v3/api-docs", "/v3/api-docs/**", "/actuator/health/**", "/actuator/metrics/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/password-resets").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/csrf").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/registrations",
                     "/api/v1/registrations/*/resend", "/api/v1/registrations/*/verify").anonymous()

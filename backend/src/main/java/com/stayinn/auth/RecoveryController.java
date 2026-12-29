@@ -17,6 +17,14 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class RecoveryController {
     private final PasswordService passwords;
+    private final ResetService resets;
+
+    @PostMapping("/password-resets")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void requestPasswordReset(@Valid @RequestBody LoginController.LoginEmail input,
+                                     HttpServletRequest request) {
+        resets.request(input.email().strip().toLowerCase(java.util.Locale.ROOT),AuthController.ip(request));
+    }
 
     public record NewPassword(
         @NotNull @Size(min=12,max=128)
