@@ -34,6 +34,7 @@ public class AuthHistory {
     @Transactional
     public void cleanup() {
         var now = clock.instant();
+        db.sql("delete from password_reset where expires_at<=?").param(Timestamp.from(now)).update();
         db.sql("delete from login_challenge where expires_at<=?").param(Timestamp.from(now)).update();
         db.sql("delete from registration where expires_at<=?").param(Timestamp.from(now)).update();
         db.sql("update registration set code_hash=null where code_until<=? and code_hash is not null")
