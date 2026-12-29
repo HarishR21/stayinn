@@ -21,7 +21,9 @@ public class SessionService {
     private final AuthHistory history;
 
     public record SessionInfo(String role, String status, int idleMinutes, Instant expiresAt) {}
-    record Identity(UUID id, String role, String status) {
+    public record Grant(UUID id, long version) {}
+    record Identity(UUID id, String role, String status, long version) {
+        Grant grant() { return new Grant(id,version); }
         boolean allowed() {
             return status.equals("ACTIVE") || (role.equals("PARTNER") &&
                 Set.of("PENDING_APPROVAL","REJECTED").contains(status));
@@ -42,18 +44,27 @@ public class SessionService {
     }
 
     private Identity identity(UUID id) {
-        return db.sql("select role,status from account where id=? and verified_at is not null")
-            .param(id).query((rs,i) -> new Identity(id,rs.getString(1),rs.getString(2)))
+        return db.sql("select role,status,credential_version from account where id=? and verified_at is not null")
+            .param(id).query((rs,i) -> new Identity(id,rs.getString(1),rs.getString(2),rs.getLong(3)))
             .optional().filter(Identity::allowed).orElseThrow(() -> new AuthFailure(403,"ACCESS_DENIED"));
     }
 
-    SessionInfo start(UUID id, String method, HttpServletRequest request, HttpServletResponse response) {
+    void revokeAll(UUID id) {
+        db.sql("delete from spring_session where principal_name=?").param(id.toString()).update();
+        db.sql("delete from login_challenge where account_id=?").param(id).update();
+        db.sql("delete from password_reset where account_id=?").param(id).update();
+    }
+
+    SessionInfo start(Grant grant, String method, HttpServletRequest request, HttpServletResponse response) {
+        UUID id = grant.id();
         Identity user = identity(id);
+        if (grant.version() != user.version()) throw new AuthFailure(401,"AUTHENTICATION_REQUIRED");
         if (request.getSession(false) != null) request.getSession().invalidate();
         var session = request.getSession(true);
         session.setMaxInactiveInterval(user.idle()*60);
         Instant now = clock.instant();
         Instant end = now.plusSeconds(user.hours()*3600L);
+        session.setAttribute("credentialVersion",grant.version());
         session.setAttribute("absoluteExpiry",end);
         session.setAttribute("lastActivity",now);
         var context = SecurityContextHolder.createEmptyContext();
@@ -74,6 +85,13 @@ public class SessionService {
             throw new AuthFailure(403,"ACCESS_DENIED");
         }
         var user = identity(id);
+        // A concurrent login may persist its JDBC session after revocation.
+        Long version = (Long) session.getAttribute("credentialVersion");
+        if ((version == null ? 0L : version) != user.version()) {
+            session.invalidate();
+            SecurityContextHolder.clearContext();
+            throw new AuthFailure(401,"AUTHENTICATION_REQUIRED");
+        }
         if (!authentication.getAuthorities().contains(new SimpleGrantedAuthority(user.authority())))
             throw new AuthFailure(403,"ACCESS_DENIED");
         return user.info((Instant) session.getAttribute("absoluteExpiry"));

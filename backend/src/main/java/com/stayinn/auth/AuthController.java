@@ -66,7 +66,7 @@ public class AuthController {
             history.audit(null,"REGISTRATION_LOGIN","FAILURE");
             throw failure;
         }
-        return sessions.start(id,"REGISTRATION_LOGIN",request,response);
+        return sessions.start(new SessionService.Grant(id,0),"REGISTRATION_LOGIN",request,response);
     }
 
     @GetMapping("/sessions/current")

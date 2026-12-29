@@ -135,7 +135,7 @@ class LoginTests {
         assertEquals(429,assertThrows(AuthFailure.class,() -> login.password(address,password,"other")).status);
         assertEquals(429,assertThrows(AuthFailure.class,() -> login.password("unknown@example.test",password,ip)).status);
         now = now.plusSeconds(900);
-        assertEquals(user,login.password(address,password,ip));
+        assertEquals(user,login.password(address,password,ip).id());
     }
 
     @Test void genericUnknownAndMailFailure() {
@@ -147,7 +147,7 @@ class LoginTests {
         now = now.plusSeconds(60);
         doThrow(new MailSendException("offline")).when(mail).send(any(SimpleMailMessage.class));
         assertEquals(503,assertThrows(AuthFailure.class,() -> login.send(address,ip)).status);
-        assertEquals(user,login.password(address,password,ip));
+        assertEquals(user,login.password(address,password,ip).id());
     }
 
     @Test void expiryReplacementSendLimitsAndCleanup() {
@@ -170,7 +170,7 @@ class LoginTests {
         history.cleanup();
         assertEquals(0,db.sql("select count(*) from login_challenge where account_id=?").param(user).query(Integer.class).single());
         assertEquals(1,db.sql("select count(*) from auth_audit where account_id=? and actor_type='ADMIN'").param(user).query(Integer.class).single());
-        assertEquals(user,login.password(address,password,ip));
+        assertEquals(user,login.password(address,password,ip).id());
     }
 
     @Test void oneCodeHasOneWinner() throws Exception {
@@ -179,7 +179,7 @@ class LoginTests {
         var gate = new CyclicBarrier(2);
         Callable<Boolean> submit = () -> {
             gate.await(10,TimeUnit.SECONDS);
-            try { return login.verify(id,code,UUID.randomUUID().toString()).equals(user); }
+            try { return login.verify(id,code,UUID.randomUUID().toString()).id().equals(user); }
             catch (AuthFailure failure) { assertEquals(401,failure.status); return false; }
         };
         try (var pool = Executors.newFixedThreadPool(2)) {

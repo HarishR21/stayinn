@@ -35,7 +35,7 @@ public class LoginController {
     public SessionService.SessionInfo verifyLoginCode(@PathVariable UUID challengeId,
             @Valid @RequestBody AuthController.Verification input, HttpServletRequest request,
             HttpServletResponse response) {
-        UUID id = login.verify(challengeId,input.code(),AuthController.ip(request));
+        var id = login.verify(challengeId,input.code(),AuthController.ip(request));
         return sessions.start(id,"OTP_LOGIN",request,response);
     }
 
