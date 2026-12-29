@@ -86,7 +86,10 @@ public class HotelReview {
     public void decide(UUID actor,UUID id,long version,String reason) {
         var owner=db.sql("select owner_id from hotel where id=?").param(id).query(UUID.class)
             .optional().orElseThrow(CatalogRules::missing);
+        // Both decisions acquire the owner before the hotel. Notification recipients
+        // also reference the owner, even when rejection is the winning decision.
         if (reason==null) submissions.lockPartner(owner);
+        else db.sql("select id from account where id=? for key share").param(owner).query(UUID.class).single();
         long current=db.sql("select version from hotel where id=? and status='PENDING_APPROVAL' for update")
             .param(id).query(Long.class).optional().orElseThrow(HotelSubmission::stale);
         if (current!=version) throw HotelSubmission.stale();

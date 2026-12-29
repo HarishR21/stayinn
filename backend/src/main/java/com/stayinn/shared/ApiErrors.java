@@ -54,6 +54,16 @@ public class ApiErrors {
             case "RESET_INVALID" -> "This link is invalid or expired. Request a new link.";
             case "CURRENT_PASSWORD_INVALID" -> "The current password is incorrect.";
             case "PASSWORD_REUSED" -> "Choose a password different from your current password.";
+            case "HOTEL_STATE" -> "This listing changed. Refresh before continuing.";
+            case "HOTEL_DUPLICATE" -> "This submission was already received. Check My hotels.";
+            case "OWNER_INACTIVE" -> "An active approved Partner account is required.";
+            case "CITY_INACTIVE" -> "Select an active city before submission or approval.";
+            case "AMENITY_SCOPE" -> "Check the amenities selected for the hotel and each room type.";
+            case "NUMBER_DUPLICATE" -> "Room numbers must be unique across the hotel.";
+            case "TYPE_DUPLICATE" -> "Use a different name for each room type.";
+            case "ROOM_LIMITS" -> "Check the price and occupancy limits for each room type.";
+            case "IMAGE_INVALID" -> "Check image content, format, dimensions and selection.";
+            case "IMAGE_STORAGE" -> "Photo storage is unavailable. Please try again.";
             case "CITY_EXISTS" -> "This city already exists in that state. Check inactive cities too.";
             case "AMENITY_EXISTS" -> "This amenity already exists. Edit its scope to change where it applies.";
             case "CATALOG_STALE" -> "This entry has changed. Refresh the list and review it again.";
@@ -74,6 +84,7 @@ public class ApiErrors {
     @ExceptionHandler(Exception.class)
     ProblemDetail handle(Exception cause) {
         int status = switch (cause) {
+            case org.springframework.web.multipart.MaxUploadSizeExceededException ignored -> 413;
             case org.springframework.http.converter.HttpMessageNotReadableException ignored -> 400;
             case org.springframework.web.method.annotation.MethodArgumentTypeMismatchException ignored -> 400;
             case ErrorResponse web -> web.getStatusCode().value();
