@@ -43,6 +43,20 @@ public class ApiErrors {
 
     record InvalidField(String field, String code, String message) {}
 
+    @ExceptionHandler(com.stayinn.auth.AuthFailure.class)
+    ProblemDetail auth(com.stayinn.auth.AuthFailure failure) {
+        var error = problem(failure.status, failure.getMessage());
+        error.setDetail(switch (failure.getMessage()) {
+            case "ACCOUNT_EXISTS" -> "An account already exists with this email.";
+            case "CODE_INVALID" -> "The code is incorrect or expired.";
+            case "REGISTRATION_EXPIRED" -> "Start registration again.";
+            case "RATE_LIMITED" -> "Please wait before trying again.";
+            case "DELIVERY_FAILED" -> "Unable to send a code. Try again in a minute.";
+            default -> error.getDetail();
+        });
+        return error;
+    }
+
     @ExceptionHandler(Exception.class)
     ProblemDetail handle(Exception cause) {
         int status = cause instanceof ErrorResponse web ? web.getStatusCode().value() : 500;
