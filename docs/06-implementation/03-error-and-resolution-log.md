@@ -60,3 +60,7 @@ Records errors, bugs, build/migration failures, concurrency surprises, and deplo
 ### ERR-010 — Business coverage filter selected only session expiry
 
 2026-12-29 · PowerShell combined the source predicates left to right and returned only 11 lines. Group each package and class condition in scripts/Measure-BackendCoverage.ps1. Cross-check the selected rows against JaCoCo CSV when extending the set. Verified 230/235 business lines for US02-02.
+
+### ERR-011 — Reset test retained the current password requirement
+
+2026-12-29 · Harish R · The Angular test changed an already mounted password form from change to reset mode. Its current password validator remained active. In frontend/src/app/features/auth/recovery.spec.ts, mount a separate reset form with its mode set before the first render, matching the reset page. Angular passed 20/20 and the Chromium reset journey passed.

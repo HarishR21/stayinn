@@ -168,3 +168,9 @@ Short chronological log so each new Codex conversation knows where the previous 
 - Completed T01–T12 through df5ba43 on `feature/ep02-identity-and-session`. See backend/src/, frontend/src/app/, frontend/e2e/registration.spec.ts, infrastructure/compose.yml and scripts/Measure-BackendCoverage.ps1. DEC-226 and DEC-227 cover the shared login and verification state. See ERR-009 and ERR-010.
 - TC-US02-02, AC-AUT-02 and locally applicable AC-NFR-03 and AC-NFR-07 checks passed. Maven 22/22, Angular 14/14 and Chromium 5/5. Coverage, API drift, retention and HTTPS evidence are in 01-implementation-status.md. Only the supplied bright-hotel.png was added. Leave coastal-resort.png available.
 - Discuss US02-03 Account recovery on this same branch before editing. Preserve password and OTP sign-in, enforce all-session revocation on credential changes, and keep reset links independent of email verification. Harish R manages merges. RSK-01 remains high.
+
+### SES-023 - 2026-12-29 - US02-03 Account recovery · Harish R
+
+- T01–T12 through e6ef2d5 on `feature/ep02-identity-and-session`. See backend/src/, frontend/src/app/, frontend/e2e/registration.spec.ts and README.md. DEC-228 and DEC-229 record profile restrictions, credential revocation and reset delivery. See ERR-011 and 01-implementation-status.md for verification.
+- AC-AUT-03 and TC-US02-03 passed locally. Maven 31/31, Angular 20/20, Chromium 5/5, API drift and HTTPS smoke passed. Keep local.env and volumes. Reopen the original Mailpit link after refreshing the reset page. Used the supplied coastal-resort.png. Harish R supplies any further images.
+- Discuss US02-04 Account administration on this branch before editing. Review admin invitations, deactivation, isolated test fixtures and dependencies on future booking checks. Harish R manages merges. RSK-01 remains high with 26 stories unverified.
