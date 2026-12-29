@@ -45,3 +45,11 @@ Short chronological log so each new Codex conversation knows where the previous 
 - Verify public registrations via OTP before activation. Invite additional Admins by email. All verified roles may use either login method. Demo accounts are preverified.
 - Documentation only. Local links and decision references checked. No application tests.
 - Next discuss Round 4 catalog and inventory before editing. See 01-implementation-status.md for remaining rule reviews.
+
+### SES-005 - 2026-12-29 - Round 4 catalog and inventory
+
+- Added docs/02-requirements/02-business-rules.md (REQ-002). Updated PRD-001, PRD-002, PRD-004 and DEC-051 through DEC-066. Use Harish R for future author entries per the working agreement and template.
+- Count active physical rooms. Keep holds separate. Check simultaneous whole-stay feasibility before reserving and again on schedule or assignment changes. Assign numbers at check-in.
+- Basic uploads are in scope. Choose local MinIO or a free cloud option during architecture planning. FUT-09 covers resizing and CDN delivery.
+- Planning only. Local links, all 16 decision references, example counts and both continuity scenarios passed documentation checks. No application tests.
+- Next discuss Round 5 search and discovery, especially per-room guest limits versus DEC-013. See 01-implementation-status.md for pending items.

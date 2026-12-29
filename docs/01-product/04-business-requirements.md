@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | PRD-004 |
 | Status | Draft |
-| Version | 0.3 |
+| Version | 0.4 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 04](../requirements/hotel-booking-platform.md) |
@@ -36,13 +36,19 @@ The server validates each submission independently before it enters PENDING_APPR
 |---|---|
 | Identity and location | Hotel name, description, city, state, address and PIN code |
 | Contact | Phone number and email |
-| Presentation | At least one hotel image. Support amenities selected from the Admin list. |
+| Presentation | Upload at least one hotel image. Room type images are optional. Support amenities selected from the Admin list. |
 | Time | Hotel time zone (default Asia/Kolkata), standard local check-in 12:00 and check-out 11:00 |
 | Inventory | At least one room type with at least one physical room per submitted type. Each type defines base nightly price, adult and child limits, amenities and room count. |
 
 Latitude and longitude are optional. The seed dataset still requires at least ten hotels with three room types each across three cities.
 
 Admin rejection requires a reason. The partner can correct and resubmit the rejected application. After approval the server rejects changes outside DEC-028, including changes to name, location, contacts, images and time zone. Neither Partner nor Admin can correct restricted fields after approval (DEC-041).
+
+## Catalog and inventory
+
+Admin maintains cities and the shared amenity catalog. Each Partner manages only their own hotels. Count active physical rooms, subtract maintenance, unexpired holds and sold rooms per night, then check that each reserved room can be occupied continuously for the full stay. The front desk assigns numbers at check-in. The 30-day calendar shows nightly counts, which cannot by themselves guarantee a multi-night stay.
+
+See [REQ-002](../02-requirements/02-business-rules.md) for catalog validation, nightly inventory, pricing overrides, maintenance conflicts and worked examples.
 
 ## Suspension and retention
 
@@ -57,3 +63,4 @@ Guests and Partners may deactivate themselves. Admins can deactivate and reactiv
 | 0.1 | 2026-12-29 | Harish R | Round 2 access and onboarding |
 | 0.2 | 2026-12-29 | Harish R | Round 3 account and access rules |
 | 0.3 | 2026-12-29 | Harish R | Clarify deactivation by hotel state (DEC-048) |
+| 0.4 | 2026-12-29 | Harish R | Link catalog, maintenance and availability to REQ-002. |

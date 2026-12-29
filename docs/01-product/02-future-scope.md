@@ -5,7 +5,7 @@
 | **Doc ID** | `PRD-002` |
 | **Title** | Future Scope & Post-MVP Roadmap |
 | **Status** | `Draft` (Priority 1 locked per Round 1) |
-| **Version** | `0.2` |
+| **Version** | `0.3` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -38,7 +38,7 @@ Defines capabilities deliberately deferred from the **v1.0 MVP** (due 31 Dec 202
 | `FUT-06` | **(NA For now) Live Razorpay Production Payments & Refunds** | Live payment gateway keys, webhook signature verification, automated refund API calls, and reconciliation jobs |
 | `FUT-07` | **(NA For now) GST-Compliant Tax Invoices** | Sequential invoice numbering, HSN/SAC codes, partner GSTIN, downloadable PDF invoices |
 | `FUT-08` | **SMS / WhatsApp Notifications & OTP** | Real phone verification and booking/check-in alerts via SMS/WhatsApp providers |
-| `FUT-09` | **Rich Media Storage** | Hotel/room photo uploads via S3-compatible object storage with resizing/CDN |
+| `FUT-09` | **Image delivery optimization** | Automated resizing and CDN delivery. Basic object storage and uploads are included in v1 (DEC-054). |
 
 ---
 
@@ -61,3 +61,4 @@ Defines capabilities deliberately deferred from the **v1.0 MVP** (due 31 Dec 202
 |---|---|---|---|
 | `0.1` | `2026-12-29` | Harish R | Initial prioritized future scope|
 | 0.2 | 2026-12-29 | Harish R | Align scope and responsibilities with DEC-021 |
+| 0.3 | 2026-12-29 | Harish R | Move basic image uploads into initial scope under DEC-054. |

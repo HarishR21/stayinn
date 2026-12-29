@@ -1,6 +1,6 @@
 # Project working agreement
 
-Approved 2026-12-29 | Version 1.0 | Round 1
+Approved 2026-12-29 | Version 1.1 | Updated in Round 4
 
 ## Requirements and decisions
 
@@ -12,6 +12,14 @@ Discuss proposed work before editing documents or code. Present open questions w
 
 Keep planning in one conversation through compaction. Resume from the written record after compaction or in a new implementation conversation. Read the [session checklist](README.md) before work. At each stage update status, decisions and flows, errors and resolutions as applicable. Append a handoff with files, IDs, checks and outcomes, unresolved items and the next task. Distinguish planned work from verified implementation.
 
+Use **Harish R** as the author for new documentation and revision entries. Preserve historical attribution.
+
 ## Version control
 
 Make one focused commit per completed planning round. During implementation commit regularly by coherent stage. Include the related tracking updates. Review staged paths and changes, run relevant checks and verify the master is unchanged. Keep unrelated changes out. Follow commit 26f1a51 with a concise type-prefixed subject, a blank line and descriptive bullets.
+
+## Revision history
+
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 1.1 | 2026-12-29 | Harish R | Set the author convention for future entries. |

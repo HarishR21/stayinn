@@ -5,7 +5,7 @@
 | **Doc ID** | `PRD-001` |
 | **Title** | Product Vision and Scope |
 | **Status** | `Draft`|
-| **Version** | `0.4` |
+| **Version** | `0.5` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -37,7 +37,7 @@ The platform earns a configurable per-hotel commission on room revenue before ta
 | **Booking & Hold** | Multi-room-type bookings (1 hotel, up to 4 rooms, 1–30 nights, up to 180 days ahead); 10-minute `PENDING_PAYMENT` inventory hold; `Pay at Hotel` (≤ 3 nights); coupon application; anti-overlap check |
 | **Payments (Test Mode)** | **Razorpay Test Mode** (`rzp_test_...` API + Checkout.js modal) to transition bookings `PENDING_PAYMENT → CONFIRMED` or leave pending on failure |
 | **Post-Booking Lifecycle** | Refund preview & cancellation; one-time date change with re-pricing; "My Trips" (upcoming & past stays); post-checkout review & rating aggregation |
-| **Partner Operations** | Hotel, room type, physical room & date-wise price override management; maintenance blocking; 30-day availability calendar; front desk (arrivals, departures, check-in with room assignment, check-out / early check-out) |
+| **Partner Operations** | Manage hotels, room types, image uploads, physical rooms, date-specific prices and maintenance. View the 30-day calendar and today's arrivals and departures. Assign rooms at check-in for the full stay and handle checkout, including early departure. |
 | **Admin Operations** | Create additional Admins, manage cities and amenities, approve partners, approve/reject/suspend hotels; manage coupons; configure per-hotel commission % (default 15%) |
 | **Reports & Analytics** | Daily occupancy % per hotel, ADR, RevPAR, cancellation & no-show rates, revenue & commission per city |
 | **Automation & Notifications** | Schedulers for payment-hold expiry and no-show marking; email notifications via **Mailpit** (dev/local) swappable via SMTP config to **Gmail App Password** (plus in-app notification list) |
@@ -76,3 +76,4 @@ See [business requirements](04-business-requirements.md) for submission fields, 
 | 0.2 | 2026-12-29 | Harish R | Align scope and responsibilities with DEC-021 |
 | 0.3 | 2026-12-29 | Harish R | Round 2 access, onboarding and hotel operations (DEC-024 to DEC-032) |
 | 0.4 | 2026-12-29 | Harish R | Round 3 account and access rules |
+| 0.5 | 2026-12-29 | Harish R | Include uploads and continuous room availability. |

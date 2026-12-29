@@ -57,6 +57,22 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-048` | 2026-12-29 | Deactivation | Guest or Partner self-deactivation and Admin deactivation require no active bookings. Suspend only APPROVED hotels before deactivation. PENDING_APPROVAL, REJECTED and SUSPENDED hotels do not block it. Deny hotel approval or reactivation while the owner is deactivated. | Admin reactivates eligible accounts. Supersedes DEC-040. | `Locked` |
 | `DEC-049` | 2026-12-29 | Delivery | On OTP delivery failure show a generic error, allow rate-limited retries and preserve account and booking data. | Only verified users can use passwords. | `Locked` |
 | `DEC-050` | 2026-12-29 | Login | All verified roles including Admin choose email OTP or email and password. | No mandatory second step. | `Locked` |
+| `DEC-051` | 2026-12-29 | Cities | Admin manages Indian cities with case-insensitive city and state uniqueness. | Avoid duplicate search destinations. | `Locked` |
+| `DEC-052` | 2026-12-29 | Deactivation | Refuse city deactivation while any hotel in it is APPROVED. | Protect published listings. | `Locked` |
+| `DEC-053` | 2026-12-29 | Amenities | One Admin catalog with HOTEL, ROOM_TYPE or BOTH applicability. | Enforce applicability on selection. | `Locked` |
+| `DEC-054` | 2026-12-29 | Images | Validate file uploads for hotel and optional room type images. Use local MinIO or a free cloud object store. | Basic uploads move into v1. Provider choice remains open. | `Locked` |
+| `DEC-055` | 2026-12-29 | Room types | Partner defines room type names unique within each hotel. | See BR-CAT-05 for fields. | `Locked` |
+| `DEC-056` | 2026-12-29 | Rooms | Room numbers are alphanumeric identifiers unique across the hotel, including formats like A-101. | Keep leading zeros. | `Locked` |
+| `DEC-057` | 2026-12-29 | Room count | Derive the room count from active physical rooms. | No independent count entry or bulk creation in scope. | `Locked` |
+| `DEC-058` | 2026-12-29 | Availability | Track holds separately from sold rooms. Free equals active less blocked, held and sold. | Protect unexpired holds. | `Locked` |
+| `DEC-059` | 2026-12-29 | Storage | Maintain one inventory record per room type and stay date. Lock changes in database transactions. | Derive free rather than entering it. | `Locked` |
+| `DEC-060` | 2026-12-29 | Maintenance | Refuse conflicting blocks and show affected dates and bookings to the owner. | No automatic cancellation or relocation. | `Locked` |
+| `DEC-061` | 2026-12-29 | Block dates | Use hotel-local maintenance dates with an exclusive end, mandatory reason and optional early removal. | Record creator and timestamp. | `Locked` |
+| `DEC-062` | 2026-12-29 | Room changes | Protect assignments, existing commitments and history on room deactivation and type changes. | Check both types when moving a room. | `Locked` |
+| `DEC-063` | 2026-12-29 | Type changes | Apply edits prospectively and preserve snapshots. Refuse incompatible capacity reductions. | Protect existing bookings. | `Locked` |
+| `DEC-064` | 2026-12-29 | Overrides | Allow single-date and range overrides, confirm replacements and restore base price on removal. | Protect locked prices. | `Locked` |
+| `DEC-065` | 2026-12-29 | Calendar | Show 30 hotel-local nights starting today for each room type. | Include counts, starting price and sold-out indicator. | `Locked` |
+| `DEC-066` | 2026-12-29 | Continuity | Require a feasible uninterrupted physical room for every room in every concurrent commitment. Assign room numbers at check-in. | Nightly totals alone cannot guarantee continuity. | `Locked` |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 
@@ -65,7 +81,7 @@ See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-m
 
 ## 2. Core Flows Summary
 
-*(To be filled in after Rounds 2–3 lock booking, hold, pricing, coupon, cancellation, date-change, and check-in/out flows.)*
+See [business rules](../02-requirements/02-business-rules.md) for catalog and inventory decisions DEC-051 through DEC-066.
 
 ### 2.1 Hotel Lifecycle (Locked)
 
@@ -73,7 +89,8 @@ Apply this lifecycle independently to each hotel owned by the partner (DEC-021).
 After admin approval of the account, `PARTNER` submits → `PENDING_APPROVAL` → `ADMIN` approves (`APPROVED`) or rejects with reason (`REJECTED` → partner edits & resubmits → `PENDING_APPROVAL`). `ADMIN` can suspend (`APPROVED → SUSPENDED`) and reactivate (`SUSPENDED → APPROVED`). Only `APPROVED` hotels are searchable and bookable.
 
 ### 2.2 Booking & Payment Hold Flow
-`[Pending]`
+
+Lock the affected inventory, check nightly counts and whole-stay feasibility together, then reserve all requested rooms or none. On confirmation convert held to sold once. Recheck feasibility when blocking rooms, changing inventory or assigning physical rooms at check-in. Booking details remain for Round 6.
 
 ### 2.3 Pricing, Coupon & GST Calculation Flow
 `[Pending]`

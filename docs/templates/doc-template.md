@@ -31,4 +31,4 @@ Structured sections with traceable IDs (`BR-*`, `FR-*`, `NFR-*`, `API-*`, etc.).
 
 | Version | Date | Author | Summary of Change |
 |---|---|---|---|
-| `0.1` | `YYYY-MM-DD` | StayInn Team | Initial draft |
+| `0.1` | `YYYY-MM-DD` | Harish R | Initial draft |
