@@ -1,0 +1,57 @@
+# Business requirements
+
+| Field | Value |
+|---|---|
+| Doc ID | PRD-004 |
+| Status | Draft |
+| Version | 0.1 |
+| Owner | StayInn Project Owner |
+| Last Updated | 2026-12-29 |
+| Source Reference | [Master sections 01 to 04](../requirements/hotel-booking-platform.md) |
+| Related Docs | [Actors](03-actors-and-responsibilities.md), [Decisions](../06-implementation/02-decisions-and-flows-log.md) |
+
+## Marketplace objective
+
+Guests must be able to discover and book available rooms at approved hotels. Partners manage only their own hotels. The platform earns a per-hotel commission of 15% by default on the pre-tax room amount. Partner payout equals the room amount less commission. Later rounds will specify settlement, pricing and booking flows.
+
+## Access and onboarding
+
+| Decision | Requirement |
+|---|---|
+| DEC-024 | Public visitors can search, see hotels, availability, prices, ratings and reviews. Booking requires Guest login. Visitor is an access state. |
+| DEC-025 | One role per account and one account per unique email across all roles. Separate role permissions. |
+| DEC-026 | Partners self-register. Admin approval of the partner precedes submission of each hotel for independent review. Extends DEC-005. |
+| DEC-027 | Require the hotel profile and inventory specified in PRD-004. Start at PENDING_APPROVAL without a DRAFT state. Keep the DEC-006 rejection and resubmission flow. |
+| DEC-028 | For approved hotels, partners can immediately update only prices, inventory, room management, descriptions and amenities. Server enforces ownership, field restrictions and business rules. |
+| DEC-029 | Block discovery and new bookings. Preserve existing holds to their deadline, cancellation, one eligible date change, front desk, reviews, inventory operations and historical reports under normal permissions. Only Admin reactivates. |
+| DEC-030 | Admin manages cities and amenities and approves partner accounts in addition to DEC-020 duties. Extends DEC-020 without granting booking powers. |
+| DEC-031 | Partner reporting is limited to the 30-day calendar and front desk. Platform reports remain Admin-only. |
+| DEC-032 | Deactivate accounts and suspend hotels. Preserve referenced records, transactions, reviews and audit history. Unsubmitted forms can be discarded. No persisted hotel draft exists. |
+
+## Hotel submission
+
+The server validates each submission independently before it enters PENDING_APPROVAL.
+
+| Group | Required information |
+|---|---|
+| Identity and location | Hotel name, description, city, state, address and PIN code |
+| Contact | Phone number and email |
+| Presentation | At least one hotel image. Support amenities selected from the Admin list. |
+| Time | Hotel time zone (default Asia/Kolkata), standard local check-in 12:00 and check-out 11:00 |
+| Inventory | At least one room type with at least one physical room per submitted type. Each type defines base nightly price, adult and child limits, amenities and room count. |
+
+Latitude and longitude are optional. The seed dataset still requires at least ten hotels with three room types each across three cities.
+
+Admin rejection requires a reason. The partner can correct and resubmit the rejected application. After approval the server rejects changes outside DEC-028, including changes to name, location, contacts, images and time zone. An exception process for incorrect approved details remains undecided.
+
+## Suspension and retention
+
+An existing pending booking can still be paid within its original ten minutes. A confirmed guest may change dates once under the normal availability, repricing and difference settlement rules. Suspension does not extend deadlines or grant additional permissions. Preserve check-in, check-out and eligible post-stay reviews. Historical reports remain available to Admin.
+
+Account deactivation authority and handling of outstanding stays need confirmation before implementation.
+
+## Revision history
+
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 0.1 | 2026-12-29 | Harish R | Round 2 access and onboarding |

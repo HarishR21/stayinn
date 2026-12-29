@@ -30,6 +30,15 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-021` | 2026-12-29 | Ownership | A partner may own multiple hotels. Each hotel has exactly one owner and independent approval. | Supports 10 or more hotels with two seeded partners. Supersedes DEC-004. | `Locked` |
 | `DEC-022` | 2026-12-29 | Web | One responsive English web application with Guest, Partner and Admin portals. | Shared application with role-specific navigation and server authorization. | `Locked` |
 | `DEC-023` | 2026-12-29 | Delivery | Assessment-ready release by 31 December 2026 evening, strict deadline. Complete all mandatory requirements and comprehensive planning documentation. | Keep the four bonuses in future scope under DEC-003. | `Locked` |
+| `DEC-024` | 2026-12-29 | Access | Public visitors can search, see hotels, availability, prices, ratings and reviews. Booking requires Guest login. | Visitor is an access state. | `Locked` |
+| `DEC-025` | 2026-12-29 | Identity | One role per account and one account per unique email across all roles. | Separate role permissions. | `Locked` |
+| `DEC-026` | 2026-12-29 | Onboarding | Partners self-register. Admin approval of the partner precedes submission of each hotel for independent review. | Extends DEC-005. | `Locked` |
+| `DEC-027` | 2026-12-29 | Submission | Require the hotel profile and inventory specified in PRD-004. Start at PENDING_APPROVAL without a DRAFT state. | Keep the DEC-006 rejection and resubmission flow. | `Locked` |
+| `DEC-028` | 2026-12-29 | Changes | For approved hotels, partners can immediately update only prices, inventory, room management, descriptions and amenities. | Server enforces ownership, field restrictions and business rules. | `Locked` |
+| `DEC-029` | 2026-12-29 | Suspension | Block discovery and new bookings. Preserve existing holds to their deadline, cancellation, one eligible date change, front desk, reviews, inventory operations and historical reports under normal permissions. | Only Admin reactivates. | `Locked` |
+| `DEC-030` | 2026-12-29 | Admin | Admin manages cities and amenities and approves partner accounts in addition to DEC-020 duties. | Extends DEC-020 without granting booking powers. | `Locked` |
+| `DEC-031` | 2026-12-29 | Reports | Partner reporting is limited to the 30-day calendar and front desk. | Platform reports remain Admin-only. | `Locked` |
+| `DEC-032` | 2026-12-29 | Retention | Deactivate accounts and suspend hotels. Preserve referenced records, transactions, reviews and audit history. | Unsubmitted forms can be discarded. No persisted hotel draft exists. | `Locked` |
 
 
 ---
@@ -41,7 +50,7 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 ### 2.1 Hotel Lifecycle (Locked)
 
 Apply this lifecycle independently to each hotel owned by the partner (DEC-021).
-`PARTNER` submits → `PENDING_APPROVAL` → `ADMIN` approves (`APPROVED`) or rejects with reason (`REJECTED` → partner edits & resubmits → `PENDING_APPROVAL`). `ADMIN` can suspend (`APPROVED → SUSPENDED`) and reactivate (`SUSPENDED → APPROVED`). Only `APPROVED` hotels are searchable and bookable.
+After admin approval of the account, `PARTNER` submits → `PENDING_APPROVAL` → `ADMIN` approves (`APPROVED`) or rejects with reason (`REJECTED` → partner edits & resubmits → `PENDING_APPROVAL`). `ADMIN` can suspend (`APPROVED → SUSPENDED`) and reactivate (`SUSPENDED → APPROVED`). Only `APPROVED` hotels are searchable and bookable.
 
 ### 2.2 Booking & Payment Hold Flow
 `[Pending]`

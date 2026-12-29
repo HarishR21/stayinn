@@ -5,7 +5,7 @@
 | **Doc ID** | `PRD-003` |
 | **Title** | Actors and Responsibilities |
 | **Status** | `Draft` |
-| **Version** | `0.2` |
+| **Version** | `0.3` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -20,11 +20,13 @@ StayInn defines **four explicit actors**, recorded verbatim in booking and hotel
 | Actor | Role Code | Description | Account Creation |
 |---|---|---|---|
 | **Guest** | `GUEST` | End customer who discovers hotels, books stays, applies coupons, pays, manages bookings, and submits post-stay reviews | Self-registration |
-| **Hotel Partner** | `PARTNER` | Property owner/manager who may own multiple hotels (DEC-021). Each hotel has one owner. Manages catalog, pricing, inventory blocks, and front-desk operations | Self-registration; submits each hotel for Admin approval |
+| **Hotel Partner** | `PARTNER` | Property owner/manager who may own multiple hotels (DEC-021). Each hotel has one owner. Manages catalog, pricing, inventory blocks, and front-desk operations | Self-registration, Admin account approval, then submits each hotel for Admin approval |
 | **Platform Admin** | `ADMIN` | StayInn operator who governs hotel onboarding/compliance, coupons, commissions, and platform-wide reporting | Pre-seeded (no public self-signup) |
 | **System / Scheduler** | `SYSTEM` | Automated background jobs that expire unpaid holds, mark no-shows, and dispatch notifications | Internal service actor (not a login user) |
 
-> **Unauthenticated Visitor:** Can browse public city/hotel listings, search availability, and view live room pricing/breakdowns, but must sign in as `GUEST` to create a booking or view trips. (`[Confirm public search access during access planning]`)
+> **Unauthenticated Visitor:** Can browse public city/hotel listings, search availability, and view live room pricing/breakdowns, but must sign in as `GUEST` to create a booking or view trips. Ratings and reviews are public (DEC-024).
+
+Every account has one role and a globally unique email (DEC-025).
 
 ---
 
@@ -42,16 +44,17 @@ StayInn defines **four explicit actors**, recorded verbatim in booking and hotel
 - Submit one rating & review per booking after `CHECKED_OUT`.
 
 ### 2.2 Hotel Partner (`PARTNER`)
-- Register and submit each owned hotel profile separately for approval (starts as `PENDING_APPROVAL`).
+- Register, obtain Admin account approval and submit each owned hotel profile separately for approval (starts as `PENDING_APPROVAL`).
 - Edit and resubmit hotel details if `REJECTED` (reviewing Admin's rejection reason).
 - Manage room types (base price, max adults/children, amenities, room count) and physical rooms (room numbers).
 - Configure date-wise price overrides per room type.
 - Block/unblock physical rooms for maintenance (subject to conflict rules).
 - View the 30-day availability calendar (sold vs free per room type per night).
 - Operate the front desk: view today's arrivals and departures, check guests in with physical room assignment, process check-outs (including early check-out refund decision).
-- View each owned hotel's operational/revenue metrics.
+- Reporting is limited to the calendar and front desk. Apply the [approved hotel edit restrictions](04-business-requirements.md) to every owned hotel.
 
 ### 2.3 Platform Admin (`ADMIN`)
+- Approve partner accounts and manage city and amenity lists.
 - Review `PENDING_APPROVAL` hotels and **Approve** or **Reject** (rejection **requires a reason**).
 - **Suspend / Deactivate** an already `APPROVED` hotel (hides it from new searches without affecting existing bookings) and optionally reactivate it.
 - Create, update, activate/deactivate coupons (rules, windows, total & per-user limits).
@@ -71,7 +74,7 @@ StayInn defines **four explicit actors**, recorded verbatim in booking and hotel
 
 ```mermaid
 stateDiagram-v2
-    [*] --> PENDING_APPROVAL : Partner submits hotel
+    [*] --> PENDING_APPROVAL : Approved partner submits hotel
     PENDING_APPROVAL --> APPROVED : Admin approves
     PENDING_APPROVAL --> REJECTED : Admin rejects (reason required)
     REJECTED --> PENDING_APPROVAL : Partner edits & resubmits
@@ -80,7 +83,7 @@ stateDiagram-v2
 ```
 
 - **Search visibility rule:** Only hotels in `APPROVED` status appear in guest search results and accept new bookings.
-- **Suspension rule:** Moving `APPROVED → SUSPENDED` hides the hotel from search and blocks *new* bookings, while existing `CONFIRMED` / `CHECKED_IN` bookings continue to be honored and operable at the front desk.
+- Block discovery and new bookings. Preserve existing holds to their deadline, cancellation, one eligible date change, front desk, reviews, inventory operations and historical reports under normal permissions. Only Admin reactivates. See [PRD-004](04-business-requirements.md).
 
 ---
 
@@ -91,6 +94,7 @@ stateDiagram-v2
 | Process | Guest | Partner | Admin | System |
 |---|---|---|---|---|
 | Search hotels & view prices | R | I | I | — |
+| Partner approval and city and amenity management | - | I | R/A | - |
 | Hotel submission & resubmit | — | R | A | I |
 | Hotel approval / reject / suspend | — | I | R/A | I |
 | Room types, rooms, price overrides, maintenance | — | R/A | I | — |
@@ -111,4 +115,5 @@ stateDiagram-v2
 | Version | Date | Author | Summary of Change |
 |---|---|---|---|
 | `0.1` | `2026-12-29` | Harish R | Initial draft |
-| 0.2 | 2026-12-29 | StayInn Team | Align scope and responsibilities with DEC-021 |
+| 0.2 | 2026-12-29 | Harish R | Align scope and responsibilities with DEC-021 |
+| 0.3 | 2026-12-29 | Harish R | Round 2 access, onboarding and hotel operations (DEC-024 to DEC-032) |

@@ -60,4 +60,4 @@ Defines capabilities deliberately deferred from the **v1.0 MVP** (due 31 Dec 202
 | Version | Date | Author | Summary of Change |
 |---|---|---|---|
 | `0.1` | `2026-12-29` | Harish R | Initial prioritized future scope|
-| 0.2 | 2026-12-29 | StayInn Team | Align scope and responsibilities with DEC-021 |
+| 0.2 | 2026-12-29 | Harish R | Align scope and responsibilities with DEC-021 |

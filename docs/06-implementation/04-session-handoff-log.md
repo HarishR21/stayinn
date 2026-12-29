@@ -24,3 +24,10 @@ Short chronological log so each new Codex conversation knows where the previous 
 - DEC-021 supersedes DEC-004. Each hotel has one owner. DEC-022 and DEC-023 cover web portals and delivery. Keep DEC-002 and DEC-003.
 - Documentation only. Ownership references reviewed against master sections 01, 03 and 04. No application tests run.
 - Next discuss Round 2 actors and onboarding before editing. See 01-implementation-status.md for pending rule reviews. Resume in this planning conversation after compaction.
+
+### SES-002 - 2026-12-29 - Round 2 actors and onboarding
+
+- Updated PRD-001 and PRD-003 in docs/01-product/ and started PRD-004. DEC-024 through DEC-032 extend existing onboarding and Admin permissions.
+- Q5 and Q10 together allow discarding unsubmitted input without a persisted DRAFT. Q6 restricts approved hotel edits. Rejected applications retain DEC-006 resubmission.
+- Documentation only. Check links, staged diff and master integrity before commit. No application tests.
+- Next discuss Round 3 identity and authorization, including account approval, deactivation and correction of locked fields. See 01-implementation-status.md.
