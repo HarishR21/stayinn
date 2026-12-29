@@ -47,7 +47,7 @@ public class AuthHistory {
         audit(id,"AUTHENTICATION","THROTTLED");
     }
 
-    void decision(UUID actor, String role, UUID target, UUID invitation, String action,
+    public void decision(UUID actor, String role, UUID target, UUID invitation, String action,
                   String outcome, String reason, String from, String to) {
         db.sql("""
             insert into auth_audit(occurred_at,actor_type,actor_id,account_id,invitation_id,

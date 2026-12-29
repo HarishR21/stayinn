@@ -20,6 +20,7 @@ public class RegistrationService {
     private final OtpCodes codes;
     private final Clock clock;
     private final AuthHistory history;
+    private final com.stayinn.partner.PartnerService partners;
 
 
     public record Challenge(UUID registrationId, Instant expiresAt, Instant resendAt, Instant registrationExpiresAt) {}
@@ -102,11 +103,12 @@ public class RegistrationService {
                 where id=? on conflict(email) do nothing
                 """).params(user, Timestamp.from(now), id).update();
             if (created != 1) throw new AuthFailure(409,"ACCOUNT_EXISTS");
-            db.sql("""
+            int partner = db.sql("""
                 insert into partner_profile(account_id,application_id,business_name,submitted_at)
                 select ?,?,business_name,? from registration where id=? and business_name is not null
                 """)
                 .params(user,UUID.randomUUID(),Timestamp.from(now),id).update();
+            if (partner==1) partners.submitted(user);
             db.sql("delete from registration where id=?").param(id).update();
             history.audit(user,"REGISTRATION","SUCCESS");
             return user;

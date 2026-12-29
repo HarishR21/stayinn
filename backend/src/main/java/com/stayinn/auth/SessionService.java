@@ -49,7 +49,7 @@ public class SessionService {
             .optional().filter(Identity::allowed).orElseThrow(() -> new AuthFailure(403,"ACCESS_DENIED"));
     }
 
-    void revokeAll(UUID id) {
+    public void revokeAll(UUID id) {
         db.sql("delete from spring_session where principal_name=?").param(id.toString()).update();
         db.sql("delete from login_challenge where account_id=?").param(id).update();
         db.sql("delete from password_reset where account_id=?").param(id).update();
