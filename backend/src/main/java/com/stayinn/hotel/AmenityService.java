@@ -17,6 +17,7 @@ import static com.stayinn.hotel.CatalogRules.*;
 public class AmenityService {
     private final JdbcClient db;
     private final Clock clock;
+    private final CatalogAudit audit;
     private final List<AmenityUsage> usages;
 
     public enum Scope {
@@ -60,11 +61,11 @@ public class AmenityService {
     @Transactional
     public Amenity create(UUID actor,NewAmenity input) {
         Timestamp now=Timestamp.from(clock.instant());
-        return db.sql("""
+        return audit.record(actor,"AMENITY_CREATED",db.sql("""
             insert into amenity(id,name,scope,created_at,updated_at) values (?,?,?,?,?)
             on conflict do nothing returning *
             """).params(UUID.randomUUID(),input.name(),input.scope().name(),now,now)
-            .query(Amenity.class).optional().orElseThrow(AmenityService::duplicate);
+            .query(Amenity.class).optional().orElseThrow(AmenityService::duplicate));
     }
 
     @Transactional
@@ -79,10 +80,10 @@ public class AmenityService {
                 throw new AuthFailure(409,"AMENITY_IN_USE");
         }
         try {
-            return db.sql("""
+            return audit.record(actor,"AMENITY_EDITED",db.sql("""
                 update amenity set name=?,scope=?,version=version+1,updated_at=? where id=? returning *
                 """).params(input.name()==null ? current.name() : input.name(),next.name(),
-                    Timestamp.from(clock.instant()),id).query(Amenity.class).single();
+                    Timestamp.from(clock.instant()),id).query(Amenity.class).single());
         } catch (DuplicateKeyException conflict) { throw duplicate(); }
     }
 }

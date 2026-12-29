@@ -17,6 +17,7 @@ import static com.stayinn.hotel.CatalogRules.*;
 public class CityService {
     private final JdbcClient db;
     private final Clock clock;
+    private final CatalogAudit audit;
     private final List<CityUsage> usages;
 
     public interface CityUsage { boolean hasApprovedHotel(UUID cityId); }
@@ -51,11 +52,11 @@ public class CityService {
     @Transactional
     public City create(UUID actor,NewCity input) {
         Timestamp now=Timestamp.from(clock.instant());
-        return db.sql("""
+        return audit.record(actor,"CITY_CREATED",db.sql("""
             insert into city(id,name,state,created_at,updated_at) values (?,?,?,?,?)
             on conflict do nothing returning *
             """).params(UUID.randomUUID(),input.name(),state(input.state()),now,now)
-            .query(City.class).optional().orElseThrow(CityService::duplicate);
+            .query(City.class).optional().orElseThrow(CityService::duplicate));
     }
 
     private static AuthFailure duplicate() { return new AuthFailure(409,"CITY_EXISTS"); }
@@ -79,10 +80,11 @@ public class CityService {
         String nextState=region==null ? current.state() : state(region);
         checkCityChange(usages.stream().anyMatch(usage->usage.hasApprovedHotel(id)));
         try {
-            return db.sql("""
+            String action=active==null ? "CITY_EDITED" : active ? "CITY_REACTIVATED" : "CITY_DEACTIVATED";
+            return audit.record(actor,action,db.sql("""
                 update city set name=?,state=?,active=?,version=version+1,updated_at=? where id=? returning *
                 """).params(name==null ? current.name() : name,nextState,active==null ? current.active() : active,
-                    Timestamp.from(clock.instant()),id).query(City.class).single();
+                    Timestamp.from(clock.instant()),id).query(City.class).single());
         } catch (DuplicateKeyException conflict) { throw duplicate(); }
     }
 }
