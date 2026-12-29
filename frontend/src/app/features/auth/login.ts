@@ -76,6 +76,7 @@ export default class Login {
     this.busy.set(true);
     try {
       await firstValueFrom(this.api.csrf());
+      let session;
       if (this.otp()) {
         if (!current || resend) {
           this.challenge.set(await firstValueFrom(this.api.requestLoginCode({email:this.email.value})));
@@ -84,14 +85,16 @@ export default class Login {
           this.focus('#code');
           return;
         }
-        await firstValueFrom(this.api.verifyLoginCode(current.challengeId!, {code:this.code.value}));
+        session=await firstValueFrom(this.api.verifyLoginCode(current.challengeId!, {code:this.code.value}));
         this.code.reset();
       } else {
-        await firstValueFrom(this.api.signIn({email:this.email.value, password:this.password.value}));
+        session=await firstValueFrom(this.api.signIn({email:this.email.value, password:this.password.value}));
       }
       this.password.reset();
       this.api.csrf().subscribe({error:()=>{}});
-      await this.router.navigateByUrl('/profile',{replaceUrl:true});
+      const home=session.role==='PARTNER'
+        ? (session.status==='ACTIVE' ? '/partner/hotels' : '/partner/application') : '/profile';
+      await this.router.navigateByUrl(home,{replaceUrl:true});
     } catch (e:any) {
       this.error.set(e.error?.detail ?? 'Unable to sign in. Please try again.');
       this.focus('[role="alert"]');

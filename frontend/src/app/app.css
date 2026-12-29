@@ -3,7 +3,7 @@
 :host { display: flex; flex-direction: column; min-height: 100svh; }
 header, footer { padding-inline: 6%; font-weight: 600; }
 header img { width: clamp(130px, 17vw, 195px); margin-left: -6%; }
-@media(max-width: 540px) {
+@media(max-width: 760px) {
   header { padding-inline: 4%; flex-wrap:wrap; }
   header img { width: 105px; }
   nav { flex-wrap:wrap; gap: .65rem; font-size: .82rem; }

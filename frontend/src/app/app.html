@@ -9,7 +9,14 @@
         <a routerLink="/admin/partner-applications" routerLinkActive="active" ariaCurrentWhenActive="page">Applications</a>
         <a routerLink="/admin/accounts" routerLinkActive="active" ariaCurrentWhenActive="page">Accounts</a>
       }
-      <a routerLink="/profile" routerLinkActive="active" ariaCurrentWhenActive="page">Profile</a>
+      @if (access.restricted()) {
+        <a routerLink="/partner/application" routerLinkActive="active" ariaCurrentWhenActive="page">Application</a>
+      } @else {
+        @if (access.session()?.role==='PARTNER') {
+          <a routerLink="/partner/hotels" routerLinkActive="active" ariaCurrentWhenActive="page">My hotels</a>
+        }
+        <a routerLink="/profile" routerLinkActive="active" ariaCurrentWhenActive="page">Profile</a>
+      }
     } @else {
       <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Sign in</a>
       <a routerLink="/register" routerLinkActive="active" ariaCurrentWhenActive="page">Register</a>

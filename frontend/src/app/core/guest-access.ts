@@ -89,6 +89,14 @@ export async function applicantGuard() {
   return access.restricted() || router.parseUrl('/profile');
 }
 
+export async function partnerGuard() {
+  const access=inject(GuestAccess);
+  const router=inject(Router);
+  if (!await access.refresh()) return router.parseUrl('/login');
+  if (access.restricted()) return router.parseUrl('/partner/application');
+  return access.session()?.role==='PARTNER' || router.parseUrl('/profile');
+}
+
 export async function adminGuard() {
   const router = inject(Router);
   const access = inject(GuestAccess);
