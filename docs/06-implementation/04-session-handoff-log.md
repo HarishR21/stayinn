@@ -103,3 +103,10 @@ Short chronological log so each new Codex conversation knows where the previous 
 - See docs/02-requirements/02-business-rules.md for the recipient matrix, retry timing and seven scheduled jobs. Production disables manual triggers.
 - Documentation checks cover recipients, schedules, retries, references and decision IDs. No application, SMTP or worker integration tests run.
 - Next discuss Round 12 application non-functional requirements. Follow the updated working agreement and leave assessment and recording to Harish R.
+
+### SES-013 - 2026-12-29 - Round 12 non-functional requirements
+
+- Added docs/02-requirements/04-non-functional-requirements.md. Updated PRD-004, REQ-001, REQ-002, REQ-003 and REQ-006. See DEC-158 through DEC-169.
+- Target 100 concurrent active users. Prioritize application features. Keep persistence and versioned migrations from the start. Defer backup and recovery work until features are complete, with restore verification before release.
+- Documentation checks cover local references, requirement IDs, decision coverage and target values. These targets have not been measured against a running application.
+- Next discuss Round 13 technology and architecture. Preserve the Spring Boot and session decisions. See 01-implementation-status.md for pending choices.

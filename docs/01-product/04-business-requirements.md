@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | PRD-004 |
 | Status | Draft |
-| Version | 0.11 |
+| Version | 0.12 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 04](../requirements/hotel-booking-platform.md) |
@@ -36,7 +36,7 @@ The server validates each submission independently before it enters PENDING_APPR
 |---|---|
 | Identity and location | Hotel name, description, city, state, address and PIN code |
 | Contact | Phone number and email |
-| Presentation | Upload at least one hotel image. Room type images are optional. Support amenities selected from the Admin list. |
+| Presentation | Upload 1 to 10 hotel images. Each room type can have 0 to 5 images. See [upload limits](../02-requirements/04-non-functional-requirements.md#security-data-and-uploads). Support amenities selected from the Admin list. |
 | Time | Hotel time zone (default Asia/Kolkata), standard local check-in 12:00 and check-out 11:00 |
 | Inventory | At least one room type with at least one physical room per submitted type. Each type defines base nightly price, total occupancy, adult and child limits, amenities and room count. |
 
@@ -107,3 +107,4 @@ Guests and Partners may deactivate themselves. Admins can deactivate and reactiv
 | 0.9 | 2026-12-29 | Harish R | Round 9 arrival, desk repricing and departure policy. |
 | 0.10 | 2026-12-29 | Harish R | Round 10 review publishing and reporting basis. |
 | 0.11 | 2026-12-29 | Harish R | Round 11 delivery reliability and automation. |
+| 0.12 | 2026-12-29 | Harish R | Round 12 hotel and room image limits. |

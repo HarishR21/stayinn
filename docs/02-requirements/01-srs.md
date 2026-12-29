@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-001 |
 | Status | Draft |
-| Version | 0.7 |
+| Version | 0.8 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -12,7 +12,7 @@
 
 ## Scope
 
-This draft covers public discovery through booking creation, holds, My Trips, pricing, coupons, payments, refunds, date changes, front desk operations, reviews, Admin reports, notifications and scheduled work. See [the decision register](../06-implementation/02-decisions-and-flows-log.md) for DEC-067 through DEC-157. Later rounds will extend the SRS.
+This draft covers public discovery through booking creation, holds, My Trips, pricing, coupons, payments, refunds, date changes, front desk operations, reviews, Admin reports, notifications and scheduled work. See [the decision register](../06-implementation/02-decisions-and-flows-log.md) for DEC-067 through DEC-157. Apply [REQ-004](04-non-functional-requirements.md) across all portals, APIs and scheduled operations.
 
 ## Search and discovery
 
@@ -119,3 +119,4 @@ See [booking state machine and concurrency](../03-architecture/05-state-machines
 | 0.5 | 2026-12-29 | Harish R | Round 9 Partner operations and no-shows. |
 | 0.6 | 2026-12-29 | Harish R | Round 10 review, Admin dashboard and settlement requirements. |
 | 0.7 | 2026-12-29 | Harish R | Round 11 notification center and automation requirements. |
+| 0.8 | 2026-12-29 | Harish R | Round 12 link cross-cutting quality targets. |

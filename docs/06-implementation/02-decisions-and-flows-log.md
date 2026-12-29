@@ -164,6 +164,18 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-155` | 2026-12-29 | Manual triggers | Allow audited Admin requests for normal job runs only in development and demo environments. Disable in production. | No booking overrides or deadline changes. Preserves DEC-020. | `Locked` |
 | `DEC-156` | 2026-12-29 | Seed data | Prepare time-relative expiry and overdue no-show records under normal rules. | No clock simulation or shortened business deadlines. | `Locked` |
 | `DEC-157` | 2026-12-29 | Retention | Retain in-app notifications without automated deletion in v1. | Marking a message read preserves it. | `Locked` |
+| `DEC-158` | 2026-12-29 | Performance | Use the per-operation p95 targets in NFR-PER-01. | Measure payment and email provider latency separately. | `Locked` |
+| `DEC-159` | 2026-12-29 | Concurrency | Plan for 100 concurrent active users. | Inventory and coupon limits always apply. | `Locked` |
+| `DEC-160` | 2026-12-29 | Compatibility | Responsive Guest, Partner and Admin portals on mobile, tablet and desktop. | Support the latest two major Chrome, Edge, Firefox and Safari versions. | `Locked` |
+| `DEC-161` | 2026-12-29 | Accessibility | Target WCAG 2.2 AA for all portals. | Include keyboard and screen reader checks. | `Locked` |
+| `DEC-162` | 2026-12-29 | Security | Apply NFR-SEC-01 and NFR-SEC-02 across the hosted application and API. | Retain REQ-003 access and authentication rules. | `Locked` |
+| `DEC-163` | 2026-12-29 | Observability | Use structured logs, correlation IDs, centralized errors, health checks, metrics, job tracking and audit records. | Keep sensitive values out of logs. | `Locked` |
+| `DEC-164` | 2026-12-29 | Recovery priority | Implement application features first. Defer backup and recovery work until features are complete, then verify restore before release. | Daily backups, seven-day retention, 24-hour RPO and four-hour RTO subject to hosting. Version migrations from the outset. | `Locked` |
+| `DEC-165` | 2026-12-29 | Uploads | JPEG, PNG and WebP up to 5 MB and 4096 x 4096 per file. Allow 1-10 hotel and 0-5 room type images. | Validate content and assign unique filenames. | `Locked` |
+| `DEC-166` | 2026-12-29 | Retention | Preserve business records in v1, retain application logs for 30 days and clean expired credentials on schedule. | Separate log rotation from audit history. | `Locked` |
+| `DEC-167` | 2026-12-29 | Availability | Target 99.5% monthly availability subject to hosting. | Protect committed bookings and financial records during dependency failures. | `Locked` |
+| `DEC-168` | 2026-12-29 | Testing | Target 90% backend business logic, 80% backend overall and 75% frontend business logic line coverage. | Include rule boundaries, database races, access integration and end-to-end journeys. | `Locked` |
+| `DEC-169` | 2026-12-29 | API errors | Standardize machine-readable codes, safe messages, field errors, UTC timestamps and correlation IDs. | No stack traces in responses. | `Locked` |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 
@@ -208,6 +220,8 @@ See [recipient matrix and job schedule](../02-requirements/02-business-rules.md#
 ---
 
 ## 3. Non-Negotiable Engineering Invariants
+
+See [REQ-004](../02-requirements/04-non-functional-requirements.md) for DEC-158 through DEC-169. Feature development takes priority over backup and recovery work. Implement persistence and migrations from the first feature.
 
 1. **Zero overselling** enforced at DB/locking level (never check-then-insert).
 2. **Zero coupon over-use** (total & per-user) enforced atomically at DB/locking level.

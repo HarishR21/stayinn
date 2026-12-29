@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-006 |
 | Status | Draft |
-| Version | 0.7 |
+| Version | 0.8 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -118,6 +118,23 @@ Use an independent database transaction per concurrent request and a controlled 
 | AC-JOB-02 | FR-JOB-01 | Repeat inventory preparation with existing blocks and holds. Verify one row per type and date and unchanged counts. Reject an expired token before cleanup. Reconcile a late payment twice with one refund obligation. |
 | AC-JOB-03 | FR-JOB-02 | Deny Guest and Partner triggers everywhere. Deny production triggers even for Admins. In development or demo, run an authorized sweep with eligible and ineligible records. Only due records change. Verify Admin request audit and SYSTEM transition history. |
 
+## Non-functional verification
+
+Use [REQ-004](04-non-functional-requirements.md) for target values. Record measured outcomes when the application is available.
+
+| ID | Requirements | Verification |
+|---|---|---|
+| AC-NFR-01 | NFR-PER-01, NFR-CON-01 | Exercise 100 concurrent active users. Compare each operation's p95 with its own budget, report provider time and failures separately, and inspect committed inventory and coupon counters after competing requests. |
+| AC-NFR-02 | NFR-UI-01, NFR-ACC-01 | Verify all portals across the device and browser matrix. Combine automated accessibility checks with keyboard, focus, contrast, form error and screen reader walkthroughs. |
+| AC-NFR-03 | NFR-SEC-01, NFR-SEC-02 | Inspect hosted transport, headers and cookie flags. Verify CSRF, origin, role, ownership, validation and throttling controls. Review dependency scan results and check that test credentials never reach logs or the repository. |
+| AC-NFR-04 | NFR-DAT-01, NFR-DAT-02 | Apply migrations to empty and populated databases. Restart and verify persisted state, exact monetary totals and deadlines when server and hotel time zones differ. |
+| AC-NFR-05 | NFR-UPL-01 | Accept valid permitted images at the limits. Reject mismatched content, unsupported formats, a file above 5 MB or either axis above 4096 pixels. Reject an eleventh hotel or sixth room type image. Reject hotel submission without an image. Different uploads with the same original filename must not overwrite one another. |
+| AC-NFR-06 | NFR-OBS-01, NFR-API-01 | Trigger a validation failure and an internal exception. Match each safe response to its log by correlation ID. Verify field errors where applicable and no stack trace or secret in responses. Check health, metrics, job outcomes and audit history. |
+| AC-NFR-07 | NFR-RET-01 | Verify expired credential cleanup and 30-day diagnostic log rotation leave retained business records and the inbox intact. |
+| AC-NFR-08 | NFR-AVL-01 | Record availability by month. Simulate payment and email interruptions. Verify committed state survives and reconciliation or redelivery does not duplicate business effects. |
+| AC-NFR-09 | NFR-TST-01, NFR-TST-02 | Report all three coverage measures, rule scenarios, real-database concurrency outcomes, access integration tests and cross-role end-to-end results. |
+| AC-NFR-10 | NFR-REC-01 | After feature completion, verify backup retention and restore before release. Record recoverable data age and elapsed restore time against the targets. |
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -129,3 +146,4 @@ Use an independent database transaction per concurrent request and a controlled 
 | 0.5 | 2026-12-29 | Harish R | Round 9 desk and no-show boundary checks. |
 | 0.6 | 2026-12-29 | Harish R | Round 10 review concurrency, report calculations and commission cases. |
 | 0.7 | 2026-12-29 | Harish R | Round 11 recipient, retry, concurrency and trigger checks. |
+| 0.8 | 2026-12-29 | Harish R | Round 12 non-functional verification and deferred recovery checks. |

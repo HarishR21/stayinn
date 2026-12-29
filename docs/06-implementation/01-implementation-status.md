@@ -15,12 +15,14 @@ Updated 2026-12-29 | Planning | Application delivery due 31 December 2026 evenin
 | Round 9 front desk and no-shows | Decisions recorded | [REQ-002](../02-requirements/02-business-rules.md#front-desk-and-no-shows), DEC-123 through DEC-134 |
 | Round 10 reviews and reports | Decisions recorded | [REQ-002](../02-requirements/02-business-rules.md#reporting-and-settlement), DEC-135 through DEC-147 |
 | Round 11 notifications and automation | Decisions recorded | [REQ-002](../02-requirements/02-business-rules.md#notifications-and-automation), DEC-148 through DEC-157 |
-| Round 12 non-functional requirements | Awaiting discussion | Application performance, reliability, security and accessibility |
+| Round 12 non-functional requirements | Targets recorded | [REQ-004](../02-requirements/04-non-functional-requirements.md), DEC-158 through DEC-169 |
+| Round 13 technology and architecture | Awaiting discussion | Choose stack, architecture, storage and hosting for application features |
+| Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Requirements, architecture, modules and delivery | Planned in [index](../README.md) | Specify in subsequent rounds |
 | Backend, API, web portals, tests, seed data and hosting | No implementation verified | Track by module and test as work proceeds |
 
 ## Pending review before implementation
 
-- DEC-054. Select local MinIO or a free cloud object store and define hosted persistence and upload limits in architecture planning.
+- DEC-054. Select local MinIO or a free cloud object store and define hosted persistence. Image limits are set by DEC-165.
 - DEC-066. Design and test whole-stay feasibility under concurrent inventory updates, including front-desk choices.
 - DEC-089 retains checkout by day 180. BR-BKG-01 interprets the 22:00 hotel-local cutoff as exclusive for same-day creation.
