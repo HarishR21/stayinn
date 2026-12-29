@@ -20,6 +20,7 @@ import tools.jackson.databind.ObjectMapper;
 public class HotelSubmission {
     private final JdbcClient db;
     private final Clock clock;
+    private final com.stayinn.inventory.NightlyStock stock;
     private final TransactionTemplate tx;
     private final PropertyImages images;
     private final ObjectMapper json;
@@ -92,6 +93,7 @@ public class HotelSubmission {
                     db.sql("insert into physical_room(id,hotel_id,type_id,number,floor) values (?,?,?,?,?)")
                         .params(UUID.randomUUID(),id,typeId,room.number(),room.floor()).update();
             }
+            stock.ensureHorizon(id,listing.zone());
             events.publishEvent(new Change(id,owner,existing==null ? null : "REJECTED",
                 existing==null ? "HOTEL_SUBMITTED" : "HOTEL_RESUBMITTED",null));
             return new Receipt(id);
