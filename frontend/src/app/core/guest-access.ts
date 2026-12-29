@@ -1,29 +1,82 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { AuthService } from '../api';
+import { AuthService, SessionInfo } from '../api';
 
 @Injectable({providedIn:'root'})
 export class GuestAccess {
   private api = inject(AuthService);
-  readonly signedIn = signal(false);
+  private router = inject(Router);
+  readonly session = signal<SessionInfo | null>(null);
+  readonly signedIn = computed(() => !!this.session());
+  readonly restricted = computed(() => this.session()?.status !== 'ACTIVE');
+  readonly warning = signal(false);
+  readonly canContinue = signal(false);
   private pending?: Promise<boolean>;
+  private timer?: ReturnType<typeof setTimeout>;
+  private generation = 0;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+  }
+
+  clear() {
+    this.generation++;
+    this.pending = undefined;
+    clearTimeout(this.timer);
+    this.warning.set(false);
+    this.session.set(null);
+  }
+
+  private observe(info:SessionInfo) {
+    const absolute = Date.parse(info.expiresAt!);
+    const idle = Date.now() + info.idleMinutes! * 60000;
+    const deadline = Math.min(idle,absolute);
+    if (!Number.isFinite(deadline) || deadline <= Date.now() ||
+        !['ADMIN','GUEST','PARTNER'].includes(info.role!) ||
+        !(info.status === 'ACTIVE' || (info.role === 'PARTNER' &&
+          ['PENDING_APPROVAL','REJECTED'].includes(info.status!)))) {
+      this.clear();
+      return false;
+    }
+    this.session.set(info);
+    clearTimeout(this.timer);
+    this.warning.set(false);
+    this.canContinue.set(idle < absolute);
+    this.timer = setTimeout(() => {
+      this.warning.set(true);
+      this.timer = setTimeout(() => this.expire(),Math.max(0,deadline-Date.now()));
+    },Math.max(0,deadline-Date.now()-120000));
+    return true;
+  }
+
+  expire() {
+    this.clear();
+    void this.router.navigateByUrl('/login?expired=1',{replaceUrl:true});
+  }
 
   refresh() {
+    const version = this.generation;
     return this.pending ??= firstValueFrom(this.api.currentSession())
-      .then(session => session.role === 'GUEST' && session.status === 'ACTIVE')
-      .catch(() => false)
-      .then(active => {
-        this.signedIn.set(active);
-        this.pending = undefined;
-        return active;
+      .then(info => version === this.generation && this.observe(info))
+      .catch(() => {
+        if (version === this.generation) this.clear();
+        return false;
+      }).finally(() => {
+        if (version === this.generation) this.pending = undefined;
       });
+  }
+
+  async continueSession() {
+    if (this.canContinue() && !await this.refresh()) this.expire();
   }
 }
 
 export function guestGuard() {
   const router = inject(Router);
-  return inject(GuestAccess).refresh().then(active => active || router.parseUrl('/'));
+  const access = inject(GuestAccess);
+  const wasSignedIn = access.signedIn();
+  return access.refresh().then(active => active || router.parseUrl(wasSignedIn ? '/login?expired=1' : '/'));
 }
 
 export function visitorGuard() {

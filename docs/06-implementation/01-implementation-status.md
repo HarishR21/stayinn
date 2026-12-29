@@ -23,21 +23,22 @@ Updated 2026-12-29 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | Guest registration verified locally | Sign-in, other features, seed and hosting pending. |
+| Business modules, portals, seed and hosting | Guest registration and sign-in verified locally | Recovery, other features, seed and hosting pending. |
 
 ## Implementation queue
 
-**Next for discussion** is [US02-02 Secure sign in](../05-delivery/epics/02-identity-and-sessions.md#us02-02-secure-sign-in). Continue on `feature/ep02-identity-and-session` from the merged scaffold b7ea5fc. EP-01 remains partially complete under DEC-224.
+**Next for discussion** is [US02-03 Account recovery](../05-delivery/epics/02-identity-and-sessions.md#us02-03-account-recovery). Continue on `feature/ep02-identity-and-session` from the merged scaffold b7ea5fc. EP-01 remains partially complete under DEC-224.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
 | US01-01 | Done | TC-US01-01 passed. See SES-019 and verification below. |
 | US02-01 | Done | TC-US02-01 passed locally. See SES-021. |
-| US02-02 through US10-02 | Planned | Follow the backlog in order. |
+| US02-02 | Done | TC-US02-02 passed locally. See SES-022. |
+| US02-03 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
-**Schedule risk RSK-01** is high. Twenty-eight unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
+**Schedule risk RSK-01** is high. Twenty-seven unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
 
 ## US01-01 verification · Harish R · 2026-12-29
 
@@ -68,3 +69,13 @@ Branch `feature/ep02-identity-and-session`, T01–T11 bab4e39 through 8e19954. S
 - **API-AUT-01 to 04, 08, 09 and API-USR-01** — npm run api:generate and api:check passed. npm test -- --watch=false passed 4/4 including guest-form.spec.ts. Local Compose built both images. All five services healthy. A verified fixture remained after backend recreation. infrastructure/deploy.ps1 -SmokeOnly passed four routes.
 - **TC-US02-01 / local AC-NFR-03** — npx playwright test e2e --workers=1 passed 5/5 Chromium tests. registration.spec.ts checked 360/768/1440 widths, invalid form focus, Mailpit, cookie flags, private caching, profile refresh, logout, anonymous denial and duplicate email. scaffold.spec.ts retained navigation and API documentation checks. CSRF, forbidden role, origin and rate controls covered in backend tests. No sensitive markers found in current backend logs.
 - **Remaining** — hosted transport, dependency scans, cross-browser and full accessibility review are later checks. The screenshot review was blocked by the no-image-generation instruction. US02-02 must exercise both session limits, standalone login and future roles. Registration state in the browser is transient. Restart after a page reload and observe the send cooldown. Local Mailpit and PostgreSQL contain isolated test fixtures.
+
+## US02-02 verification · Harish R · 2026-12-29
+
+Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43 through df5ba43. See DEC-226, DEC-227, ERR-009 and ERR-010.
+
+- **TC-US02-02 / AC-AUT-02** — backend/mvnw.cmd -B -ntp verify -Djacoco.append=false passed 22 tests with PostgreSQL. LoginTests covered unverifiedAccountNeedsEmailCodeBeforePassword, sessionLimits for Guest, Partner and Admin, pendingPartnerHasStatusOnly, throttleByAccountAndIpAcrossMethodsThenRecover, genericUnknownAndMailFailure, expiryReplacementSendLimitsAndCleanup and oneCodeHasOneWinner. GuestRegistrationTests added registrationContractAndResend. BackendApplicationTests preserved all scaffold checks.
+- **Local AC-NFR-03** — test fixtures exercised restricted and deactivated access, simultaneous sessions, current-session logout, both deadlines, audit fields and secret exclusion. No tested sensitive markers appeared in local backend logs. npm run api:generate and api:check passed for API-AUT-01 and API-AUT-05 through 09. All five Compose services healthy. infrastructure/deploy.ps1 -SmokeOnly passed four HTTPS routes.
+- **AC-NFR-07** — V3 and the hourly cleanup removed expired login challenges in tests while account and audit records survived. An isolated stayinn-backend:local container with networking disabled used a temporary log path and clean-history-on-start. A 31-day-old diagnostic archive was removed and a 29-day-old archive remained. The running backend writes /app/logs/stayinn.log. Check inbox retention with EP-10 and hosted log configuration at deployment.
+- **NFR-TST-01** — scripts/Measure-BackendCoverage.ps1 measured 343/358 lines overall (95.81%) and 230/235 business lines (97.87%). npm test -- --watch=false --coverage passed 14 tests covering 262/266 core and authentication lines (98.49%). Extend both source selections as new modules arrive. Generated API code is excluded.
+- **TC-US02-01 / TC-US02-02** — npx playwright test e2e --workers=1 passed five Chromium tests including registration.spec.ts, both sign-in methods with Mailpit, incorrect password, keyboard switching, widths 360/768/1440, profile refresh and logout. Partner and Admin used isolated backend fixtures. Their full portals, correction flow, hosted security scans and browser matrix remain future checks.

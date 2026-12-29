@@ -1,0 +1,60 @@
+<section class="registration">
+  <div class="courtyard room" aria-hidden="true"></div>
+  <div class="panel">
+    <h1>Welcome back</h1>
+    <p class="lead">Sign in to your StayInn account.</p>
+    @if (expired) {
+      <p role="status">Your session has expired. Please sign in again.</p>
+    }
+    <div class="tabs" role="tablist" aria-label="Sign-in method"
+      (keydown.arrowleft)="select(!otp())" (keydown.arrowright)="select(!otp())">
+      @for (option of [false,true]; track option) {
+        <button role="tab" [id]="option ? 'otp-tab' : 'password-tab'" [attr.aria-selected]="otp() === option"
+          [attr.tabindex]="otp() === option ? 0 : -1" aria-controls="credentials" [disabled]="busy()"
+          (click)="select(option)">{{option ? 'Email OTP' : 'Password'}}</button>
+      }
+    </div>
+    <form id="credentials" role="tabpanel" [attr.aria-labelledby]="otp() ? 'otp-tab' : 'password-tab'" (submit)="$event.preventDefault(); submit()" novalidate>
+      <div>
+        <label for="email">Email address</label>
+        <div class="entry">
+          <input id="email" [readOnly]="busy() || !!challenge()" type="email" [formControl]="email" maxlength="254" autocomplete="username"
+            aria-describedby="email-error" [attr.aria-invalid]="email.touched && email.invalid" required />
+        </div>
+        <small id="email-error" class="error">@if (email.touched && email.invalid) { Enter a valid email address. }</small>
+      </div>
+      @if (!otp()) {
+      <div>
+        <label for="password">Password</label>
+        <div class="entry">
+          <input id="password" [type]="visible() ? 'text' : 'password'" [formControl]="password"
+            maxlength="128" autocomplete="current-password" aria-describedby="password-error" required />
+          <button type="button" class="link" aria-label="Show password" [attr.aria-pressed]="visible()"
+            (click)="visible.set(!visible())">{{visible() ? 'Hide' : 'Show'}}</button>
+        </div>
+        <small id="password-error" class="error">@if (password.touched && password.invalid) { Enter your password. }</small>
+      </div>
+      <button matButton="filled" [disabled]="busy()">{{busy() ? 'Signing in…' : 'Sign in'}}</button>
+      } @else if (challenge()) {
+        <p role="status">If this account is eligible, we sent a six-digit code. Use the latest email.</p>
+        <div>
+          <label for="code">Sign-in code</label>
+          <input id="code" class="code" [formControl]="code" inputmode="numeric" autocomplete="one-time-code"
+            maxlength="6" aria-describedby="deadline" required />
+          <small id="deadline">{{remaining() ? 'Code expires in '+remaining()+'s' : 'Code expired. Request another code.'}}</small>
+        </div>
+        <button matButton="filled" [disabled]="busy() || !remaining() || code.invalid">Verify and sign in</button>
+        <div class="flex flex-wrap justify-between">
+          <button class="link" type="button" [disabled]="busy() || !!cooldown()" (click)="submit(true)">
+            {{cooldown() ? 'Resend in '+cooldown()+'s' : 'Resend code'}}
+          </button>
+          <button class="link" type="button" [disabled]="busy()" (click)="resetCode()">Change email</button>
+        </div>
+      } @else {
+        <button matButton="filled" [disabled]="busy()">{{busy() ? 'Sending…' : 'Send sign-in code'}}</button>
+      }
+    </form>
+    @if (error()) { <p class="error" role="alert" tabindex="-1">{{error()}}</p> }
+    <p class="mt-6 text-center">New to StayInn? <a class="link" routerLink="/register">Create an account</a></p>
+  </div>
+</section>

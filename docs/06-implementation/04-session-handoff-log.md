@@ -162,3 +162,9 @@ Short chronological log so each new Codex conversation knows where the previous 
 - Implemented Guest registration through profile and logout on `feature/ep02-identity-and-session` from b7ea5fc. See backend/src/, frontend/src/app/, frontend/e2e/registration.spec.ts, scripts/, infrastructure/, README.md and the US02-01 record through 8e19954. DEC-225 and ERR-006 to ERR-008 cover choices and fixes.
 - TC-US02-01, AC-AUT-01 and local AC-NFR-03 passed. Maven 12/12, Vitest 4/4, Playwright 5/5, API drift, Compose and HTTPS smoke passed. Keep local.env and volumes. The external OTP key is required. Only sunlit-boutique.png was used. Harish R supplies any additional images.
 - Next discuss US02-02 Secure sign in on this same branch. Reuse the Guest session, CSRF and challenge controls. Check timeout boundaries, throttling and audit for both login methods. RSK-01 remains high. Leave merges to Harish R.
+
+### SES-022 - 2026-12-29 - US02-02 Secure sign in · Harish R
+
+- Completed T01–T12 through df5ba43 on `feature/ep02-identity-and-session`. See backend/src/, frontend/src/app/, frontend/e2e/registration.spec.ts, infrastructure/compose.yml and scripts/Measure-BackendCoverage.ps1. DEC-226 and DEC-227 cover the shared login and verification state. See ERR-009 and ERR-010.
+- TC-US02-02, AC-AUT-02 and locally applicable AC-NFR-03 and AC-NFR-07 checks passed. Maven 22/22, Angular 14/14 and Chromium 5/5. Coverage, API drift, retention and HTTPS evidence are in 01-implementation-status.md. Only the supplied bright-hotel.png was added. Leave coastal-resort.png available.
+- Discuss US02-03 Account recovery on this same branch before editing. Preserve password and OTP sign-in, enforce all-session revocation on credential changes, and keep reset links independent of email verification. Harish R manages merges. RSK-01 remains high.

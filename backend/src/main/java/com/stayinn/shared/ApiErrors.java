@@ -47,6 +47,8 @@ public class ApiErrors {
     ProblemDetail auth(com.stayinn.auth.AuthFailure failure) {
         var error = problem(failure.status, failure.getMessage());
         error.setDetail(switch (failure.getMessage()) {
+            case "LOGIN_FAILED" -> "Incorrect email or password.";
+            case "LOGIN_CODE_INVALID" -> "The code is incorrect or expired.";
             case "ACCOUNT_EXISTS" -> "An account already exists with this email.";
             case "CODE_INVALID" -> "The code is incorrect or expired.";
             case "REGISTRATION_EXPIRED" -> "Start registration again.";

@@ -1,5 +1,5 @@
 import { Component, DestroyRef, ElementRef, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatButton } from '@angular/material/button';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom, Observable } from 'rxjs';
@@ -7,7 +7,7 @@ import { AuthService, Challenge, RegistrationInput } from '../../api';
 import { GuestForm } from './guest-form';
 
 @Component({
-  imports: [GuestForm, MatButton, ReactiveFormsModule],
+  imports: [RouterLink, GuestForm, MatButton, ReactiveFormsModule],
   template: `
     <section class="registration">
       <div class="courtyard" aria-hidden="true"></div>
@@ -32,6 +32,7 @@ import { GuestForm } from './guest-form';
           @if (expired()) { <p role="alert">Registration expired. Start again.</p> }
         } @else {
           <guest-form [busy]="busy()" (submitted)="register($event)" />
+          <p class="mt-5 text-center">Already registered? <a class="link" routerLink="/login">Sign in</a></p>
         }
         @if (notice()) { <p role="status">{{notice()}}</p> }
         @if (error()) { <p role="alert" tabindex="-1" class="error">{{error()}}</p> }

@@ -7,10 +7,19 @@
     @if (access.signedIn()) {
       <a routerLink="/profile" routerLinkActive="active" ariaCurrentWhenActive="page">Profile</a>
     } @else {
+      <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Sign in</a>
       <a routerLink="/register" routerLinkActive="active" ariaCurrentWhenActive="page">Register</a>
     }
   </nav>
 </header>
+@if (access.warning()) {
+  <aside class="bg-amber-50 text-center p-4" role="alert">
+    Your session will expire within two minutes.
+    @if (access.canContinue()) {
+      <button class="ml-3 underline font-semibold" (click)="access.continueSession()">Continue session</button>
+    } @else { Sign in again when the session ends. }
+  </aside>
+}
 @if (errors.message()) {
   <div role="alert" class="px-8 py-3">
     {{ errors.message() }}

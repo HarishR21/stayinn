@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 
 test.use({ baseURL: 'https://localhost:8443' });
 
-test('TC-US02-01 Guest registration, Mailpit verification and logout', async ({page}) => {
+test('TC-US02-01 and TC-US02-02 registration, password and email sign-in', async ({page}) => {
   test.setTimeout(90000);
   const email = randomUUID()+'@example.test';
   const password = randomUUID()+'Aa1!';
@@ -19,7 +19,7 @@ test('TC-US02-01 Guest registration, Mailpit verification and logout', async ({p
     await page.getByLabel('Full name').fill('StayInn Guest');
     await page.getByLabel('Email address').fill(email);
     await page.getByLabel('Mobile number').fill('0123456789');
-    await page.getByLabel('Password',{exact:true}).fill(password);
+    await page.locator('input#password').fill(password);
     await page.getByLabel('Confirm password').fill(password);
     await page.getByRole('button',{name:'Send verification code'}).click();
   };
@@ -58,4 +58,48 @@ test('TC-US02-01 Guest registration, Mailpit verification and logout', async ({p
   await page.goto('/register');
   await fill();
   await expect(page.getByRole('alert')).toHaveText('An account already exists with this email.');
+
+  await test.step('Password method and private profile', async () => {
+    await page.getByRole('link',{name:'Sign in',exact:true}).first().click();
+    await expect(page.getByRole('tab',{name:'Password'})).toHaveAttribute('aria-selected','true');
+    for (const width of [360,768,1440]) {
+      await page.setViewportSize({width,height:900});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await expect(page.locator('.room')).toBeVisible({visible:width===1440});
+    }
+    await page.getByLabel('Email address').fill(email);
+    await page.locator('input#password').fill(randomUUID());
+    await page.getByRole('button',{name:'Sign in',exact:true}).click();
+    await expect(page.getByRole('alert')).toHaveText('Incorrect email or password.');
+    await page.locator('input#password').fill(password);
+    await page.getByRole('button',{name:'Sign in',exact:true}).click();
+    await expect(page.getByText(email)).toBeVisible();
+    await page.reload();
+    await page.getByRole('button',{name:'Sign out'}).click();
+    await expect(page).toHaveURL('/');
+  });
+
+  await test.step('One-time email code and logout', async () => {
+    await page.getByRole('link',{name:'Sign in',exact:true}).click();
+    await page.getByRole('tab',{name:'Password'}).press('ArrowRight');
+    await expect(page.getByRole('tab',{name:'Email OTP'})).toBeFocused();
+    await page.getByLabel('Email address').fill(email);
+    await page.getByRole('button',{name:'Send sign-in code'}).click();
+    await expect(page.getByRole('button',{name:/Resend in/})).toBeDisabled();
+    let loginCode = '';
+    await expect.poll(async () => {
+      const inbox = await page.request.get(mail+'/search',{params:{query:'to:'+email}});
+      const item = (await inbox.json()).messages.find((m:{Subject:string})=>m.Subject.includes('sign-in'));
+      if (!item) return false;
+      const message = await (await page.request.get(mail+'/message/'+item.ID)).json();
+      loginCode = message.Text.match(/\b[0-9]{6}\b/)?.[0] ?? '';
+      return loginCode.length===6;
+    }).toBe(true);
+    await page.getByLabel('Sign-in code',{exact:true}).fill(loginCode);
+    await page.getByRole('button',{name:'Verify and sign in'}).click();
+    await expect(page.getByText(email)).toBeVisible();
+    await page.getByRole('button',{name:'Sign out'}).click();
+    await expect(page).toHaveURL('/');
+    expect((await page.request.get('/api/v1/sessions/current')).status()).toBe(401);
+  });
 });
