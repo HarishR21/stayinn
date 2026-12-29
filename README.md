@@ -6,7 +6,7 @@
 
 StayInn is a hotel booking platform for India. Guests compare stays and book rooms, hotel partners manage inventory and the front desk, and platform admins approve listings and monitor revenue.
 
-**Guest accounts.** Register, verify your email, sign in by password or email code and manage your profile or recover access on the local HTTPS application. Booking, verified deployment and public hosting remain pending.
+**Identity and access.** Register, verify your email, sign in by password or email code and manage your profile or recover access on the local HTTPS application. Admins can invite other Admins and manage Guest and Partner access. Booking, verified deployment and public hosting remain pending.
 
 [Documentation index](docs/README.md) · [Product backlog](docs/05-delivery/05-product-backlog.md) · [Implementation status](docs/06-implementation/01-implementation-status.md)
 
@@ -46,7 +46,7 @@ docker @dc up -d --build --wait --wait-timeout 300
 docker @dc ps
 ```
 
-Open [StayInn](https://localhost:8443), [About](https://localhost:8443/about), [Swagger UI](https://localhost:8443/swagger-ui.html) or [OpenAPI](https://localhost:8443/v3/api-docs). The contract includes registration, password and OTP login, CSRF, session, profile editing and password recovery operations. [Mailpit](http://localhost:8025) is local only. Stop with `docker @dc stop` and repeat the startup command to resume. Keep the named volumes and original passwords.
+Open [StayInn](https://localhost:8443), [About](https://localhost:8443/about), [Swagger UI](https://localhost:8443/swagger-ui.html) or [OpenAPI](https://localhost:8443/v3/api-docs). The contract includes registration, password and OTP login, CSRF, session, profile editing, password recovery, invitations and account controls. [Mailpit](http://localhost:8025) is local only. Stop with `docker @dc stop` and repeat the startup command to resume. Keep the named volumes and original passwords.
 
 See [the settings template](infrastructure/.env.example). TLS_DIR holds localhost.crt and localhost.key. HTTPS_PORT and MAILPIT_PORT select loopback ports. DB_USER and DB_PASSWORD initialize PostgreSQL. Compose supplies DB_URL, the development profile, SMTP_HOST and SMTP_PORT. MINIO_ROOT_USER, MINIO_ROOT_PASSWORD and MINIO_BUCKET initialize private development storage. The pinned Bitnami legacy MinIO package is for isolated development only. Supply hosted storage, SMTP, OTP, test payment and demo credentials separately when those features arrive.
 
@@ -74,6 +74,20 @@ Five failures in a rolling 15-minute window temporarily limit authentication by 
 - A reset link works once and expires at 15 minutes. Wait at least 60 seconds between sends. Up to five requests per address are allowed in 15 minutes, subject to IP limits. A successful reset or password change invalidates other reset links and outstanding sign-in codes. Resetting does not verify an email. If this browser is signed in to a different account, that session stays open. Follow **Go to current profile** and sign out before switching accounts.
 - Local Compose supplies PUBLIC_ORIGIN using the configured HTTPS port. Set it to the public HTTPS origin for deployment. Keep reset links private.
 
+## Try account administration
+
+On an isolated local development stack, use the settings and Compose arguments above. The following command adds a generated TEST_ADMIN_PASSWORD to the external local.env file if missing. Keep it private. Startup creates `admin@example.test` only if the address is unused. Restarting preserves existing credentials. These test accounts persist in the development database.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/New-LocalSettings.ps1 -TestAdmin
+docker @dc up -d --build --wait --wait-timeout 300
+```
+
+1. [Sign in](https://localhost:8443/login) with the development Admin email and TEST_ADMIN_PASSWORD. Open [Accounts](https://localhost:8443/admin/accounts) and choose **Invite Admin**. Enter a name and an unused test email. Repeating the action replaces the link. Wait at least 60 seconds between sends, with at most five per address in 15 minutes.
+2. Sign out or use a private window. Open the latest [Mailpit](http://localhost:8025) link within 24 hours. Enter ten mobile digits and a confirmed password. The link works once. If you refresh before submitting, reopen the original email. Sign in separately after activation.
+3. Filter the directory by name, email, role or status. Deactivation requires a reason. Only an Admin can reactivate an account. Admins cannot be targets. Pending and rejected Partner applications stay in their approval flow.
+4. In an active Guest or Partner profile, confirm **Deactivate account** with the current password. All sessions end. The history is preserved. Test with a disposable Guest until Partner onboarding is available. Hotel and live reservation checks are due in US03-04 and US06-02.
+
 ## Verification
 
 For local source tests use Java 25, Node 24, npm 11 and Docker. Maven runs PostgreSQL Testcontainers and exports backend/target/openapi.json. Regenerate with `npm run api:generate` from frontend after intentional API changes. Review generated changes and remove obsolete generated files before committing. The comparison checks missing, changed and extra files.
@@ -91,7 +105,14 @@ npx.cmd playwright install chromium
 $env:NODE_EXTRA_CA_CERTS = 'C:\All\Config\stayinn\localhost.crt'
 # Optional local persistence check. This briefly restarts stayinn-local-backend-1.
 # $env:STAYINN_RESTART_CHECK = '1'
-npx.cmd playwright test e2e --workers=1
+# Include TC-US02-04 when the isolated development Admin is configured.
+$env:TEST_ADMIN_PASSWORD = (Get-Content -LiteralPath $env:STAYINN_ENV_FILE |
+    Where-Object { $_.StartsWith('TEST_ADMIN_PASSWORD=') }) -replace '^TEST_ADMIN_PASSWORD=',''
+try {
+    npx.cmd playwright test e2e --workers=1
+} finally {
+    Remove-Item Env:TEST_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+}
 Set-Location ..
 ```
 
@@ -108,7 +129,7 @@ Harish R creates one branch per epic from `development`. Commit each verified st
 | State | Scope |
 |---|---|
 | Documented | Product scope, business rules, access matrix, architecture, API catalog, 11 epics and 30 stories |
-| Local | Guest registration, sign-in by email code or password, profile editing, password changes, recovery, logout, Angular shell, Spring Boot, OpenAPI, PostgreSQL sessions, private supporting services and Compose |
+| Local | Guest registration, sign-in by email code or password, profile editing, password changes, recovery, account administration, logout, Angular shell, Spring Boot, OpenAPI, PostgreSQL sessions, private supporting services and Compose |
 | Pending | Account administration, booking and other business features, verified Jenkins deployment, final seed data and public hosting |
 
 The delivery target is **31 December 2026 evening, India time**. The [risk register](docs/05-delivery/03-risk-register.md) flags the schedule. Hosting and hosted storage still need verification. The [final dataset](docs/05-delivery/04-deliverables-and-seed-data.md) will cover Chennai, Coimbatore and Bengaluru. Use isolated fixtures for development until then.

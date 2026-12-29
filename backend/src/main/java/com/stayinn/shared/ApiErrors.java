@@ -47,6 +47,9 @@ public class ApiErrors {
     ProblemDetail auth(com.stayinn.auth.AuthFailure failure) {
         var error = problem(failure.status, failure.getMessage());
         error.setDetail(switch (failure.getMessage()) {
+            case "INVITATION_INVALID" -> "This invitation is invalid or expired. Ask an Admin for a new link.";
+            case "INVITATION_DELIVERY_FAILED" -> "Unable to send the invitation. Try again in a minute.";
+            case "ACCOUNT_STATE" -> "This account is no longer eligible. Refresh the account list.";
             case "RESET_INVALID" -> "This link is invalid or expired. Request a new link.";
             case "CURRENT_PASSWORD_INVALID" -> "The current password is incorrect.";
             case "PASSWORD_REUSED" -> "Choose a password different from your current password.";

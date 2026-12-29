@@ -39,14 +39,15 @@ import { PasswordChange } from '../../api';
         </div>
         <small id="confirm-help" class="error">@if (form.controls.confirmPassword.touched && form.hasError('mismatch')) { Passwords must match. }</small>
       </div>
-      <p class="text-sm">Changing your password signs you out on all devices.</p>
-      <button matButton="filled" [disabled]="busy()">{{busy() ? 'Saving…' : reset() ? 'Reset password' : 'Save password'}}</button>
+      @if (!activation()) { <p class="text-sm">Changing your password signs you out on all devices.</p> }
+      <button matButton="filled" [disabled]="busy()">{{busy() ? 'Saving…' : activation() ? 'Activate account' : reset() ? 'Reset password' : 'Save password'}}</button>
       @if (!reset()) {
         <button type="button" class="link" [disabled]="busy()" (click)="cancelled.emit()">Cancel</button>
       }
     </form>`
 })
 export class PasswordForm {
+  readonly activation = input(false);
   readonly reset = input(false);
   readonly busy = input(false);
   readonly saved = output<PasswordChange>();

@@ -1,0 +1,78 @@
+<section class="directory">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <p class="text-sm font-bold text-blue-700 mb-2">Administration</p>
+      <h1>Accounts</h1>
+      <p class="lead">Manage Guest and Partner access.</p>
+    </div>
+    <button matButton="filled" class="invite" (click)="open(null)" [disabled]="busy()">Invite Admin</button>
+  </div>
+  <form class="filters" [formGroup]="filters" (ngSubmit)="load()">
+    <label>Search<input formControlName="search" type="search" placeholder="Name or email" maxlength="254" /></label>
+    <label>Role<select formControlName="role"><option value="">All roles</option>
+      <option value="GUEST">Guest</option><option value="PARTNER">Partner</option></select></label>
+    <label>Status<select formControlName="status"><option value="">All statuses</option>
+      <option value="ACTIVE">Active</option><option value="DEACTIVATED">Deactivated</option>
+      <option value="PENDING_APPROVAL">Pending approval</option><option value="REJECTED">Rejected</option></select></label>
+    <label>Per page<select formControlName="size">@for (n of [10,25,50]; track n) { <option [ngValue]="n">{{n}}</option> }</select></label>
+    <button matButton="outlined" [disabled]="busy()">Apply filters</button>
+  </form>
+  @if (message()) { <p class="my-4 text-emerald-800" role="status">{{message()}}</p> }
+  @if (error()) {
+    <p class="error" role="alert">{{error()}} <button class="link" (click)="load()">Retry</button></p>
+  } @else if (busy() && !dialog.open) { <p role="status">Loading accounts…</p> }
+  @else if (result(); as data) {
+    @if (data.items?.length) {
+      <table aria-label="Member accounts">
+        <thead><tr><th>Member</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          @for (row of data.items; track row.id) {
+            <tr>
+              <td><strong>{{row.fullName}}</strong><small>{{row.email}}</small></td>
+              <td>{{row.role | titlecase}}</td>
+              <td><span class="badge" [class.active]="row.status==='ACTIVE'">{{row.status?.replace('_',' ') | titlecase}}</span></td>
+              <td>
+                @if (row.status==='ACTIVE' || row.status==='DEACTIVATED') {
+                  <button type="button" class="link" [class.error]="row.status==='ACTIVE'"
+                    [attr.aria-label]="(row.status==='ACTIVE'?'Deactivate ':'Reactivate ')+row.email"
+                    (click)="open(row)">{{row.status==='ACTIVE'?'Deactivate':'Reactivate'}}</button>
+                } @else { Application review required }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-4">
+        <span>{{data.totalElements}} results · Page {{data.page!+1}}</span>
+        <div><button class="link" [disabled]="!data.page" (click)="load(data.page!-1,false)">Previous</button>
+          <button class="link" [disabled]="(data.page!+1)*data.size! >= data.totalElements!" (click)="load(data.page!+1,false)">Next</button>
+        </div>
+      </div>
+    } @else { <p role="status">No matching accounts.</p> }
+  }
+</section>
+<dialog #dialog aria-labelledby="dialog-title" (cancel)="!busy()">
+  @if (selected(); as row) {
+    <h2 id="dialog-title">{{row.status==='ACTIVE'?'Deactivate':'Reactivate'}} account?</h2>
+    <p class="lead">{{row.fullName}} · {{row.email}}</p>
+    @if (row.status==='ACTIVE') {
+      <p>All sessions will end. Only an Admin can restore access.</p>
+      <label for="reason">Reason for deactivation</label>
+      <textarea id="reason" [formControl]="reason" maxlength="500" required></textarea>
+      @if (reason.touched && reason.invalid) { <small class="error">Enter a reason.</small> }
+    } @else { <p>This member will be able to sign in again.</p> }
+  } @else {
+    <h2 id="dialog-title">Invite Admin</h2>
+    <p class="lead">This person will receive full Admin access after activation. Sending another invitation replaces the previous link.</p>
+    <div [formGroup]="invitation">
+      <label>Full name<input formControlName="fullName" maxlength="120" required /></label>
+      <label>Email address<input formControlName="email" type="email" maxlength="254" required /></label>
+      @if (invitation.touched && invitation.invalid) { <small class="error">Enter a name and valid email address.</small> }
+    </div>
+  }
+  @if (dialogError()) { <p role="alert" class="error mt-3">{{dialogError()}}</p> }
+  <div class="flex gap-3 items-center mt-3">
+    <button class="link" (click)="dialog.close()" [disabled]="busy()">Cancel</button>
+    <button matButton="filled" (click)="submit()" [disabled]="busy()">{{busy()?'Saving…':!selected()?'Send invitation':selected()?.status==='ACTIVE'?'Confirm deactivation':'Confirm reactivation'}}</button>
+  </div>
+</dialog>

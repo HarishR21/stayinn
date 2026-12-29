@@ -30,6 +30,7 @@ services:
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
       OTP_SECRET: ${OTP_SECRET:?}
+      TEST_ADMIN_PASSWORD: ${TEST_ADMIN_PASSWORD:-}
     healthcheck:
       test:
         - CMD

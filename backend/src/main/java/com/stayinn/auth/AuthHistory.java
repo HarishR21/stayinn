@@ -47,10 +47,20 @@ public class AuthHistory {
         audit(id,"AUTHENTICATION","THROTTLED");
     }
 
+    void decision(UUID actor, String role, UUID target, UUID invitation, String action,
+                  String outcome, String reason, String from, String to) {
+        db.sql("""
+            insert into auth_audit(occurred_at,actor_type,actor_id,account_id,invitation_id,
+                action,outcome,reason,from_status,to_status) values (?,?,?,?,?,?,?,?,?,?)
+            """).params(Timestamp.from(clock.instant()),role,actor,target,invitation,
+                action,outcome,reason,from,to).update();
+    }
+
     @Scheduled(cron = "0 0 * * * *", zone = "UTC")
     @Transactional
     public void cleanup() {
         var now = clock.instant();
+        db.sql("delete from admin_invitation where expires_at<=?").param(Timestamp.from(now)).update();
         db.sql("delete from password_reset where expires_at<=?").param(Timestamp.from(now)).update();
         db.sql("delete from login_challenge where expires_at<=?").param(Timestamp.from(now)).update();
         db.sql("delete from registration where expires_at<=?").param(Timestamp.from(now)).update();

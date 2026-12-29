@@ -63,7 +63,7 @@ public class RecoveryController {
         if (principal != null && id.toString().equals(principal.getName())) clear(request,response);
     }
 
-    private void clear(HttpServletRequest request, HttpServletResponse response) {
+    static void clear(HttpServletRequest request, HttpServletResponse response) {
         if (request.getSession(false) != null) request.getSession().invalidate();
         SecurityContextHolder.clearContext();
         CookieCsrfTokenRepository.withHttpOnlyFalse().saveToken(null,request,response);

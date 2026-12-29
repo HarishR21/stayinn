@@ -180,3 +180,9 @@ Short chronological log so each new Codex conversation knows where the previous 
 - Resolved ERR-012 and ERR-013 under DEC-230. T14–T16 through 8b05333 on `feature/ep02-identity-and-session`. See AuthHistory.java, V5__audit_actor.sql, recovery.ts and README.md. Existing audit rows retain their original data. Mail acceptance is generic and delivery is asynchronous.
 - AC-AUT-03 and TC-US02-03 passed. Maven 38/38, Angular 21/21, Chromium 5/5 including a local backend restart. See 01-implementation-status.md for coverage and scope. Keep local.env and volumes. Authentication and own-profile APIs remain shared across roles.
 - Discuss US02-04 Account administration before editing. See SES-023 for scope and dependencies. RSK-01 remains high. Harish R handles merges.
+
+### SES-025 - 2026-12-29 - US02-04 and EP-02 handoff · Harish R
+
+- All four EP-02 stories passed their current local checks on `feature/ep02-identity-and-session`. Final tested application and tests at 9c11cf5. US02-04-T12 is the documentation handoff. No merge or push by Codex. Maven 46/46, Angular 26/26, Chromium 6/6. See 01-implementation-status.md for the combined evidence and remaining AC-AUT-04 scenarios in US03-04 and US06-02.
+- See backend/src/main/java/com/stayinn/auth/AccountService.java, InvitationService.java, V6__account_administration.sql, frontend/src/app/features/auth/ and frontend/e2e/administration.spec.ts. DEC-231 through DEC-233, ERR-014 and ERR-015. Keep local.env, existing volumes and Mailpit private. README.md documents the development Admin. No new image required.
+- Harish R handles the merge into development and creates the next branch. Suggested name `feature/ep03-partner-and-hotel-onboarding`. Discuss US03-01 Partner approval before editing. Retain separate approval and activation states. RSK-01 remains high with 25 unverified stories.
