@@ -1,7 +1,8 @@
-import { adminGuard, guestGuard, visitorGuard } from './core/guest-access';
+import { adminGuard, applicantGuard, guestGuard, visitorGuard } from './core/guest-access';
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
+  { path:'partner/application', canActivate:[applicantGuard], title:'Partner application | StayInn', loadComponent:()=>import('./features/partner/application') },
   { path: '', title: 'StayInn | Stays across India', loadComponent: () => import('./features/home') },
   { path: 'about', title: 'About StayInn', loadComponent: () => import('./features/about') },
   { path:'admin/accounts', canActivate:[adminGuard], title:'Accounts | StayInn', loadComponent:()=>import('./features/auth/accounts') },

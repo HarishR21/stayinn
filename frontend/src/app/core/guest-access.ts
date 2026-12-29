@@ -76,7 +76,17 @@ export function guestGuard() {
   const router = inject(Router);
   const access = inject(GuestAccess);
   const wasSignedIn = access.signedIn();
-  return access.refresh().then(active => active || router.parseUrl(wasSignedIn ? '/login?expired=1' : '/'));
+  return access.refresh().then(active => {
+    if (!active) return router.parseUrl(wasSignedIn ? '/login?expired=1' : '/');
+    return !access.restricted() || router.parseUrl('/partner/application');
+  });
+}
+
+export async function applicantGuard() {
+  const router=inject(Router);
+  const access=inject(GuestAccess);
+  if (!await access.refresh()) return router.parseUrl('/login');
+  return access.restricted() || router.parseUrl('/profile');
 }
 
 export async function adminGuard() {
