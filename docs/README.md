@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | **Project** | StayInn (Hotel Booking Platform) |
-| **Tech Direction** | Java Spring Boot (backend), Web Frontend |
+| **Tech Direction** | Spring Boot modular monolith, Angular 22, PostgreSQL 17, Docker Compose and Jenkins |
 | **Timeline** | 29 Dec 2026 – 31 Dec 2026 (evening submission) |
 | **Source Baseline** | [requirements/hotel-booking-platform.md](./requirements/hotel-booking-platform.md) |
-| **Status** | Active Planning (`v0.2`) |
+| **Status** | Active Planning (`v0.3`) |
 | **Last Updated** | 2026-12-29 |
 
 ---
@@ -99,6 +99,10 @@ docs/
 - **Approved:** Locked baseline for implementation. Changes must be logged in Revision History and `06-implementation/02-decisions-and-flows-log.md`.
 
 ## Quick Navigation
+
+- [Technology baseline](03-architecture/01-technology-baseline.md) and [system diagram](03-architecture/02-system-architecture.md)
+- [Data model and ER diagrams](03-architecture/04-data-model-and-er-diagram.md)
+- [Local Compose, Jenkins and public routing plan](03-architecture/06-deployment-and-operations.md)
 
 - **For Codex / implementation sessions:** Start at [06-implementation/README.md](./06-implementation/README.md).
 - **For original requirements:** [requirements/hotel-booking-platform.md](./requirements/hotel-booking-platform.md).

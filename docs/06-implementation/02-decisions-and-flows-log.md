@@ -176,6 +176,22 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-167` | 2026-12-29 | Availability | Target 99.5% monthly availability subject to hosting. | Protect committed bookings and financial records during dependency failures. | `Locked` |
 | `DEC-168` | 2026-12-29 | Testing | Target 90% backend business logic, 80% backend overall and 75% frontend business logic line coverage. | Include rule boundaries, database races, access integration and end-to-end journeys. | `Locked` |
 | `DEC-169` | 2026-12-29 | API errors | Standardize machine-readable codes, safe messages, field errors, UTC timestamps and correlation IDs. | No stack traces in responses. | `Locked` |
+| `DEC-170` | 2026-12-29 | Architecture | One modular Spring Boot backend with feature boundaries. | Keep inventory, payments and coupons in one database transaction where applicable. | `Locked` |
+| `DEC-171` | 2026-12-29 | Backend | Java 25, Spring Boot 4.x, Maven Wrapper, Spring MVC and the ARC-001 stack. | Completes the backend direction in DEC-012. Verify patch versions with the scaffold. | `Locked` |
+| `DEC-172` | 2026-12-29 | Database | PostgreSQL 17 and Flyway. Use Spring Data JPA and explicit JDBC where needed. | Persistent history and transactional locking. | `Locked` |
+| `DEC-173` | 2026-12-29 | Packages | Feature-first layers under com.stayinn. | Controllers and DTOs, services and persistence per domain. | `Locked` |
+| `DEC-174` | 2026-12-29 | Web | Angular 22 standalone components and TypeScript. | One application with three portals. | `Locked` |
+| `DEC-175` | 2026-12-29 | UI | Angular Material, Tailwind CSS and shared custom components. | Consistent responsive controls. | `Locked` |
+| `DEC-176` | 2026-12-29 | State | Signals, computed signals, RxJS and feature services. | Local state and asynchronous operations. | `Locked` |
+| `DEC-177` | 2026-12-29 | Routing | Core, shared, layouts, lazy features and generated API folders. | Portal navigation and server-backed access checks. | `Locked` |
+| `DEC-178` | 2026-12-29 | API | Versioned REST under /api/v1. Generate typed Angular services and models from Springdoc OpenAPI. | Keep client code in Git and check for drift in Jenkins. | `Locked` |
+| `DEC-179` | 2026-12-29 | Sessions | Spring Session JDBC on PostgreSQL. | Persistent revocable sessions. | `Locked` |
+| `DEC-180` | 2026-12-29 | Media | Private local MinIO and an S3-compatible cloud storage adapter. | Extends DEC-054. Cloud provider selection remains open. | `Locked` |
+| `DEC-181` | 2026-12-29 | Testing | JUnit Jupiter, Mockito, MockMvc, Spring Boot Test, PostgreSQL Testcontainers, JaCoCo, Vitest, Playwright and k6. | Verify quality targets and database races. | `Locked` |
+| `DEC-182` | 2026-12-29 | Repository | Single repository with backend, frontend, infrastructure, scripts and docs. | Coordinate application changes in one commit. | `Locked` |
+| `DEC-183` | 2026-12-29 | Containers | Separate Angular frontend and Spring Boot backend containers under Docker Compose. | Proxy app, API and documentation behind one hostname. | `Locked` |
+| `DEC-184` | 2026-12-29 | Hosting | Run on the local Docker host. Publish the app and API docs later via Cloudflare Tunnel on harishr.tech. | Public availability remains mandatory. Route still to be configured. | `Locked` |
+| `DEC-185` | 2026-12-29 | Pipeline | Jenkins only for CI, with manual deployment of a verified image pair. | Use infrastructure/compose.yml, Jenkinsfile.dev, ci.groovy and deploy.ps1 with two application Dockerfiles at scaffold time. | `Locked` |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 
@@ -216,6 +232,10 @@ See [review and settlement rules](../02-requirements/02-business-rules.md#review
 ### 2.7 Notifications and automation
 
 See [recipient matrix and job schedule](../02-requirements/02-business-rules.md#notifications-and-automation) for DEC-148 through DEC-157. Persist events with business changes. Deliver email and inbox messages independently after commit. Admin requests in development and demo environments trigger normal job logic only. Production has no manual trigger.
+
+### 2.8 Architecture and hosting
+
+See [technology](../03-architecture/01-technology-baseline.md) and [operations](../03-architecture/06-deployment-and-operations.md) for DEC-170 through DEC-185. Use separate frontend and backend containers on the existing Docker host, one public hostname through the existing tunnel, and Jenkins-only CI with manual deployment. Generate the Angular client when the API changes.
 
 ---
 

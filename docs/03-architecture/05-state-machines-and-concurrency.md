@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | ARC-005 |
 | Status | Draft |
-| Version | 0.6 |
+| Version | 0.7 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 04 and 05](../requirements/hotel-booking-platform.md) |
@@ -33,7 +33,7 @@ The initial and final markers are diagram notation. Persist the seven named stat
 
 ## Booking transaction
 
-DEC-093 through DEC-097 require pessimistic database locking. The following is a logical design. Database-specific SQL and schema follow in architecture planning.
+DEC-093 through DEC-097 require pessimistic database locking. Use PostgreSQL 17 transactions across cooperating Spring services. See the [logical schema](04-data-model-and-er-diagram.md). At scaffold time map these locks to explicit row locks such as SELECT FOR UPDATE and verify them with independent Testcontainers transactions.
 
 1. Authenticate the Guest and validate the request shape. Begin the database transaction. Serialize on the Guest before looking up the creation key. For a matching completed request return its booking. Reject conflicting reuse. Enforce database uniqueness for the Guest and key pair and separately for the public reference.
 2. Under the Guest lock, check same-hotel overlap against live commitments. Use the Guest lock even when no matching booking exists, so two simultaneous first bookings cannot both pass. Recheck hotel status, dates and per-room capacities under the relevant locks.
@@ -113,3 +113,4 @@ Automatic and authorized manual runs share the same job logic. Recheck eligibili
 | 0.4 | 2026-12-29 | Harish R | Round 9 atomic front desk operations and no-show processing. |
 | 0.5 | 2026-12-29 | Harish R | Round 10 consistent review publication and rate snapshots. |
 | 0.6 | 2026-12-29 | Harish R | Round 11 outbox and scheduled job coordination. |
+| 0.7 | 2026-12-29 | Harish R | Round 13 PostgreSQL locking and schema references. |

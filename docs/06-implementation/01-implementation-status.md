@@ -16,13 +16,15 @@ Updated 2026-12-29 | Planning | Application delivery due 31 December 2026 evenin
 | Round 10 reviews and reports | Decisions recorded | [REQ-002](../02-requirements/02-business-rules.md#reporting-and-settlement), DEC-135 through DEC-147 |
 | Round 11 notifications and automation | Decisions recorded | [REQ-002](../02-requirements/02-business-rules.md#notifications-and-automation), DEC-148 through DEC-157 |
 | Round 12 non-functional requirements | Targets recorded | [REQ-004](../02-requirements/04-non-functional-requirements.md), DEC-158 through DEC-169 |
-| Round 13 technology and architecture | Awaiting discussion | Choose stack, architecture, storage and hosting for application features |
+| Round 13 technology and architecture | Design documented | [ARC-001](../03-architecture/01-technology-baseline.md) through ARC-008 plus ARC-010, DEC-170 through DEC-185 |
+| Round 14 design, modules and APIs | Awaiting discussion | Define ARC-009, module boundaries and endpoint catalog |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
-| Requirements, architecture, modules and delivery | Planned in [index](../README.md) | Specify in subsequent rounds |
+| Implementation scaffold | Planned only | Supply both Dockerfiles, infrastructure/compose.yml, Jenkinsfile.dev, ci.groovy, deploy.ps1 and client tooling with the app |
 | Backend, API, web portals, tests, seed data and hosting | No implementation verified | Track by module and test as work proceeds |
 
 ## Pending review before implementation
 
-- DEC-054. Select local MinIO or a free cloud object store and define hosted persistence. Image limits are set by DEC-165.
+- DEC-180. Verify a pinned local MinIO build and select a maintained compatible cloud store for hosted images.
+- DEC-183 to DEC-185. Confirm the public hostname, local proxy port, agent Docker access and compatible dependency pins when scaffolding. No deployment or DNS changes yet.
 - DEC-066. Design and test whole-stay feasibility under concurrent inventory updates, including front-desk choices.
 - DEC-089 retains checkout by day 180. BR-BKG-01 interprets the 22:00 hotel-local cutoff as exclusive for same-day creation.

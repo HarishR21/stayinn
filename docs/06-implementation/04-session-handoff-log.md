@@ -110,3 +110,10 @@ Short chronological log so each new Codex conversation knows where the previous 
 - Target 100 concurrent active users. Prioritize application features. Keep persistence and versioned migrations from the start. Defer backup and recovery work until features are complete, with restore verification before release.
 - Documentation checks cover local references, requirement IDs, decision coverage and target values. These targets have not been measured against a running application.
 - Next discuss Round 13 technology and architecture. Preserve the Spring Boot and session decisions. See 01-implementation-status.md for pending choices.
+
+### SES-014 - 2026-12-29 - Round 13 application architecture
+
+- Added docs/03-architecture/ ARC-001 to ARC-004, ARC-006 to ARC-008 and ARC-010. Updated ARC-005 and DEC-170 through DEC-185. See ARC-006 for Compose and Jenkins details.
+- Angular and Spring Boot run in separate containers. Use the existing host tunnel for one public origin under harishr.tech. Jenkins is the sole CI service with manual deployment. Generate and commit Angular API clients. Create runnable files with the app scaffold. Follow the NexusBank Jenkinsfile.dev pattern with two images, parallel tests, Trivy, manual approval, smoke checks and compatible rollback.
+- Verified Docker Engine 29.10.1 (Linux), Compose v5.8.1 and running Jenkins and Cloudflared Windows services. No application build, pipeline, live routing, DNS changes or external deployment. Check Jenkins agent access separately.
+- Next discuss Round 14 UI, modules and API contracts before editing. Preserve the app-only planning scope. See 01-implementation-status.md for open technical choices.
