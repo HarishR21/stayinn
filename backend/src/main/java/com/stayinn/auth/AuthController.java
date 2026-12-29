@@ -25,6 +25,7 @@ public class AuthController {
     private final RegistrationService registrations;
     private final JdbcClient db;
     private final Clock clock;
+    private final AuthHistory history;
 
     public record Verification(@NotNull @Pattern(regexp="[0-9]{6}") String code) {
         @Override public String toString() { return "Verification[redacted]"; }
@@ -55,7 +56,13 @@ public class AuthController {
     @PostMapping("/registrations/{registrationId}/verify")
     public GuestSession verifyGuest(@PathVariable UUID registrationId, @Valid @RequestBody Verification body,
                                     HttpServletRequest request, HttpServletResponse response) {
-        UUID id = registrations.verify(registrationId,body.code(),ip(request));
+        UUID id;
+        try {
+            id = registrations.verify(registrationId,body.code(),ip(request));
+        } catch (AuthFailure failure) {
+            history.audit(null,"REGISTRATION_LOGIN","FAILURE");
+            throw failure;
+        }
         if (request.getSession(false) != null) request.getSession().invalidate();
         var session = request.getSession(true);
         session.setMaxInactiveInterval(1800);
@@ -67,6 +74,7 @@ public class AuthController {
         SecurityContextHolder.setContext(context);
         new HttpSessionSecurityContextRepository().saveContext(context,request,response);
         CookieCsrfTokenRepository.withHttpOnlyFalse().saveToken(null,request,response);
+        history.audit(id,"REGISTRATION_LOGIN","SUCCESS");
         return new GuestSession("GUEST","ACTIVE",30,end);
     }
 
@@ -87,6 +95,7 @@ public class AuthController {
     @DeleteMapping("/sessions/current")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void signOut(HttpServletRequest request, HttpServletResponse response) {
+        history.audit(UUID.fromString(request.getUserPrincipal().getName()),"LOGOUT","SUCCESS");
         request.getSession().invalidate();
         SecurityContextHolder.clearContext();
         CookieCsrfTokenRepository.withHttpOnlyFalse().saveToken(null,request,response);

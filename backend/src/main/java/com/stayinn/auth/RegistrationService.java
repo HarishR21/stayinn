@@ -22,6 +22,7 @@ public class RegistrationService {
     private final PasswordEncoder passwords;
     private final MailSender mail;
     private final Clock clock;
+    private final AuthHistory history;
     private final SecureRandom random = new SecureRandom();
     @Value("${OTP_SECRET}") private String secret;
 
@@ -136,6 +137,7 @@ public class RegistrationService {
                 """).params(user, Timestamp.from(now), id).update();
             if (created != 1) throw new AuthFailure(409,"ACCOUNT_EXISTS");
             db.sql("delete from registration where id=?").param(id).update();
+            history.audit(user,"REGISTRATION","SUCCESS");
             return user;
         });
         if (account == null) throw new AuthFailure(400,"CODE_INVALID");
