@@ -8,7 +8,7 @@ public record RegistrationInput(
         @NotBlank @Email @Size(max = 254) String email,
         @NotNull @Pattern(regexp = "[0-9]{10}") String mobile,
         @NotNull @Size(min = 12, max = 128)
-        @Pattern(regexp = "(?s)(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[^A-Za-z0-9\\s]).*")
+        @Pattern(regexp = "(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[^A-Za-z0-9\\s]).*")
         String password,
         @NotNull String confirmPassword) {
     public RegistrationInput {

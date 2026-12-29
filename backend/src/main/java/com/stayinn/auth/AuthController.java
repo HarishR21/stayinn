@@ -18,8 +18,8 @@ import org.springframework.security.web.csrf.*;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1")
-@Tag(name = "Auth")
+@RequestMapping(value = "/api/v1", produces = "application/json")
+@Tag(name = "Auth", description = "Use GET /csrf before mutations and after authentication changes. Send X-XSRF-TOKEN with the XSRF-TOKEN cookie value. Registration currently supports Guests only.")
 @RequiredArgsConstructor
 public class AuthController {
     private final RegistrationService registrations;
@@ -38,7 +38,7 @@ public class AuthController {
     }
 
     @GetMapping("/csrf")
-    public Map<String,String> csrf(CsrfToken token) {
+    public Map<String,String> csrf(@io.swagger.v3.oas.annotations.Parameter(hidden = true) CsrfToken token) {
         return Map.of("token",token.getToken());
     }
 

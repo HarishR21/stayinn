@@ -21,7 +21,7 @@ const names = sources(output);
 assert(names.length, 'Expected TypeScript output');
 for (const name of names) {
   const file = resolve(output, name);
-  writeFileSync(file, readFileSync(file, 'utf8').replace(/[ \t]+$/gm, ''));
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/[ \t]+$/gm, '').trimEnd() + '\n');
 }
 if (!process.argv.includes('--check')) {
   cpSync(output, client, { recursive: true, filter: path => statSync(path).isDirectory() || path.endsWith('.ts') });
