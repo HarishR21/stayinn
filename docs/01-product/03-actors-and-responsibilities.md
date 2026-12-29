@@ -5,7 +5,7 @@
 | **Doc ID** | `PRD-003` |
 | **Title** | Actors and Responsibilities |
 | **Status** | `Draft` |
-| **Version** | `0.1` |
+| **Version** | `0.2` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -20,11 +20,11 @@ StayInn defines **four explicit actors**, recorded verbatim in booking and hotel
 | Actor | Role Code | Description | Account Creation |
 |---|---|---|---|
 | **Guest** | `GUEST` | End customer who discovers hotels, books stays, applies coupons, pays, manages bookings, and submits post-stay reviews | Self-registration |
-| **Hotel Partner** | `PARTNER` | Property owner/manager operating **exactly one hotel** (`1:1` ownership in v1.0). Manages catalog, pricing, inventory blocks, and front-desk operations | Self-registration; submits 1 hotel for Admin approval |
+| **Hotel Partner** | `PARTNER` | Property owner/manager who may own multiple hotels (DEC-021). Each hotel has one owner. Manages catalog, pricing, inventory blocks, and front-desk operations | Self-registration; submits each hotel for Admin approval |
 | **Platform Admin** | `ADMIN` | StayInn operator who governs hotel onboarding/compliance, coupons, commissions, and platform-wide reporting | Pre-seeded (no public self-signup) |
 | **System / Scheduler** | `SYSTEM` | Automated background jobs that expire unpaid holds, mark no-shows, and dispatch notifications | Internal service actor (not a login user) |
 
-> **Unauthenticated Visitor:** Can browse public city/hotel listings, search availability, and view live room pricing/breakdowns, but must sign in as `GUEST` to create a booking or view trips. (`[Confirm public search access in Round 4]`)
+> **Unauthenticated Visitor:** Can browse public city/hotel listings, search availability, and view live room pricing/breakdowns, but must sign in as `GUEST` to create a booking or view trips. (`[Confirm public search access during access planning]`)
 
 ---
 
@@ -42,14 +42,14 @@ StayInn defines **four explicit actors**, recorded verbatim in booking and hotel
 - Submit one rating & review per booking after `CHECKED_OUT`.
 
 ### 2.2 Hotel Partner (`PARTNER`)
-- Register and submit **one hotel** profile for approval (starts as `PENDING_APPROVAL`).
+- Register and submit each owned hotel profile separately for approval (starts as `PENDING_APPROVAL`).
 - Edit and resubmit hotel details if `REJECTED` (reviewing Admin's rejection reason).
 - Manage room types (base price, max adults/children, amenities, room count) and physical rooms (room numbers).
 - Configure date-wise price overrides per room type.
 - Block/unblock physical rooms for maintenance (subject to conflict rules).
 - View the 30-day availability calendar (sold vs free per room type per night).
 - Operate the front desk: view today's arrivals and departures, check guests in with physical room assignment, process check-outs (including early check-out refund decision).
-- View own hotel's operational/revenue metrics.
+- View each owned hotel's operational/revenue metrics.
 
 ### 2.3 Platform Admin (`ADMIN`)
 - Review `PENDING_APPROVAL` hotels and **Approve** or **Reject** (rejection **requires a reason**).
@@ -111,3 +111,4 @@ stateDiagram-v2
 | Version | Date | Author | Summary of Change |
 |---|---|---|---|
 | `0.1` | `2026-12-29` | Harish R | Initial draft |
+| 0.2 | 2026-12-29 | StayInn Team | Align scope and responsibilities with DEC-021 |

@@ -5,7 +5,7 @@
 | **Doc ID** | `PRD-002` |
 | **Title** | Future Scope & Post-MVP Roadmap |
 | **Status** | `Draft` (Priority 1 locked per Round 1) |
-| **Version** | `0.1` |
+| **Version** | `0.2` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -34,7 +34,7 @@ Defines capabilities deliberately deferred from the **v1.0 MVP** (due 31 Dec 202
 
 | ID | Feature | Summary |
 |---|---|---|
-| `FUT-05` | **Multi-Hotel Partner Ownership** | Relax the v1.0 `1 Partner : 1 Hotel` constraint to support hotel chains and branch managers with hotel-scoped sub-roles (front desk staff vs owner) |
+| FUT-05 | Shared hotel management | Explore staff roles and delegated access. Multi-hotel ownership is included in v1.0 (DEC-021). |
 | `FUT-06` | **(NA For now) Live Razorpay Production Payments & Refunds** | Live payment gateway keys, webhook signature verification, automated refund API calls, and reconciliation jobs |
 | `FUT-07` | **(NA For now) GST-Compliant Tax Invoices** | Sequential invoice numbering, HSN/SAC codes, partner GSTIN, downloadable PDF invoices |
 | `FUT-08` | **SMS / WhatsApp Notifications & OTP** | Real phone verification and booking/check-in alerts via SMS/WhatsApp providers |
@@ -60,3 +60,4 @@ Defines capabilities deliberately deferred from the **v1.0 MVP** (due 31 Dec 202
 | Version | Date | Author | Summary of Change |
 |---|---|---|---|
 | `0.1` | `2026-12-29` | Harish R | Initial prioritized future scope|
+| 0.2 | 2026-12-29 | StayInn Team | Align scope and responsibilities with DEC-021 |

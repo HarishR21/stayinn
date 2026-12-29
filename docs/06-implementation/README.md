@@ -6,13 +6,15 @@ This folder (`docs/06-implementation/`) is the **living memory layer** for **Sta
 
 ## Generic Bootstrap Prompt (Copy-Paste into Every New Codex Session)
 
+> Read [the working agreement](00-project-working-agreement.md), the [master](../requirements/hotel-booking-platform.md) and the [index](../README.md). Discuss changes before editing.
+>
 > Read the following project context files before making any plan or code change:
 > 1. `docs/06-implementation/01-implementation-status.md` (what is done, in progress, blocked, and next)
 > 2. `docs/06-implementation/02-decisions-and-flows-log.md` (locked business/technical decisions and core flows)
 > 3. `docs/06-implementation/03-error-and-resolution-log.md` (errors already hit, root causes, and preventive rules)
 > 4. `docs/06-implementation/04-session-handoff-log.md` (latest session summary and immediate next step)
 >
-> Then inspect only the specific requirement, architecture, or module/API docs relevant to today's task (indexed in `docs/README.md`). Follow all documented naming, ID, locking, money (`BigDecimal`), and UTC/timezone conventions strictly. Do not contradict locked decisions without flagging it first.
+> Then inspect the specific requirement, architecture, or module/API docs relevant to today's task (indexed in `docs/README.md`). Follow all documented naming, ID, locking, money (`BigDecimal`), and UTC/timezone conventions strictly. Do not contradict locked decisions without flagging it first.
 >
 > Before finishing this session, update `01-implementation-status.md`, append any new decisions or errors to `02-decisions-and-flows-log.md` / `03-error-and-resolution-log.md`, and add a short entry to `04-session-handoff-log.md`.
 >

@@ -5,7 +5,7 @@
 | **Doc ID** | `PRD-001` |
 | **Title** | Product Vision and Scope |
 | **Status** | `Draft`|
-| **Version** | `0.1` |
+| **Version** | `0.2` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -23,7 +23,7 @@ The platform earns a configurable per-hotel commission on room revenue before ta
 
 1. **Zero overselling & zero coupon abuse:** Enforce inventory and coupon invariants at the database/locking level.
 2. **Accurate, auditable commerce:** Exact decimal money (`BigDecimal`), locked booking prices, transparent per-night price/tax breakdowns, and full state-transition audit trails.
-3. **Complete three-role web experience:** Dedicated, RBAC-protected workflows for **Guest**, **Hotel Partner**, and **Platform Admin**, plus automated **System** schedulers.
+3. **Complete three-role web experience:** One responsive English web application (DEC-022) with RBAC-protected workflows for **Guest**, **Hotel Partner**, and **Platform Admin**, plus automated **System** schedulers.
 4. **India-first, timezone-safe design:** Single currency `INR`, India-focused seed data, UTC timestamp persistence, and per-hotel IANA `timezone` (default `Asia/Kolkata`) for check-in, check-out, and no-show cut-offs.
 5. **Deliverable within 3 days:** Clean, well-tested, hosted MVP shipped by **31 Dec 2026 evening**.
 
@@ -32,7 +32,7 @@ The platform earns a configurable per-hotel commission on room revenue before ta
 | Area | Included Capabilities |
 |---|---|
 | **Identity & Access** | Self-registration for Guests and Hotel Partners, secure login, RBAC for `GUEST`, `PARTNER`, `ADMIN`, protected UI routes and API endpoints |
-| **Hotel Hierarchy & Onboarding** | `City → Hotel → Room Type → Room`; 1 partner owns 1 hotel; partner submits hotel (`PENDING_APPROVAL`); admin approves, rejects (with reason), or suspends; partner edits & resubmits rejected hotel |
+| **Hotel Hierarchy & Onboarding** | `City → Hotel → Room Type → Room`; one partner may own multiple hotels, each with one owner (DEC-021); partner submits hotel (`PENDING_APPROVAL`); admin approves, rejects (with reason), or suspends; partner edits & resubmits rejected hotel |
 | **Guest Search & Discovery** | Search by city, check-in/check-out dates, rooms, guests; filter by price, rating, amenities; sort by price or rating; hotel details with live per-night price breakdown |
 | **Booking & Hold** | Multi-room-type bookings (1 hotel, up to 4 rooms, 1–30 nights, up to 180 days ahead); 10-minute `PENDING_PAYMENT` inventory hold; `Pay at Hotel` (≤ 3 nights); coupon application; anti-overlap check |
 | **Payments (Test Mode)** | **Razorpay Test Mode** (`rzp_test_...` API + Checkout.js modal) to transition bookings `PENDING_PAYMENT → CONFIRMED` or leave pending on failure |
@@ -53,14 +53,14 @@ The platform earns a configurable per-hotel commission on room revenue before ta
 | Third-party channel managers / OTA sync (Booking.com, Agoda, etc.) | Outside marketplace MVP scope |
 | Loyalty points, wallets, referral credits | Adds accounting complexity beyond 3-day window |
 | Corporate B2B accounts & negotiated rates | Focus is B2C guests and individual hotel partners |
-| Multi-hotel ownership per single partner account | Restricted to **1 Partner : 1 Hotel** for v1.0 simplicity (`DEC-004`) |
+| Shared ownership and hotel staff sub-roles | Each hotel has one owner (DEC-021) |
 | Multi-currency / multi-country tax regimes | Scoped strictly to `INR` and Indian GST rules (`DEC-002`) |
 | Multi-language / i18n | English only for v1.0 |
 | Native mobile apps (iOS / Android) | Responsive web application only |
 
 ## 5. Key Delivery Constraints
 
-- **Timeline:** 29 Dec 2026 → 31 Dec 2026 evening (3-day delivery window).
+- **Timeline:** 29 Dec 2026 → 31 Dec 2026 evening (strict assessment deadline, DEC-023).
 - **Guiding Principle:** *A smaller scope that works end-to-end scores higher than a large scope that is half working.* Bonus items are strictly deferred to [02-future-scope.md](./02-future-scope.md) until all MVP deliverables are complete.
 - **Implementation Workflow:** Solo build assisted by Codex using context-continuity docs in [../06-implementation/](../06-implementation/README.md).
 
@@ -71,3 +71,4 @@ The platform earns a configurable per-hotel commission on room revenue before ta
 | Version | Date | Author | Summary of Change |
 |---|---|---|---|
 | `0.1` | `2026-12-29` | Harish R | Initial draft |
+| 0.2 | 2026-12-29 | StayInn Team | Align scope and responsibilities with DEC-021 |

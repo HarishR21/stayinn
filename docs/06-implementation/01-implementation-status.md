@@ -1,0 +1,18 @@
+# Implementation status
+
+Updated 2026-12-29 | Planning | Submission due 31 December 2026 evening
+
+| Area | Status | Next action |
+|---|---|---|
+| Round 1 product scope | Decisions confirmed, product documents in draft | See DEC-021 through DEC-023 and SES-001 |
+| Round 2 actors and onboarding | Awaiting discussion | Confirm hotel submission, approval, edits and suspension |
+| Requirements, architecture, modules and delivery | Planned in [index](../README.md) | Specify in subsequent rounds |
+| Backend, API, web portals, tests, seed data and hosting | No implementation verified | Track by module and test as work proceeds |
+
+## Pending review before implementation
+
+- Master sections 01 and 02 B.5, DEC-013. Aggregate checks alone cannot verify a specific per-room allocation.
+- Section 02 A.1, DEC-014. Clarify the 180-day boundary and same-day cutoff.
+- Section 02 E.1-2, DEC-017. Exactly 24 hours falls within the first-night charge rule. Align pay-at-hotel wording.
+- Sections 01 and 02 B/F, DEC-018/019. Resolve standard check-in and early departures. Enforce deadlines even between scheduler runs.
+- Section 03, DEC-018/020. Reconcile demo job triggers with admin permissions.
