@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $report = Import-Csv -LiteralPath "$PSScriptRoot/../backend/target/site/jacoco/jacoco.csv"
 $logic = $report | Where-Object {
     ($_.PACKAGE -eq 'com.stayinn.auth' -and
-        $_.CLASS -match '^(AuthHistory|AuthLimits|LoginService|RegistrationInput|RegistrationService|PasswordService|ProfileService|ResetService|ResetMail|SessionService|OtpCodes)(\.|$)') -or
+        $_.CLASS -match '^(AccountService|InvitationService|LinkToken|AuthHistory|AuthLimits|LoginService|RegistrationInput|RegistrationService|PasswordService|ProfileService|ResetService|ResetMail|SessionService|OtpCodes)(\.|$)') -or
     ($_.PACKAGE -eq 'com.stayinn.config' -and $_.CLASS -eq 'SessionExpiry')
 }
 
