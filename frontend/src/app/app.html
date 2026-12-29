@@ -5,6 +5,9 @@
     <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{exact: true}">Home</a>
     <a routerLink="/about" routerLinkActive="active" ariaCurrentWhenActive="page">About</a>
     @if (access.signedIn()) {
+      @if (access.session()?.role==='ADMIN') {
+        <a routerLink="/admin/accounts" routerLinkActive="active" ariaCurrentWhenActive="page">Accounts</a>
+      }
       <a routerLink="/profile" routerLinkActive="active" ariaCurrentWhenActive="page">Profile</a>
     } @else {
       <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Sign in</a>

@@ -1,9 +1,10 @@
-import { guestGuard, visitorGuard } from './core/guest-access';
+import { adminGuard, guestGuard, visitorGuard } from './core/guest-access';
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
   { path: '', title: 'StayInn | Stays across India', loadComponent: () => import('./features/home') },
   { path: 'about', title: 'About StayInn', loadComponent: () => import('./features/about') },
+  { path:'admin/accounts', canActivate:[adminGuard], title:'Accounts | StayInn', loadComponent:()=>import('./features/auth/accounts') },
   { path:'profile', canActivate:[guestGuard], title:'Your profile | StayInn', loadComponent:()=>import('./features/auth/profile') },
   { path:'activate-admin', title:'Activate Admin account | StayInn', loadComponent:()=>import('./features/auth/activate-admin') },
   { path:'forgot-password', title:'Forgot password | StayInn', loadComponent:()=>import('./features/auth/recovery') },
