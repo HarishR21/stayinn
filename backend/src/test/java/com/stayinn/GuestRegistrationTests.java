@@ -51,6 +51,23 @@ class GuestRegistrationTests {
         return db.sql("select count(*) from account where email=?").param(address).query(Integer.class).single();
     }
 
+    @Test void registrationContractAndResend() throws Exception {
+        var json = new tools.jackson.databind.ObjectMapper();
+        mvc.perform(get("/api/v1/csrf")).andExpect(status().isOk()).andExpect(jsonPath("$.token").isNotEmpty());
+        var response = mvc.perform(post("/api/v1/registrations").with(csrf())
+            .contentType("application/json").content(json.writeValueAsBytes(guest())))
+            .andExpect(status().isOk()).andReturn().getResponse();
+        String id = json.readTree(response.getContentAsString()).get("registrationId").asString();
+        String resend = "/api/v1/registrations/"+id+"/resend";
+        mvc.perform(post(resend).with(csrf())).andExpect(status().isTooManyRequests());
+        now = now.plusSeconds(60);
+        mvc.perform(post(resend).with(csrf())).andExpect(status().isOk())
+            .andExpect(jsonPath("$.registrationId").value(id));
+        assertEquals(0,accounts());
+        assertFalse(guest().toString().contains(password));
+        assertFalse(new AuthController.Verification(code).toString().contains(code));
+    }
+
     @Test void boundariesAndCleanup() {
         UUID id = service.send(guest(),null,address).registrationId();
         assertEquals(0,accounts());
