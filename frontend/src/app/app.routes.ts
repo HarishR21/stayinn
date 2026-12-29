@@ -2,6 +2,8 @@ import { adminGuard, applicantGuard, partnerGuard, guestGuard, visitorGuard } fr
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
+  { path:'partner/hotels/new', canActivate:[partnerGuard], title:'Add hotel | StayInn', loadComponent:()=>import('./features/hotel/wizard') },
+  { path:'partner/hotels/:id/correct', canActivate:[partnerGuard], title:'Correct listing | StayInn', loadComponent:()=>import('./features/hotel/wizard') },
   { path:'admin/catalogs', canActivate:[adminGuard], title:'Catalogs | StayInn', loadComponent:()=>import('./features/catalog/catalogs') },
   { path:'partner/hotels', canActivate:[partnerGuard], title:'My hotels | StayInn', loadComponent:()=>import('./features/partner/hotels') },
   { path:'admin/partner-applications', canActivate:[adminGuard], title:'Partner applications | StayInn', loadComponent:()=>import('./features/partner/queue') },
