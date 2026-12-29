@@ -57,10 +57,10 @@ public class RegistrationService {
             } else {
                 db.sql("delete from registration where email=?").param(address).update();
                 db.sql("""
-                    insert into registration(id,email,full_name,mobile,password_hash,expires_at,code_until)
-                    values (?,?,?,?,?,?,?)
+                    insert into registration(id,email,full_name,mobile,password_hash,expires_at,code_until,business_name)
+                    values (?,?,?,?,?,?,?,?)
                     """).params(id,address,input.fullName(),"+91"+input.mobile(),passwords.encode(input.password()),
-                            Timestamp.from(end),Timestamp.from(now)).update();
+                            Timestamp.from(end),Timestamp.from(now),input.businessName()).update();
             }
             Instant until = now.plusSeconds(300).isBefore(end) ? now.plusSeconds(300) : end;
             db.sql("update registration set code_hash=?,code_until=?,failures=0 where id=?")
@@ -96,10 +96,17 @@ public class RegistrationService {
             UUID user = UUID.randomUUID();
             int created = db.sql("""
                 insert into account(id,email,full_name,mobile,password_hash,role,status,verified_at)
-                select ?,email,full_name,mobile,password_hash,'GUEST','ACTIVE',? from registration
+                select ?,email,full_name,mobile,password_hash,
+                    case when business_name is null then 'GUEST' else 'PARTNER' end,
+                    case when business_name is null then 'ACTIVE' else 'PENDING_APPROVAL' end,? from registration
                 where id=? on conflict(email) do nothing
                 """).params(user, Timestamp.from(now), id).update();
             if (created != 1) throw new AuthFailure(409,"ACCOUNT_EXISTS");
+            db.sql("""
+                insert into partner_profile(account_id,application_id,business_name,submitted_at)
+                select ?,?,business_name,? from registration where id=? and business_name is not null
+                """)
+                .params(user,UUID.randomUUID(),Timestamp.from(now),id).update();
             db.sql("delete from registration where id=?").param(id).update();
             history.audit(user,"REGISTRATION","SUCCESS");
             return user;
