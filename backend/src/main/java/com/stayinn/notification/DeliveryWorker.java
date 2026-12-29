@@ -3,7 +3,7 @@ package com.stayinn.notification;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mail.*;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -22,14 +22,14 @@ public class DeliveryWorker {
         this.sender=sender;
         this.clock=clock;
         // Use JDBC savepoints so a failed inbox insert can still record its retry.
-        this.tx=new TransactionTemplate(new org.springframework.jdbc.support.JdbcTransactionManager(source));
+        this.tx=new TransactionTemplate(new JdbcTransactionManager(source));
     }
     private static final int[] DELAYS={60,300,900,0};
 
     private record Delivery(long id,UUID eventId,UUID recipient,String channel,int attempts,
                             String email,String subject,String body) {}
 
-    @Scheduled(fixedDelay=10000,initialDelay=10000)
+    @Scheduled(cron="${stayinn.delivery.cron:*/10 * * * * *}",zone="UTC")
     public void dispatch() {
         for (int i=0;i<100;i++) {
             if (!deliverOne()) break;

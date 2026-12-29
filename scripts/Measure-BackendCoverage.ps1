@@ -4,6 +4,8 @@ $report = Import-Csv -LiteralPath "$PSScriptRoot/../backend/target/site/jacoco/j
 $logic = $report | Where-Object {
     ($_.PACKAGE -eq 'com.stayinn.auth' -and
         $_.CLASS -match '^(AccountService|InvitationService|LinkToken|AuthHistory|AuthLimits|LoginService|RegistrationInput|RegistrationService|PasswordService|ProfileService|ResetService|ResetMail|SessionService|OtpCodes)(\.|$)') -or
+    ($_.PACKAGE -eq 'com.stayinn.partner' -and $_.CLASS -match '^PartnerService(\.|$)') -or
+    ($_.PACKAGE -eq 'com.stayinn.notification') -or
     ($_.PACKAGE -eq 'com.stayinn.config' -and $_.CLASS -eq 'SessionExpiry')
 }
 
