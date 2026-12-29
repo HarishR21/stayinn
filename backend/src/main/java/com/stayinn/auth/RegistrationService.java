@@ -24,19 +24,7 @@ public class RegistrationService {
 
     public record Challenge(UUID registrationId, Instant expiresAt, Instant resendAt, Instant registrationExpiresAt) {}
 
-    private void lock(String subject) {
-        db.sql("select pg_advisory_xact_lock(hashtextextended(?,0))").param(subject)
-            .query((rs, i) -> true).single();
-    }
-
-    private int count(String subject, String action, Instant since) {
-        return db.sql("select count(*) from auth_attempt where subject=? and action=? and occurred_at>?")
-            .params(subject, action, Timestamp.from(since)).query(Integer.class).single();
-    }
-
-    private void record(String subject, String action, Instant now) {
-        db.sql("insert into auth_attempt values (?,?,?)").params(subject, action, Timestamp.from(now)).update();
-    }
+    private final AuthLimits limits;
 
     private String email(UUID id) {
         return db.sql("select email from registration where id=?").param(id).query(String.class)
@@ -49,18 +37,18 @@ public class RegistrationService {
         String code = codes.generate();
         // Persist request limits even for duplicate addresses and failed mail delivery.
         tx.executeWithoutResult(status -> {
-            lock(ip);
+            limits.lock(ip);
             Instant now = clock.instant();
-            if (count(ip, "REQUEST", now.minusSeconds(900)) >= 30) throw new AuthFailure(429, "RATE_LIMITED");
-            record(ip, "REQUEST", now);
+            if (limits.count(ip, "REQUEST", now.minusSeconds(900)) >= 30) throw new AuthFailure(429, "RATE_LIMITED");
+            limits.record(ip, "REQUEST", now);
         });
         Challenge result = tx.execute(status -> {
-            lock(address);
+            limits.lock(address);
             Instant now = clock.instant();
             if (db.sql("select exists(select 1 from account where email=?)").param(address).query(Boolean.class).single())
                 throw new AuthFailure(409, "ACCOUNT_EXISTS");
-            if (count(address, "SEND", now.minusSeconds(60)) > 0 ||
-                count(address, "SEND", now.minusSeconds(900)) >= 5) throw new AuthFailure(429, "RATE_LIMITED");
+            if (limits.count(address, "SEND", now.minusSeconds(60)) > 0 ||
+                limits.count(address, "SEND", now.minusSeconds(900)) >= 5) throw new AuthFailure(429, "RATE_LIMITED");
             Instant end = now.plusSeconds(900);
             if (previous != null) {
                 end = db.sql("select expires_at from registration where id=? and expires_at>?")
@@ -77,7 +65,7 @@ public class RegistrationService {
             Instant until = now.plusSeconds(300).isBefore(end) ? now.plusSeconds(300) : end;
             db.sql("update registration set code_hash=?,code_until=?,failures=0 where id=?")
                 .params(codes.digest(id,code), Timestamp.from(until),id).update();
-            record(address,"SEND",now);
+            limits.record(address,"SEND",now);
             return new Challenge(id,until,now.plusSeconds(60),end);
         });
         try {
@@ -92,12 +80,8 @@ public class RegistrationService {
     public UUID verify(UUID id, String code, String ip) {
         String address = email(id);
         UUID account = tx.execute(status -> {
-            lock(ip);
-            lock(address);
+            limits.check(ip,address);
             Instant now = clock.instant();
-            Instant since = now.minusSeconds(900);
-            if (count(address,"FAIL",since) >= 5 || count(ip,"FAIL",since) >= 5)
-                throw new AuthFailure(429,"RATE_LIMITED");
             var hash = db.sql("""
                 select code_hash from registration where id=? and code_hash is not null
                 and failures < 5 and code_until>? and expires_at>? for update
@@ -106,8 +90,7 @@ public class RegistrationService {
                 .orElseThrow(() -> new AuthFailure(400,"CODE_INVALID"));
             if (!MessageDigest.isEqual(hash, codes.digest(id,code))) {
                 db.sql("update registration set failures=failures+1 where id=?").param(id).update();
-                record(ip,"FAIL",now);
-                record(address,"FAIL",now);
+                limits.failed(ip,address);
                 return null; // Commit failed attempts before returning an error.
             }
             UUID user = UUID.randomUUID();

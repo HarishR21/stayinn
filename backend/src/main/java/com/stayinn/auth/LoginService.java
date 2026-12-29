@@ -20,6 +20,7 @@ public class LoginService {
     private final AuthHistory history;
     private final Clock clock;
     private final OtpCodes codes;
+    private final AuthLimits limits;
     private String dummyHash;
 
     public record LoginChallenge(UUID challengeId, Instant expiresAt, Instant resendAt) {}
@@ -27,9 +28,10 @@ public class LoginService {
     public LoginChallenge send(String email, String ip) {
         UUID id = UUID.randomUUID();
         String code = codes.generate();
-        Instant now = clock.instant();
-        Instant end = now.plusSeconds(300);
-        UUID recipient = tx.execute(status -> {
+        record Delivery(UUID recipient, LoginChallenge challenge) {}
+        Delivery delivery = tx.execute(status -> {
+            Instant now = limits.reserveSend(ip,email,"LOGIN_SEND");
+            Instant end = now.plusSeconds(300);
             var user = account(email).map(Credentials::user).filter(SessionService.Identity::allowed);
             UUID target = user.map(SessionService.Identity::id).orElse(null);
             // Unknown addresses receive the same response shape and cooldown.
@@ -38,25 +40,27 @@ public class LoginService {
                 on conflict(email) do update set id=excluded.id,account_id=excluded.account_id,
                     code_hash=excluded.code_hash,expires_at=excluded.expires_at,failures=0
                 """).params(id,email,target,codes.digest(id,code),Timestamp.from(end)).update();
-            return target;
+            return new Delivery(target,new LoginChallenge(id,end,now.plusSeconds(60)));
         });
-        if (recipient != null) {
+        if (delivery.recipient() != null) {
             try {
                 codes.send(email,code,"Your StayInn sign-in code");
             } catch (MailException ex) {
                 db.sql("delete from login_challenge where id=?").param(id).update();
-                history.audit(recipient,"OTP_DELIVERY","FAILURE");
+                history.audit(delivery.recipient(),"OTP_DELIVERY","FAILURE");
                 throw new AuthFailure(503,"DELIVERY_FAILED");
             }
         }
-        return new LoginChallenge(id,end,now.plusSeconds(60));
+        return delivery.challenge();
     }
 
     public UUID verify(UUID id, String code, String ip) {
         UUID result = tx.execute(status -> {
             String email = db.sql("select email from login_challenge where id=?").param(id)
                 .query(String.class).optional().orElse(null);
+            limits.check(ip,email);
             if (email == null) {
+                limits.failed(ip,null);
                 history.audit(null,"OTP_LOGIN","FAILURE");
                 return null;
             }
@@ -70,6 +74,7 @@ public class LoginService {
                 .query((rs,i) -> rs.getBytes(1)).optional();
             if (user == null || hash.isEmpty() || !MessageDigest.isEqual(hash.get(),codes.digest(id,code))) {
                 db.sql("update login_challenge set failures=failures+1 where id=? and failures<5").param(id).update();
+                limits.failed(ip,email);
                 history.audit(account.map(SessionService.Identity::id).orElse(null),"OTP_LOGIN","FAILURE");
                 return null;
             }
@@ -106,10 +111,12 @@ public class LoginService {
 
     public UUID password(String email, String password, String ip) {
         return requireSuccess(tx.execute(status -> {
+            limits.check(ip,email);
             var credentials = account(email);
             boolean matches = passwords.matches(password, credentials.map(Credentials::hash).orElse(dummyHash));
             if (matches && credentials.filter(c -> c.verified() && c.user().allowed()).isPresent())
                 return credentials.get().user().id();
+            limits.failed(ip,email);
             history.audit(credentials.map(c -> c.user().id()).orElse(null),"PASSWORD_LOGIN","FAILURE");
             return null;
         }));
