@@ -1,0 +1,47 @@
+// US01-01 verification only. No credentials, publication or rollout in this job.
+pipeline {
+    agent { label 'windows' }
+    options {
+        skipDefaultCheckout()
+        disableConcurrentBuilds()
+        skipStagesAfterUnstable()
+        timeout(time: 45, unit: 'MINUTES')
+    }
+    parameters {
+        string(name: 'REVISION', defaultValue: '', description: 'Full SHA for the selected SCM branch')
+    }
+    stages {
+        stage('Verify checkout') {
+            steps {
+                script {
+                    if (!(params.REVISION ==~ /[0-9a-f]{40}/)) {
+                        error('Supply a full commit SHA')
+                    }
+                    def revision = checkout scm
+                    if (revision.GIT_COMMIT != params.REVISION) {
+                        error('Checkout differs from selected revision')
+                    }
+                    currentBuild.description = params.REVISION
+                }
+            }
+        }
+        stage('Tests') {
+            parallel {
+                stage('Backend') {
+                    steps { script { (load 'infrastructure/ci.groovy').backendTests() } }
+                }
+                stage('Frontend') {
+                    steps { script { (load 'infrastructure/ci.groovy').frontendTests() } }
+                }
+            }
+        }
+        stage('Contract') {
+            steps { script { (load 'infrastructure/ci.groovy').checkContract() } }
+        }
+    }
+    post {
+        always {
+            archiveArtifacts artifacts: 'backend/target/surefire-reports/*.xml,backend/target/site/jacoco/**,backend/target/openapi.json', allowEmptyArchive: true
+        }
+    }
+}
