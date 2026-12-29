@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-001 |
 | Status | Draft |
-| Version | 0.6 |
+| Version | 0.7 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -12,7 +12,7 @@
 
 ## Scope
 
-This draft covers public discovery through booking creation, holds, My Trips, pricing, coupons, payments, refunds, date changes, front desk operations, reviews and Admin reports. See [the decision register](../06-implementation/02-decisions-and-flows-log.md) for DEC-067 through DEC-147. Later rounds will extend the SRS.
+This draft covers public discovery through booking creation, holds, My Trips, pricing, coupons, payments, refunds, date changes, front desk operations, reviews, Admin reports, notifications and scheduled work. See [the decision register](../06-implementation/02-decisions-and-flows-log.md) for DEC-067 through DEC-157. Later rounds will extend the SRS.
 
 ## Search and discovery
 
@@ -98,6 +98,16 @@ See [booking state machine and concurrency](../03-architecture/05-state-machines
 | FR-RPT-03 | Report revenue and commission per city. Show gross room revenue, coupon discounts, refunds, retained charges, GST, outstanding desk payments and calculated Partner payouts. | BR-RPT-03, BR-COM-03 |
 | FR-COM-02 | Validate and audit Admin rate changes per hotel. Keep the booking's original rate throughout its lifecycle and calculate commission on the retained discounted room amount before GST. | BR-COM-01, BR-COM-02 |
 
+## Notifications and automation
+
+| ID | Required behavior | Rules |
+|---|---|---|
+| FR-NTF-01 | Send business notifications by email and in-app according to the [recipient matrix](02-business-rules.md#notifications-and-automation). Keep authentication email separate. | BR-NTF-01, BR-NTF-02 |
+| FR-NTF-02 | Persist events atomically with business changes. Send after commit and track each recipient and channel independently through success or terminal failure. | BR-NTF-02 |
+| FR-NTF-03 | Show a notification bell and unread count. Poll every 30 seconds, paginate on the server, support mark read and mark all read, and link to authorized resources. Retain read entries. | BR-NTF-03 |
+| FR-JOB-01 | Run all seven scheduled jobs safely across retries and concurrent workers. Enforce deadlines even when workers are delayed. | BR-JOB-01 |
+| FR-JOB-02 | Restrict manual runs by environment and Admin authorization. Audit requests without permitting direct booking intervention. Use real deadlines for seeded records. | BR-JOB-02 |
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -108,3 +118,4 @@ See [booking state machine and concurrency](../03-architecture/05-state-machines
 | 0.4 | 2026-12-29 | Harish R | Round 8 payment, refund and date move requirements. |
 | 0.5 | 2026-12-29 | Harish R | Round 9 Partner operations and no-shows. |
 | 0.6 | 2026-12-29 | Harish R | Round 10 review, Admin dashboard and settlement requirements. |
+| 0.7 | 2026-12-29 | Harish R | Round 11 notification center and automation requirements. |

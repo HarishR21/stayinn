@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-005 |
 | Status | Draft |
-| Version | 0.6 |
+| Version | 0.7 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -74,6 +74,14 @@ The Admin selects a date range, compares daily occupancy and rates, and filters 
 
 The Admin selects a hotel and submits a valid rate. The system records the change and applies it to subsequent booking creation. A booking already created retains its rate even when its dates change. Covers FR-COM-02.
 
+## UC-17 Read a notification
+
+After a business event commits, the affected user sees a bell count on the next poll. They open their paginated list, mark an entry or all entries read and follow an authorized link. If access has changed, the destination enforces current permissions. Covers FR-NTF-01 and FR-NTF-03.
+
+## UC-18 Recover a failed delivery
+
+An email attempt fails after booking confirmation. The booking and successful in-app delivery remain intact. The worker retries the failed email only, stopping at success or recording terminal failure. Covers FR-NTF-02 and FR-JOB-01.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -84,3 +92,4 @@ The Admin selects a hotel and submits a valid rate. The system records the chang
 | 0.4 | 2026-12-29 | Harish R | Round 8 cancellation, moves and late payment recovery. |
 | 0.5 | 2026-12-29 | Harish R | Round 9 arrival, departure and no-show journeys. |
 | 0.6 | 2026-12-29 | Harish R | Round 10 review and Admin reporting journeys. |
+| 0.7 | 2026-12-29 | Harish R | Round 11 inbox and asynchronous delivery. |

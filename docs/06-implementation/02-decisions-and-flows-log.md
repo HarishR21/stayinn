@@ -24,7 +24,7 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-015` | `2026-12-29` | Booking | Anti-overlap check applies to active holding states (`PENDING_PAYMENT`, `CONFIRMED`, `CHECKED_IN`) using half-open `[checkIn, checkOut)` intervals (back-to-back allowed) | Allows checkout Jan 5 + checkin Jan 5 at same hotel | `Locked` |
 | `DEC-016` | `2026-12-29` | Payments | Failed payment keeps booking in `PENDING_PAYMENT` for retry until 10-min hold expires; guest may manually cancel `PENDING_PAYMENT` to release rooms immediately (₹0 charge) | Clean retry UX without prematurely dropping inventory | `Locked` |
 | `DEC-017` | `2026-12-29` | Payments | **Pay at Hotel** (≤ 3 nights): allows coupons and same-day bookings; <24h cancel or `NO_SHOW` records 1st-night charge as **`amount_due`**; partner has **"Mark Paid at Desk"** action | Handles unpaid online bookings consistently | `SUPERSEDED by DEC-109` |
-| `DEC-018` | `2026-12-29` | Schedulers | Hold-expiry runs every **30s**; No-show sweep runs every **5 min** (hotel local `23:59` cut-off); include Admin/ops trigger endpoints for reliable testing & demo | Avoids waiting until midnight during demo/tests | `Locked` |
+| `DEC-018` | `2026-12-29` | Schedulers | Hold-expiry runs every **30s**; No-show sweep runs every **5 min** (hotel local `23:59` cut-off); include Admin/ops trigger endpoints for reliable testing & demo | Avoids waiting until midnight during demo/tests | `SUPERSEDED by DEC-154 and DEC-155` |
 | `DEC-019` | `2026-12-29` | Operations | Check-in allowed anytime on check-in date (never before); early check-out releases nights strictly after hotel-local checkout date, with partner toggle to refund unused room + tax | Matches front-desk reality and brief | `SUPERSEDED by DEC-123, DEC-130 and DEC-131` |
 | `DEC-020` | `2026-12-29` | RBAC | **Strict Admin separation:** Admin cannot manage or force-cancel hotel bookings; only approves/rejects/suspends hotels, manages coupons & commission, and views platform reports | Clean separation of duties | `Locked` |
 | `DEC-021` | 2026-12-29 | Ownership | A partner may own multiple hotels. Each hotel has exactly one owner and independent approval. | Supports 10 or more hotels with two seeded partners. Supersedes DEC-004. | `Locked` |
@@ -154,6 +154,16 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-145` | 2026-12-29 | Rate controls | Admin maintains each hotel rate from 0% to 100% inclusive with up to two decimals and a 15% default. | Audit every change. | `Locked` |
 | `DEC-146` | 2026-12-29 | Dashboard | Admin filters by date range, city and hotel. Present operational and financial metrics as cards, charts and detailed tables. | Includes daily hotel trends and city revenue and commission. | `Locked` |
 | `DEC-147` | 2026-12-29 | Payouts | Calculate and display partner payouts in Admin reports only. | No transfer or manual payout processing. Monthly CSV remains FUT-03. | `Locked` |
+| `DEC-148` | 2026-12-29 | Channels | Deliver business notifications by email and in-app inbox. | Authentication emails follow REQ-003. | `Locked` |
+| `DEC-149` | 2026-12-29 | Recipients | Use the 18-event notification matrix in REQ-002. | Scope deliveries to affected recipients. | `Locked` |
+| `DEC-150` | 2026-12-29 | SMTP | Use Mailpit locally and Gmail SMTP with an App Password for hosting. | Use environment variables for credentials. | `Locked` |
+| `DEC-151` | 2026-12-29 | Outbox | Persist events with business changes and dispatch asynchronously after commit. | Delivery failure cannot undo a booking. | `Locked` |
+| `DEC-152` | 2026-12-29 | Retry | Retry failed business deliveries after 1, 5 and 15 minutes, then mark FAILED. | Deduplicate by event, recipient and channel. | `Locked` |
+| `DEC-153` | 2026-12-29 | Inbox | Poll every 30 seconds. Provide a bell, unread count, paged list, individual and bulk read actions and authorized links. | Only the recipient can access their inbox. | `Locked` |
+| `DEC-154` | 2026-12-29 | Jobs | Use the seven job schedules in BR-JOB-01 with concurrent execution safeguards. | Supersedes DEC-018 with DEC-155. | `Locked` |
+| `DEC-155` | 2026-12-29 | Manual triggers | Allow audited Admin requests for normal job runs only in development and demo environments. Disable in production. | No booking overrides or deadline changes. Preserves DEC-020. | `Locked` |
+| `DEC-156` | 2026-12-29 | Seed data | Prepare time-relative expiry and overdue no-show records under normal rules. | No clock simulation or shortened business deadlines. | `Locked` |
+| `DEC-157` | 2026-12-29 | Retention | Retain in-app notifications without automated deletion in v1. | Marking a message read preserves it. | `Locked` |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 
@@ -190,6 +200,10 @@ See [front desk rules](../02-requirements/02-business-rules.md#front-desk-and-no
 ### 2.6 Reviews and reporting
 
 See [review and settlement rules](../02-requirements/02-business-rules.md#reviews-and-ratings) for DEC-135 through DEC-147. Publish one immutable review per completed booking. Use occupied nights for operating metrics and arrival dates for cancellation and no-show rates. Retained charges use the original booking commission rate. Calculate payouts without fund transfers.
+
+### 2.7 Notifications and automation
+
+See [recipient matrix and job schedule](../02-requirements/02-business-rules.md#notifications-and-automation) for DEC-148 through DEC-157. Persist events with business changes. Deliver email and inbox messages independently after commit. Admin requests in development and demo environments trigger normal job logic only. Production has no manual trigger.
 
 ---
 

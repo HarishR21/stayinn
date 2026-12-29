@@ -4,15 +4,15 @@
 |---|---|
 | Doc ID | REQ-002 |
 | Status | Draft |
-| Version | 0.7 |
+| Version | 0.8 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01, 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
-| Related Docs | [Business requirements](../01-product/04-business-requirements.md), [permissions](03-auth-and-rbac-matrix.md), [DEC-051 through DEC-147](../06-implementation/02-decisions-and-flows-log.md) |
+| Related Docs | [Business requirements](../01-product/04-business-requirements.md), [permissions](03-auth-and-rbac-matrix.md), [DEC-051 through DEC-157](../06-implementation/02-decisions-and-flows-log.md) |
 
 ## Scope
 
-Rounds 4 through 10 cover catalog, inventory, search, booking, pricing, coupons, payments, cancellations, date changes, front desk operations, reviews and reports. Enforce every rule on the server, including ownership checks. Use hotel-local stay dates and store event timestamps in UTC.
+Rounds 4 through 11 cover catalog, inventory, search, booking, pricing, coupons, payments, cancellations, date changes, front desk operations, reviews, reporting, notifications and automation. Enforce every rule on the server, including ownership checks. Use hotel-local stay dates and store event timestamps in UTC.
 
 ## Catalog and uploads
 
@@ -289,6 +289,53 @@ For 100 previously confirmed bookings, 20 cancellations and 8 no-shows, the rate
 
 For a no-show on the [weekend booking](#worked-example-for-the-stage-2-plan), retain INR 9,281.88 including INR 1,415.88 GST. The base is INR 7,866.00. At 15% commission is INR 1,179.90 and calculated payout is INR 6,686.10. Recognize the charge without adding occupied nights or occupied revenue to ADR or RevPAR. If the same charge is unpaid at the desk, report INR 9,281.88 outstanding.
 
+## Notifications and automation
+
+**BR-NTF-01 (DEC-148, DEC-149).** Each committed event below produces email and in-app delivery for each indicated recipient. Guest means the booking owner. Partner means the affected applicant or hotel owner. Admin means the platform Admin recipients. A dash means no delivery for that role.
+
+| Event | Guest | Partner | Admin |
+|---|---|---|---|
+| Booking confirmed | Yes | Yes | - |
+| Booking cancelled | Yes | Yes | - |
+| Payment hold expired | Yes | - | - |
+| Payment successful | Yes | - | - |
+| Payment failed | Yes | - | - |
+| Refund initiated | Yes | - | - |
+| Refund completed | Yes | - | - |
+| Refund failed | Yes | - | Yes |
+| Date modification successful | Yes | Yes | - |
+| Check-in completed | Yes | - | - |
+| Checkout completed | Yes | - | - |
+| No-show | Yes | Yes | - |
+| Partner registration submitted | - | Yes | Yes |
+| Partner approved or rejected | - | Yes | - |
+| Hotel submitted | - | Yes | Yes |
+| Hotel approved or rejected | - | Yes | - |
+| Hotel suspended or reactivated | - | Yes | - |
+| Commission changed | - | Yes | - |
+
+Generate the confirmation event for every transition to CONFIRMED, including immediate confirmation. A failed payment attempt and final expiry are distinct events. A date change hold expiring does not expire the original booking. Deliveries do not give recipients access to resources outside their current permissions.
+
+**BR-NTF-02 (DEC-150 to DEC-152).** Store business events in a transactional outbox. The first delivery is due immediately after commit. Retry only the failed channel after 1, 5 and 15 minutes respectively, measured from each preceding failure. After four failed attempts mark that delivery FAILED and record the error. Preserve successful deliveries. Use one logical delivery per event ID, recipient and channel. Use Mailpit locally and Gmail SMTP with an App Password for hosted email. Read credentials from environment variables.
+
+Authentication messages stay separate. Apply [authentication expiry and retry controls](03-auth-and-rbac-matrix.md) to OTP, password reset and invitation email. Never publish credentials or one-time links in the business inbox.
+
+**BR-NTF-03 (DEC-153, DEC-157).** Keep inbox entries without automatic deletion in v1. Reading one or all messages changes only the signed-in recipient's read state. Recheck authorization when opening a linked resource. Pending and rejected Partners retain their existing status-only access under FR-AUT-03.
+
+**BR-JOB-01 (DEC-154).** Use server time and hotel-local deadlines as applicable. The schedule determines when a worker looks for work. It never extends a business deadline.
+
+| Job | Frequency | Eligible work |
+|---|---|---|
+| Payment hold expiry | Every 30 seconds | Expire overdue unpaid bookings and release the original holds once. |
+| Date change hold expiry | Every 30 seconds | Release overdue replacement holds only. Preserve the original stay and remaining entitlement. |
+| No-show processing | Every 5 minutes | Apply BR-NSH-01 to still-confirmed overdue arrivals, including missed runs across midnight. |
+| Notification delivery | Every 10 seconds | Claim due initial deliveries and eligible retries. |
+| OTP and token cleanup | Hourly | Clean up expired authentication records. Reject expired credentials immediately even before cleanup. |
+| Future inventory preparation | Daily | Prepare missing nightly rows through the booking window for each hotel. Preserve existing counts, blocks and holds. |
+| Payment and refund reconciliation | Every 5 minutes | Recheck failed transactions against recorded and provider outcomes. Apply each verified outcome once without repeating a charge or refund. |
+
+**BR-JOB-02 (DEC-155, DEC-156).** Only development and demo environments expose protected manual job triggers to Admins. Run the same eligibility checks as a scheduled sweep. Record the requesting Admin and result. System-generated state transitions keep SYSTEM attribution. Never accept a forced transition or an alternative current time. Production disables these triggers. Use normal timestamps for seeded holds near expiry and overdue confirmed arrivals.
+
 ## Verification scenarios
 
 | Check | Expected outcome |
@@ -312,3 +359,4 @@ For a no-show on the [weekend booking](#worked-example-for-the-stage-2-plan), re
 | 0.5 | 2026-12-29 | Harish R | Round 8 payment, cancellation and same-duration changes. Confirm coupon rounding. |
 | 0.6 | 2026-12-29 | Harish R | Round 9 desk balances, check-in, departures and no-shows. |
 | 0.7 | 2026-12-29 | Harish R | Round 10 review rules, operating metrics, revenue recognition and settlement. |
+| 0.8 | 2026-12-29 | Harish R | Round 11 recipient matrix, delivery, retention and job schedules. |

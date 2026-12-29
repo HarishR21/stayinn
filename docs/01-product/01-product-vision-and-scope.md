@@ -5,7 +5,7 @@
 | **Doc ID** | `PRD-001` |
 | **Title** | Product Vision and Scope |
 | **Status** | `Draft`|
-| **Version** | `0.10` |
+| **Version** | `0.11` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -40,7 +40,7 @@ The platform earns a configurable per-hotel commission on discounted room revenu
 | **Partner Operations** | Manage hotels, room types, image uploads, physical rooms, date-specific prices and maintenance. View the 30-day calendar, arrivals, departures, active stays, overdue departures and pending payments. Collect desk balances, assign rooms together and process departures. |
 | **Admin Operations** | Create additional Admins, manage cities and amenities, approve partners, approve/reject/suspend hotels; manage coupons; configure per-hotel commission % (default 15%) |
 | **Reports & Analytics** | Admin dashboard with date, city and hotel filters, daily occupancy per hotel, ADR, RevPAR, cancellation and no-show rates, revenue and commission per city, tax, discounts, refunds, retained charges, receivables and calculated payouts |
-| **Automation & Notifications** | Schedulers for payment-hold expiry and no-show marking; email notifications via **Mailpit** (dev/local) swappable via SMTP config to **Gmail App Password** (plus in-app notification list) |
+| **Automation & Notifications** | Email and in-app notifications with persistent retries. Scheduled hold expiry, no-show processing, delivery, token cleanup, inventory preparation and payment reconciliation. |
 | **Engineering Standards** | Versioned DB migrations, OpenAPI/Swagger docs hosted publicly, automated unit/integration/concurrency tests, env-var config, seed data, public hosted URL |
 
 ## 4. Explicit Exclusions (Out of Scope for v1.0)
@@ -64,7 +64,7 @@ See [business requirements](04-business-requirements.md) for submission fields, 
 
 ## 5. Key Delivery Constraints
 
-- **Timeline:** 29 Dec 2026 → 31 Dec 2026 evening (strict assessment deadline, DEC-023).
+- **Timeline:** 29 Dec 2026 → 31 Dec 2026 evening (strict delivery deadline, DEC-023).
 - **Guiding Principle:** *A smaller scope that works end-to-end scores higher than a large scope that is half working.* Bonus items are strictly deferred to [02-future-scope.md](./02-future-scope.md) until all MVP deliverables are complete.
 - **Implementation Workflow:** Solo build assisted by Codex using context-continuity docs in [../06-implementation/](../06-implementation/README.md).
 
@@ -84,3 +84,4 @@ See [business requirements](04-business-requirements.md) for submission fields, 
 | 0.8 | 2026-12-29 | Harish R | Round 8 same-duration changes and test refunds. |
 | 0.9 | 2026-12-29 | Harish R | Round 9 desk workflow and exclusions. |
 | 0.10 | 2026-12-29 | Harish R | Round 10 reporting and calculated payouts. |
+| 0.11 | 2026-12-29 | Harish R | Round 11 notification channels and automated operations. |

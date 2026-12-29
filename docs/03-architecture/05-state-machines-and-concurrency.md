@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | ARC-005 |
 | Status | Draft |
-| Version | 0.5 |
+| Version | 0.6 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 04 and 05](../requirements/hotel-booking-platform.md) |
@@ -95,6 +95,14 @@ Enforce one review per booking with a unique booking reference in the review tab
 
 Preserve the commission rate captured at booking creation when changing dates. Use the accepted room-night amounts and retained charges for settlement. Keep historical capacity and actual stay records available to [reporting](../02-requirements/02-business-rules.md#reporting-and-settlement). Avoid multiplying room amounts when joining a booking to multiple payments or refunds.
 
+## Transactional outbox and job coordination
+
+Follow [the event matrix and job schedule](../02-requirements/02-business-rules.md#notifications-and-automation). Save a stable event ID and delivery obligations in the transaction that commits the business change. A rollback leaves no deliverable event. Enforce uniqueness on event ID, recipient and channel. Distinct payment attempts have distinct event identities.
+
+Workers claim due deliveries atomically. Persist attempt count, next eligible time, outcome and sanitized error information for each channel. Recover abandoned claims after a worker interruption. Write the inbox entry and its delivery result together. Call SMTP outside the business transaction. Deduplication protects logical deliveries. If a worker stops after SMTP accepts a message but before success is recorded, a retry may still produce a duplicate email.
+
+Automatic and authorized manual runs share the same job logic. Recheck eligibility under lock before changing state. Constrain inventory insertion by room type and date. Reconcile external outcomes against the original transaction reference and persist each effect once. Preserve both the Admin request audit and SYSTEM transition history for manually initiated runs.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -104,3 +112,4 @@ Preserve the commission rate captured at booking creation when changing dates. U
 | 0.3 | 2026-12-29 | Harish R | Round 8 refund and replacement inventory transactions. |
 | 0.4 | 2026-12-29 | Harish R | Round 9 atomic front desk operations and no-show processing. |
 | 0.5 | 2026-12-29 | Harish R | Round 10 consistent review publication and rate snapshots. |
+| 0.6 | 2026-12-29 | Harish R | Round 11 outbox and scheduled job coordination. |

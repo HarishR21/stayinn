@@ -5,7 +5,7 @@
 | **Doc ID** | `PRD-003` |
 | **Title** | Actors and Responsibilities |
 | **Status** | `Draft` |
-| **Version** | `0.9` |
+| **Version** | `0.10` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -62,12 +62,14 @@ Every account has one role and a globally unique email (DEC-025).
 - Create, activate and deactivate coupons. Restrict financial edits after the first reservation or redemption.
 - Manage audited hotel commission rates from 0% to 100% (default 15%). Existing bookings retain their original rates.
 - View platform-wide reports: occupancy %, ADR, RevPAR, cancellation & no-show rates, revenue and commission per city, receivables and calculated payouts.
+- Request audited job runs in development and demo environments only. All deadlines and eligibility rules still apply.
 - **Explicit boundary:** Admin does **not** manage or force-cancel individual hotel bookings or perform front-desk operations (strictly separated to the Hotel Partner).
 
 ### 2.4 System / Scheduler (`SYSTEM`)
 - Expire `PENDING_PAYMENT` bookings whose 10-minute hold has elapsed → transition to `EXPIRED` and release inventory.
 - Mark `CONFIRMED` bookings at 23:59 (hotel local time) on check-in date as `NO_SHOW`, charge the first night, release later nights, refund paid excess or record unpaid debt and notify the Guest.
-- Trigger outbound notifications (email via Mailpit/Gmail SMTP and/or in-app notifications).
+- Deliver email and in-app notifications using the [recipient matrix](../02-requirements/02-business-rules.md#notifications-and-automation). Retry failed channels independently.
+- Expire date change holds, clean expired tokens, prepare inventory and reconcile payment and refund outcomes.
 - Record `SYSTEM` as actor in state-change audit logs.
 
 ---
@@ -125,3 +127,4 @@ stateDiagram-v2
 | 0.7 | 2026-12-29 | Harish R | Round 8 Guest cancellation and change permissions. |
 | 0.8 | 2026-12-29 | Harish R | Round 9 front desk and scheduler duties. |
 | 0.9 | 2026-12-29 | Harish R | Round 10 review, commission and dashboard responsibilities. |
+| 0.10 | 2026-12-29 | Harish R | Round 11 notification and job responsibilities. |

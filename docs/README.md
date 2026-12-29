@@ -54,12 +54,11 @@ docs/
 │   └── modules/
 ├── 05-delivery/
 │   ├── 01-delivery-roadmap.md                 # Day-by-day plan (Dec 29–31), cut-line & milestones
-│   ├── 02-testing-and-qa-strategy.md          # Unit, integration, concurrency tests & demo checklist
+│   ├── 02-testing-and-qa-strategy.md          # Unit, integration and concurrency tests
 │   ├── 03-risk-register.md                    # Risks, mitigations & de-scope order
-│   ├── 04-deliverables-and-seed-data.md       # Brief deliverables checklist & seed data spec
+│   ├── 04-deliverables-and-seed-data.md       # Application delivery and seed data
 │   ├── 05-product-backlog.md
-│   ├── 06-definition-of-done.md
-│   └── 07-demo-and-submission-plan.md
+│   └── 06-definition-of-done.md
 ├── 06-implementation/
 │   ├── README.md                              # Codex context-bootstrap prompt & maintenance rules
 │   ├── 00-project-working-agreement.md           # Project workflow and governance

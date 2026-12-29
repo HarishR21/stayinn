@@ -1,6 +1,6 @@
 # Implementation status
 
-Updated 2026-12-29 | Planning | Submission due 31 December 2026 evening
+Updated 2026-12-29 | Planning | Application delivery due 31 December 2026 evening
 
 | Area | Status | Next action |
 |---|---|---|
@@ -14,7 +14,8 @@ Updated 2026-12-29 | Planning | Submission due 31 December 2026 evening
 | Round 8 payments and refunds | Decisions recorded | [REQ-002](../02-requirements/02-business-rules.md#cancellation-and-refunds), DEC-109 through DEC-122 |
 | Round 9 front desk and no-shows | Decisions recorded | [REQ-002](../02-requirements/02-business-rules.md#front-desk-and-no-shows), DEC-123 through DEC-134 |
 | Round 10 reviews and reports | Decisions recorded | [REQ-002](../02-requirements/02-business-rules.md#reporting-and-settlement), DEC-135 through DEC-147 |
-| Round 11 notifications and automation | Awaiting discussion | Event recipients, delivery, retries and scheduler access |
+| Round 11 notifications and automation | Decisions recorded | [REQ-002](../02-requirements/02-business-rules.md#notifications-and-automation), DEC-148 through DEC-157 |
+| Round 12 non-functional requirements | Awaiting discussion | Application performance, reliability, security and accessibility |
 | Requirements, architecture, modules and delivery | Planned in [index](../README.md) | Specify in subsequent rounds |
 | Backend, API, web portals, tests, seed data and hosting | No implementation verified | Track by module and test as work proceeds |
 
@@ -23,4 +24,3 @@ Updated 2026-12-29 | Planning | Submission due 31 December 2026 evening
 - DEC-054. Select local MinIO or a free cloud object store and define hosted persistence and upload limits in architecture planning.
 - DEC-066. Design and test whole-stay feasibility under concurrent inventory updates, including front-desk choices.
 - DEC-089 retains checkout by day 180. BR-BKG-01 interprets the 22:00 hotel-local cutoff as exclusive for same-day creation.
-- Section 03, DEC-018/020. Reconcile demo job triggers with admin permissions.

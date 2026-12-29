@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-003 |
 | Status | Draft |
-| Version | 0.2 |
+| Version | 0.3 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01, 02 H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -58,9 +58,11 @@ FR-AUT-08. Protect routes and API operations. Public discovery is available with
 | Book, apply coupon, pay online, view trips, preview refund, cancel or change dates | Own | - | - | - |
 | Review after checkout | Own booking once | - | - | - |
 | Platform reports | - | - | Yes | - |
+| Read notifications and mark one or all read | Own | Own | Own | - |
+| Request normal scheduled job run | - | - | Development and demo only, audited | - |
 | Expire holds, mark no-shows and dispatch notifications | - | - | - | Internal jobs |
 
-For every request resolve ownership from stored relationships. Check nested IDs against the same hotel. Never rely on a client-supplied owner or role. Apply [suspension rules](../01-product/04-business-requirements.md) independently. Pending and rejected Partner exceptions are limited to FR-AUT-03. Admins cannot override bookings or perform desk work.
+For every request resolve ownership from stored relationships. Check nested IDs against the same hotel. Never rely on a client-supplied owner or role. Apply [suspension rules](../01-product/04-business-requirements.md) independently. Pending and rejected Partner exceptions are limited to FR-AUT-03. Admins cannot override bookings or perform desk work. Manual triggers run only normal SYSTEM eligibility checks under BR-JOB-02 and are disabled in production. Inbox links confer no additional permissions.
 
 Proposed failure convention pending API review: return HTTP 401 for missing or expired authentication and 403 for denied access. Do not expose another account's data or perform any mutation on denial.
 
@@ -91,3 +93,4 @@ FR-AUT-09. Record login successes and failures, password changes and resets, acc
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 3 authentication and authorization |
 | 0.2 | 2026-12-29 | Harish R | Round 3.1 verification, invitations, demo access and deactivation |
+| 0.3 | 2026-12-29 | Harish R | Round 11 recipient isolation and environment-restricted job requests. |

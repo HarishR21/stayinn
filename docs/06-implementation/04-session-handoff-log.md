@@ -96,3 +96,10 @@ Short chronological log so each new Codex conversation knows where the previous 
 - Reviews publish once per checked-out booking. Separate occupied revenue from retained charges, and revenue from cash collection. See docs/02-requirements/02-business-rules.md for formulas and the no-show example.
 - Documentation checks cover links, decision and acceptance coverage, sample rates and settlement arithmetic. No application or database tests run.
 - Next discuss Round 11 notifications and automation. Reconcile DEC-018 job triggers and DEC-020 Admin permissions before implementation.
+
+### SES-012 - 2026-12-29 - Round 11 notifications and automation
+
+- Updated PRD-001, PRD-003, PRD-004, REQ-001, REQ-002, REQ-003, REQ-005, REQ-006 and ARC-005. See DEC-148 through DEC-157. DEC-154 and DEC-155 supersede DEC-018 without granting direct booking powers.
+- See docs/02-requirements/02-business-rules.md for the recipient matrix, retry timing and seven scheduled jobs. Production disables manual triggers.
+- Documentation checks cover recipients, schedules, retries, references and decision IDs. No application, SMTP or worker integration tests run.
+- Next discuss Round 12 application non-functional requirements. Follow the updated working agreement and leave assessment and recording to Harish R.

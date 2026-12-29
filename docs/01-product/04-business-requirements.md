@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | PRD-004 |
 | Status | Draft |
-| Version | 0.10 |
+| Version | 0.11 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 04](../requirements/hotel-booking-platform.md) |
@@ -82,6 +82,10 @@ Standard checkout is 11:00. Early departure always releases unused nights. The P
 
 Guests may publish one rating with optional feedback after checkout. Publication immediately updates the hotel average. Admins compare daily occupancy and room performance by hotel and financial results by city. Separate occupied room revenue from retained charges and unpaid balances. The platform calculates payouts without moving funds. See [reporting and settlement](../02-requirements/02-business-rules.md#reporting-and-settlement).
 
+## Notifications and automation
+
+Notify the affected users by email and in the application. Preserve successful business operations when delivery fails. Keep inbox entries for later reading. Enforce payment and arrival deadlines independently of worker execution times. See the [recipient matrix and job schedule](../02-requirements/02-business-rules.md#notifications-and-automation).
+
 ## Suspension and retention
 
 An existing pending booking can still be paid within its original ten minutes. A confirmed guest may move the stay once for the same duration under the normal availability, repricing and difference settlement rules. Suspension does not extend deadlines or grant additional permissions. Preserve check-in, check-out and eligible post-stay reviews. Historical reports remain available to Admin.
@@ -102,3 +106,4 @@ Guests and Partners may deactivate themselves. Admins can deactivate and reactiv
 | 0.8 | 2026-12-29 | Harish R | Round 8 settlement and same-duration change policy. |
 | 0.9 | 2026-12-29 | Harish R | Round 9 arrival, desk repricing and departure policy. |
 | 0.10 | 2026-12-29 | Harish R | Round 10 review publishing and reporting basis. |
+| 0.11 | 2026-12-29 | Harish R | Round 11 delivery reliability and automation. |

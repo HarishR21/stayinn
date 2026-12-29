@@ -1,6 +1,6 @@
 # Project working agreement
 
-Approved 2026-12-29 | Version 1.1 | Updated in Round 4
+Approved 2026-12-29 | Version 1.2 | Updated in Round 11
 
 ## Requirements and decisions
 
@@ -9,6 +9,8 @@ The [master](../requirements/hotel-booking-platform.md) governs scope, rules, st
 Discuss proposed work before editing documents or code. Present open questions with options, a recommendation and trade-offs. Record only confirmed choices as locked. Label assumptions and unresolved questions explicitly. Preserve prior decisions and mark replacements with the superseding ID. Update affected documents, revision histories and traceability from source through rules, features, APIs and tests. Never cut mandatory work.
 
 ## Planning and implementation
+
+Focus planning questions and documents on the application, testing, deployment and operations. Harish R manages assessment preparation, recording and video editing separately. Keep all master requirements intact.
 
 Keep planning in one conversation through compaction. Resume from the written record after compaction or in a new implementation conversation. Read the [session checklist](README.md) before work. At each stage update status, decisions and flows, errors and resolutions as applicable. Append a handoff with files, IDs, checks and outcomes, unresolved items and the next task. Distinguish planned work from verified implementation.
 
@@ -23,3 +25,4 @@ Make one focused commit per completed planning round. During implementation comm
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1.1 | 2026-12-29 | Harish R | Set the author convention for future entries. |
+| 1.2 | 2026-12-29 | Harish R | Clarify application planning scope and owner responsibilities. |

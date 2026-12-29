@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-006 |
 | Status | Draft |
-| Version | 0.6 |
+| Version | 0.7 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -106,6 +106,18 @@ Use an independent database transaction per concurrent request and a controlled 
 | AC-RPT-05 | FR-RPT-03 | On an early departure with INR 4,000 occupied net and INR 2,000 unused net, the 15% commission is 600 if unused nights are refunded or 900 if retained. Occupied revenue remains 4,000 in both cases. A fully refunded cancellation and a zero-value booking each yield zero commission. |
 | AC-COM-02 | FR-COM-02 | Accept 0%, 12.75% and 100%. Reject negative rates, over 100% and more than two decimal places. Verify the audit record. Change 15% to 20% after booking. On INR 10,000 retained net the existing moved booking earns INR 1,500 commission and a new booking earns INR 2,000. |
 
+## Notifications and jobs
+
+| ID | Requirement | Expected result |
+|---|---|---|
+| AC-NTF-01 | FR-NTF-01 | Exercise all 18 matrix rows and both outcomes of paired events. Verify both channels for each intended recipient and no unrelated inbox entries. A refund failure reaches Guest and Admin. A commission change reaches only the affected Partner. |
+| AC-NTF-02 | FR-NTF-02 | Roll back booking creation and verify no delivery. Commit and simulate SMTP failure. The booking and inbox entry survive. Replaying the event or running two workers cannot create a second logical delivery. |
+| AC-NTF-03 | FR-NTF-02 | If the initial attempt fails at 10:00 and retries run immediately when due, retry at 10:01, 10:06 and 10:21. After the fourth failure record FAILED with no further automatic attempts. A success ends retries for that channel. Never retry expired OTPs on this schedule. |
+| AC-NTF-04 | FR-NTF-03 | Verify polling, unread count, pagination, individual and bulk read actions. Repeating mark read preserves the count. Other users' entries stay untouched. Reject cross-account access and unauthorized destinations. |
+| AC-JOB-01 | FR-JOB-01 | Run concurrent sweeps after both kinds of hold expire. Release each hold once. The date change expiry preserves the confirmed stay. Catch overdue arrivals after midnight without duplicating charges or notifications. |
+| AC-JOB-02 | FR-JOB-01 | Repeat inventory preparation with existing blocks and holds. Verify one row per type and date and unchanged counts. Reject an expired token before cleanup. Reconcile a late payment twice with one refund obligation. |
+| AC-JOB-03 | FR-JOB-02 | Deny Guest and Partner triggers everywhere. Deny production triggers even for Admins. In development or demo, run an authorized sweep with eligible and ineligible records. Only due records change. Verify Admin request audit and SYSTEM transition history. |
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -116,3 +128,4 @@ Use an independent database transaction per concurrent request and a controlled 
 | 0.4 | 2026-12-29 | Harish R | Round 8 payment, cancellation and modification checks. |
 | 0.5 | 2026-12-29 | Harish R | Round 9 desk and no-show boundary checks. |
 | 0.6 | 2026-12-29 | Harish R | Round 10 review concurrency, report calculations and commission cases. |
+| 0.7 | 2026-12-29 | Harish R | Round 11 recipient, retry, concurrency and trigger checks. |
