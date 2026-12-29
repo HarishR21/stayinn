@@ -15,4 +15,6 @@ export interface RegistrationInput {
     mobile: string;
     password: string;
     confirmPassword: string;
+    registrationType?: string;
+    businessName?: string;
 }
