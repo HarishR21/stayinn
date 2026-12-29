@@ -3,12 +3,16 @@
 | Field | Value |
 |---|---|
 | Doc ID | EP-03 |
-| Status | Draft |
-| Version | 0.1 |
+| Status | Approved |
+| Version | 1.0 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../../requirements/hotel-booking-platform.md) |
 | Related Docs | [Decision register](../../06-implementation/02-decisions-and-flows-log.md), [Backlog](../05-product-backlog.md), [acceptance criteria](../../02-requirements/06-acceptance-criteria.md), [traceability](../../02-requirements/07-requirements-traceability-matrix.md) |
+
+**Suggested epic branch** `feature/ep03-partner-and-hotel-onboarding`
+
+Harish R creates the branch from `development` and merges it back after every story below is complete, verified and committed. Continue on the same branch across story conversations.
 
 ## Delivery outcome
 
@@ -20,7 +24,7 @@ Apply the [definition of done](../06-definition-of-done.md) to each story separa
 
 As a Partner, I can register and obtain an independent account decision.
 
-- **Start after** US02-04. Use `feature/us03-01-partner-approval`.
+- **Start after** US02-04.
 - **Technical tasks** — Extend verified registration with business name, restricted status page and Admin queue. Support reasoned rejection, correction, resubmission and approval. Commit notification events with decisions.
 - **Contracts** — API-AUT-02, API-AUT-03, API-AUT-04, API-PRT-01, API-PRT-02, API-PRT-03, API-PRT-04, API-PRT-05.
 - **Acceptance criteria** — AC-PRT-01.
@@ -30,7 +34,7 @@ As a Partner, I can register and obtain an independent account decision.
 
 As an Admin, I can maintain valid Indian destinations and scoped amenities.
 
-- **Start after** US03-01. Use `feature/us03-02-city-and-amenity-catalogs`.
+- **Start after** US03-01.
 - **Technical tasks** — Deliver catalog forms, lists and validation. Restrict mutations to Admins and expose active city lookup. Enforce dependent hotel restrictions with US03-03.
 - **Contracts** — API-CAT-01, API-CAT-02, API-CAT-03, API-CAT-04, API-CAT-05, API-CAT-06, API-CAT-07.
 - **Acceptance criteria** — AC-CAT-01.
@@ -40,7 +44,7 @@ As an Admin, I can maintain valid Indian destinations and scoped amenities.
 
 As a Partner, I can submit a complete listing and receive a hotel decision.
 
-- **Start after** US03-02. Use `feature/us03-03-hotel-submission-and-review`.
+- **Start after** US03-02.
 - **Technical tasks** — Submit profile, images, one or more types and numbered rooms atomically. Initialize nightly stock. Provide Admin review, rejection with reason, corrected resubmission, approval and scoped previews.
 - **Contracts** — API-HTL-01, API-HTL-02, API-HTL-03, API-HTL-04, API-HTL-05, API-HTL-06, API-HTL-10.
 - **Acceptance criteria** — AC-HTL-01, AC-NFR-05, AC-BKG-01.
@@ -50,7 +54,7 @@ As a Partner, I can submit a complete listing and receive a hotel decision.
 
 As a Partner, I can switch between owned hotels and update permitted fields.
 
-- **Start after** US03-03. Use `feature/us03-04-hotel-controls`.
+- **Start after** US03-03.
 - **Technical tasks** — Build a hotel switcher, description and amenity editing, Admin suspension and reactivation. Centralize sales eligibility and account dependencies.
 - **Contracts** — API-HTL-02, API-HTL-03, API-HTL-07, API-HTL-08, API-HTL-09, API-HTL-10.
 - **Acceptance criteria** — AC-HTL-02, AC-AUT-04.
@@ -61,3 +65,4 @@ As a Partner, I can switch between owned hotels and update permitted fields.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 15 story objectives, tasks, acceptance and verification. |
+| 1.0 | 2026-12-29 | Harish R | Approve the epic and use a shared branch for all its stories under DEC-220. |

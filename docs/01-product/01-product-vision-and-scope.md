@@ -4,8 +4,8 @@
 |---|---|
 | **Doc ID** | `PRD-001` |
 | **Title** | Product Vision and Scope |
-| **Status** | `Draft`|
-| **Version** | `0.11` |
+| **Status** | `Approved` |
+| **Version** | `1.0` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -85,3 +85,4 @@ See [business requirements](04-business-requirements.md) for submission fields, 
 | 0.9 | 2026-12-29 | Harish R | Round 9 desk workflow and exclusions. |
 | 0.10 | 2026-12-29 | Harish R | Round 10 reporting and calculated payouts. |
 | 0.11 | 2026-12-29 | Harish R | Round 11 notification channels and automated operations. |
+| 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |

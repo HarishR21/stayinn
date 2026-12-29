@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Doc ID | PRD-004 |
-| Status | Draft |
-| Version | 0.12 |
+| Status | Approved |
+| Version | 1.0 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 04](../requirements/hotel-booking-platform.md) |
@@ -108,3 +108,4 @@ Guests and Partners may deactivate themselves. Admins can deactivate and reactiv
 | 0.10 | 2026-12-29 | Harish R | Round 10 review publishing and reporting basis. |
 | 0.11 | 2026-12-29 | Harish R | Round 11 delivery reliability and automation. |
 | 0.12 | 2026-12-29 | Harish R | Round 12 hotel and room image limits. |
+| 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |

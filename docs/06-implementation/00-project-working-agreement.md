@@ -1,6 +1,6 @@
 # Project working agreement
 
-Approved 2026-12-29 | Version 1.3 | Updated in Round 15
+Approved 2026-12-29 | Version 1.4 | Planning baseline approved
 
 ## Requirements and decisions
 
@@ -24,7 +24,7 @@ Make one focused commit per completed planning round. During implementation comm
 
 Use one implementation conversation per [user story](../05-delivery/05-product-backlog.md). Read the epic, traceability row and applicable requirements first. Discuss the outcome and checks before changing files. Work feature by feature. Each completed story leaves the current app runnable with its promised outcome, failure cases and earlier journeys working. Keep unimplemented actions hidden and record gaps honestly. Follow the [definition of done](../05-delivery/06-definition-of-done.md).
 
-Use development for integration and main for releases. Use feature/us01-01-project-scaffold as the naming pattern for work branches and fix/ for corrections. Commit coherent stages within each story. Include tracking updates with the relevant work. Keep each planning round to a single focused commit.
+Harish R creates one branch per epic from `development` and handles the merges. Each epic suggests a name such as `feature/ep01-foundation-and-local-runtime`. Confirm the current branch against the handoff before editing. Use the same branch for all stories in that epic. Commit each story separately in one or more coherent stages, including its tracking updates. After all stories in the epic are complete, verified and committed, record the final revision and combined checks for Harish R to merge into `development`. Keep `main` for releases and `fix/*` for corrections.
 
 Run locally through Docker Compose independently of Jenkins. The [deployment contract](../03-architecture/06-deployment-and-operations.md) permits a manual Jenkins run from any branch. The manual start approves the exact selected revision and target conditional on passing all checks. No automatic trigger or second prompt. Keep full release seed preparation and recovery work until after feature completion.
 
@@ -35,3 +35,4 @@ Run locally through Docker Compose independently of Jenkins. The [deployment con
 | 1.1 | 2026-12-29 | Harish R | Set the author convention for future entries. |
 | 1.2 | 2026-12-29 | Harish R | Clarify application planning scope and owner responsibilities. |
 | 1.3 | 2026-12-29 | Harish R | Define complete story delivery, branches, tracking, local runs and manual deployment. |
+| 1.4 | 2026-12-29 | Harish R | Record user-managed epic branches and merges with separate story commits. |

@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Doc ID | DEL-003 |
-| Status | Draft |
-| Version | 0.1 |
+| Status | Approved |
+| Version | 1.0 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -36,3 +36,4 @@ Keep the four bonus features deferred. Remove decorative refinements first, then
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 15 risk triggers, responses and scope protection. |
+| 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |

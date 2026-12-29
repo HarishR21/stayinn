@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Doc ID | DEL-001 |
-| Status | Draft |
-| Version | 0.1 |
+| Status | Approved |
+| Version | 1.0 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -25,7 +25,7 @@ Deliver a working hosted application by the evening of 31 December 2026, India t
 
 1. Begin with the last working revision. Use one implementation conversation per story and discuss the outcome, acceptance checks and dependencies before editing. The [backlog](05-product-backlog.md) defines order.
 2. Complete the database, API, UI and tests needed for that outcome together. Integrate its scheduled effects, failure handling and notifications when the action first becomes available. Provide real empty states. Keep unavailable controls out of navigation.
-3. Run the local Compose stack and relevant tests. Verify the new outcome plus previously working paths. Record evidence and commit by coherent stage. Integrate finished work into development. Keep incomplete changes isolated.
+3. Run the local Compose stack and relevant tests. Verify the new outcome plus previously working paths. Record evidence and commit by coherent stage. Keep each story on the current epic branch. Harish R merges the epic into `development` once all its stories are complete, verified and committed.
 4. Reassess delivery time. If behind, remove optional polish, reuse accessible shared controls and concentrate on one unfinished journey at a time. Preserve all master requirements. Surface deadline risk immediately.
 
 ## Dependencies to check early
@@ -37,3 +37,4 @@ Confirm the Windows Jenkins agent, Docker access, local HTTPS setup, compatible 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 15 day-by-day checkpoints and complete feature delivery. |
+| 1.0 | 2026-12-29 | Harish R | Approve the roadmap and schedule integration after each complete epic. |

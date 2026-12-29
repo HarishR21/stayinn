@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Doc ID | ARC-008 |
-| Status | Draft |
-| Version | 0.1 |
+| Status | Approved |
+| Version | 1.0 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -32,3 +32,4 @@ Use isolated test accounts to exercise denied access, expired sessions, CSRF, wr
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 13 trust boundaries and session controls. |
+| 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |

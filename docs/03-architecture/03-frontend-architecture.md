@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Doc ID | ARC-003 |
-| Status | Draft |
-| Version | 0.2 |
+| Status | Approved |
+| Version | 1.0 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -43,3 +43,4 @@ Use Angular Material controls, Tailwind utilities and shared custom components. 
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 13 portal boundaries, state and typed client workflow. |
 | 0.2 | 2026-12-29 | Harish R | Round 14 Link the design and reporting conventions. |
+| 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |

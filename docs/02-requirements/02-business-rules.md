@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Doc ID | REQ-002 |
-| Status | Draft |
-| Version | 0.9 |
+| Status | Approved |
+| Version | 1.0 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01, 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -361,3 +361,4 @@ Authentication messages stay separate. Apply [authentication expiry and retry co
 | 0.7 | 2026-12-29 | Harish R | Round 10 review rules, operating metrics, revenue recognition and settlement. |
 | 0.8 | 2026-12-29 | Harish R | Round 11 recipient matrix, delivery, retention and job schedules. |
 | 0.9 | 2026-12-29 | Harish R | Round 12 confirmed image upload limits. |
+| 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |

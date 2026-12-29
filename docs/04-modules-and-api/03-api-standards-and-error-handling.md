@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Doc ID | API-002 |
-| Status | Draft |
-| Version | 0.1 |
+| Status | Approved |
+| Version | 1.0 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -107,3 +107,4 @@ Give each operation a stable OpenAPI operationId and link it to its catalog ID. 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 14 REST conventions, contract examples and Problem Details. |
+| 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |

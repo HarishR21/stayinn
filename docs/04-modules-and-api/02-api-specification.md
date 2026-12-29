@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Doc ID | API-001 |
-| Status | Draft |
-| Version | 0.1 |
+| Status | Approved |
+| Version | 1.0 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -176,3 +176,4 @@ Serve Swagger UI assets and configuration through the same proxy under [ARC-006]
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 14 planned methods, resource paths, responsibilities and access scopes. |
+| 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |

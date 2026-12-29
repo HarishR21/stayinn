@@ -6,7 +6,7 @@
 
 StayInn is a hotel booking platform for India. Guests compare stays and book rooms, hotel partners manage inventory and the front desk, and platform admins approve listings and monitor revenue.
 
-**Current status — planning complete, implementation pending.** This repository contains the requirements, design and delivery plan. The application, Docker configuration, Jenkins pipeline and automated tests have yet to be built. No public deployment is available.
+**Current status — planning baseline approved, implementation pending.** This repository contains the requirements, design and delivery plan. The application, Docker configuration, Jenkins pipeline and automated tests have yet to be built. No public deployment is available.
 
 [Documentation index](docs/README.md) · [Product backlog](docs/05-delivery/05-product-backlog.md) · [Implementation status](docs/06-implementation/01-implementation-status.md)
 
@@ -79,7 +79,7 @@ No test commands are executable in this revision. The scaffold will supply the M
 
 One implementation conversation covers one [user story](docs/05-delivery/05-product-backlog.md). Each completed story must leave a runnable application and preserve earlier workflows. See the [definition of done](docs/05-delivery/06-definition-of-done.md) and [traceability matrix](docs/02-requirements/07-requirements-traceability-matrix.md).
 
-Use `development` for integration, `main` for releases, `feature/*` for stories and `fix/*` for corrections. The planned [Jenkins pipeline](docs/03-architecture/06-deployment-and-operations.md) starts manually from any branch. Starting the run approves deployment of the selected commit to the selected target only if all checks pass.
+Harish R creates one branch per epic from `development`. Commit each verified story on that branch. Harish R merges it into `development` after all the epic's stories are complete and committed. Use `main` for releases and `fix/*` for corrections. The planned [Jenkins pipeline](docs/03-architecture/06-deployment-and-operations.md) starts manually from any branch. Starting the run approves deployment of the selected commit to the selected target only if all checks pass.
 
 | State | Scope |
 |---|---|

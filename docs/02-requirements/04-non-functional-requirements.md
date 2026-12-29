@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Doc ID | REQ-004 |
-| Status | Draft |
-| Version | 0.1 |
+| Status | Approved |
+| Version | 1.0 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 and 04](../requirements/hotel-booking-platform.md) |
@@ -66,3 +66,4 @@ These requirements cover all three web portals, the API and scheduled work. Perf
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 12 engineering targets and implementation priorities. |
+| 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |

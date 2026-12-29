@@ -3,12 +3,16 @@
 | Field | Value |
 |---|---|
 | Doc ID | EP-08 |
-| Status | Draft |
-| Version | 0.1 |
+| Status | Approved |
+| Version | 1.0 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../../requirements/hotel-booking-platform.md) |
 | Related Docs | [Decision register](../../06-implementation/02-decisions-and-flows-log.md), [Backlog](../05-product-backlog.md), [acceptance criteria](../../02-requirements/06-acceptance-criteria.md), [traceability](../../02-requirements/07-requirements-traceability-matrix.md) |
+
+**Suggested epic branch** `feature/ep08-front-desk-and-no-shows`
+
+Harish R creates the branch from `development` and merges it back after every story below is complete, verified and committed. Continue on the same branch across story conversations.
 
 ## Delivery outcome
 
@@ -20,7 +24,7 @@ Apply the [definition of done](../06-definition-of-done.md) to each story separa
 
 As a Partner, I can collect the desk balance and check in all rooms together.
 
-- **Start after** US07-03. Use `feature/us08-01-arrivals-and-room-assignment`.
+- **Start after** US07-03.
 - **Technical tasks** — Implement scoped queues, lookup, desk receipts, eligible room suggestions and atomic assignment. Reject unsafe alternatives. Store actor and actual time.
 - **Contracts** — API-DSK-01, API-DSK-02, API-DSK-03, API-DSK-04.
 - **Acceptance criteria** — AC-DSK-01, AC-DSK-02, AC-DSK-03, AC-DSK-04, AC-BKG-07.
@@ -30,7 +34,7 @@ As a Partner, I can collect the desk balance and check in all rooms together.
 
 As a Partner, I can check out a stay and choose the early refund.
 
-- **Start after** US08-01. Use `feature/us08-02-departures`.
+- **Start after** US08-01.
 - **Technical tasks** — Show due and overdue departures, unused-night preview and all-or-none settlement. Release the correct inventory and end physical occupancy in one transition.
 - **Contracts** — API-DSK-01, API-DSK-05, API-DSK-06.
 - **Acceptance criteria** — AC-DSK-05, AC-DSK-06.
@@ -40,7 +44,7 @@ As a Partner, I can check out a stay and choose the early refund.
 
 As a Partner, I can see no-shows and outstanding first-night charges.
 
-- **Start after** US08-02. Use `feature/us08-03-missed-arrivals`.
+- **Start after** US08-02.
 - **Technical tasks** — Enforce the cutoff when processing arrivals. Sweep overdue confirmations, settle the first night, release later nights, notify and display resulting debts. SYSTEM owns the transition.
 - **Contracts** — API-DSK-01, API-DSK-03, API-BKG-03.
 - **Acceptance criteria** — AC-NSH-01, AC-NSH-02, AC-NSH-03, AC-JOB-01.
@@ -51,3 +55,4 @@ As a Partner, I can see no-shows and outstanding first-night charges.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 15 story objectives, tasks, acceptance and verification. |
+| 1.0 | 2026-12-29 | Harish R | Approve the epic and use a shared branch for all its stories under DEC-220. |

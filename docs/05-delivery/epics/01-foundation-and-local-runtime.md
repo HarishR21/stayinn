@@ -3,12 +3,16 @@
 | Field | Value |
 |---|---|
 | Doc ID | EP-01 |
-| Status | Draft |
-| Version | 0.1 |
+| Status | Approved |
+| Version | 1.0 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../../requirements/hotel-booking-platform.md) |
 | Related Docs | [Decision register](../../06-implementation/02-decisions-and-flows-log.md), [Backlog](../05-product-backlog.md), [acceptance criteria](../../02-requirements/06-acceptance-criteria.md), [traceability](../../02-requirements/07-requirements-traceability-matrix.md) |
+
+**Suggested epic branch** `feature/ep01-foundation-and-local-runtime`
+
+Harish R creates the branch from `development` and merges it back after every story below is complete, verified and committed. Continue on the same branch across story conversations.
 
 ## Delivery outcome
 
@@ -20,7 +24,7 @@ Apply the [definition of done](../06-definition-of-done.md) to each story separa
 
 As a Developer, I can start StayInn from a clean checkout using Docker Compose.
 
-- **Start after** Planning approval. Use `feature/us01-01-project-scaffold`.
+- **Start after** Harish R merges the approved plan and creates the EP-01 branch.
 - **Technical tasks** — Build both images, private supporting services, Flyway and the shared accessible Angular layout with the supplied logo. Expose the landing page and proxied API documentation. Wire client generation, session and error infrastructure.
 - **Contracts** — API-DOC-01, API-DOC-02.
 - **Acceptance criteria** — AC-NFR-04, AC-NFR-06, AC-OPS-01.
@@ -30,7 +34,7 @@ As a Developer, I can start StayInn from a clean checkout using Docker Compose.
 
 As an Operator, I can build and deploy the selected revision once through Jenkins.
 
-- **Start after** US01-01. Use `feature/us01-02-verified-deployment`.
+- **Start after** US01-01.
 - **Technical tasks** — Implement the pipeline and deployment scripts in ARC-006. Pin the selected commit, scan the paired images and smoke test a separate Compose target. Archive evidence and test compatible rollback.
 - **Contracts** — API-DOC-01, API-DOC-02.
 - **Acceptance criteria** — AC-OPS-02, AC-NFR-03.
@@ -41,3 +45,4 @@ As an Operator, I can build and deploy the selected revision once through Jenkin
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 15 story objectives, tasks, acceptance and verification. |
+| 1.0 | 2026-12-29 | Harish R | Approve the epic and use a shared branch for all its stories under DEC-220. |

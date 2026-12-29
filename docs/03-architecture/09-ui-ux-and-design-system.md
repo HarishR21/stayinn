@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Doc ID | ARC-009 |
-| Status | Draft |
-| Version | 0.1 |
+| Status | Approved |
+| Version | 1.0 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -78,3 +78,4 @@ Apply NFR-UI-01 and NFR-ACC-01 across all three portals. Check keyboard navigati
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 14 logo palette, typography, accessible portal layouts and three-step checkout. |
+| 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |

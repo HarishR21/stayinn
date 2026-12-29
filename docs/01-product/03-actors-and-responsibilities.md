@@ -4,8 +4,8 @@
 |---|---|
 | **Doc ID** | `PRD-003` |
 | **Title** | Actors and Responsibilities |
-| **Status** | `Draft` |
-| **Version** | `0.10` |
+| **Status** | `Approved` |
+| **Version** | `1.0` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -128,3 +128,4 @@ stateDiagram-v2
 | 0.8 | 2026-12-29 | Harish R | Round 9 front desk and scheduler duties. |
 | 0.9 | 2026-12-29 | Harish R | Round 10 review, commission and dashboard responsibilities. |
 | 0.10 | 2026-12-29 | Harish R | Round 11 notification and job responsibilities. |
+| 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |

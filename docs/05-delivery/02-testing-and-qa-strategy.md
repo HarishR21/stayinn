@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Doc ID | DEL-002 |
-| Status | Draft |
-| Version | 0.1 |
+| Status | Approved |
+| Version | 1.0 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -45,3 +45,4 @@ Record pass, failure, blocked or unrun status per check with evidence. A failure
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 15 verification cadence, compulsory race tests and release checks. |
+| 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |

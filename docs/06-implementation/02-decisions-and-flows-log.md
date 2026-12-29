@@ -210,8 +210,8 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-201` | 2026-12-29 | Money | Use decimal strings for monetary JSON fields. | Preserve exact amounts across clients and services. | `Locked` |
 | `DEC-202` | 2026-12-29 | Dates | Use ISO calendar dates and UTC event timestamps. | Evaluate local cutoffs in each hotel time zone. | `Locked` |
 | `DEC-203` | 2026-12-29 | Feature delivery | Implement one complete end-to-end outcome at a time. | Keep the app runnable, preserve earlier journeys and hide incomplete actions. | `Locked` |
-| `DEC-204` | 2026-12-29 | Branches | Use development for integration, main for releases, feature/* for stories and fix/* for corrections. | Isolate unfinished work. | `Locked` |
-| `DEC-205` | 2026-12-29 | Naming | Name story branches feature/usNN-NN-short-description. | Example feature/us01-01-project-scaffold. | `Locked` |
+| `DEC-204` | 2026-12-29 | Branches | Use development for integration, main for releases, feature/* for stories and fix/* for corrections. | Isolate unfinished work. | `SUPERSEDED by DEC-220` |
+| `DEC-205` | 2026-12-29 | Naming | Name story branches feature/usNN-NN-short-description. | Example feature/us01-01-project-scaffold. | `SUPERSEDED by DEC-220` |
 | `DEC-206` | 2026-12-29 | Sessions | Use one implementation conversation per user story. | Read context, discuss first and update the trackers before handoff. | `Locked` |
 | `DEC-207` | 2026-12-29 | Commits | Make multiple coherent commits within a feature when appropriate. | Keep one focused commit per planning round. | `Locked` |
 | `DEC-208` | 2026-12-29 | Backlog | Group stories by epic with technical tasks, acceptance criteria and test cases. | Maintain an index and one detailed file per epic. | `Locked` |
@@ -225,6 +225,8 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-216` | 2026-12-29 | Local run | Build and start the application in local Docker Compose independently of Jenkins. | Use separate local data and configuration. | `Locked` |
 | `DEC-217` | 2026-12-29 | Completion | Require a usable outcome, passing relevant tests, access checks, API docs and implementation records before marking a story done. | Use DEL-006 and report missing checks. | `Locked` |
 | `DEC-218` | 2026-12-29 | Delivery risk | Prioritize complete mandatory journeys, simplify optional visual polish first and report risks immediately. | No mandatory requirement may be cut. | `Locked` |
+| `DEC-219` | 2026-12-29 | Approval | Approve sections 01 through 05 as the v1.0 planning baseline. | Implementation evidence, integration checks and final seed details remain open. | `Locked` |
+| `DEC-220` | 2026-12-29 | Branches | Harish R creates one branch per epic from development and merges it back after every story is complete, verified and committed. | Supersedes DEC-204 and DEC-205. Keep separate story commits, main for releases and fix/* for corrections. Epic branch names are suggestions. | `Locked` |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 
@@ -276,7 +278,7 @@ See [ARC-009](../03-architecture/09-ui-ux-and-design-system.md), [modules](../04
 
 ### 2.10 Delivery workflow
 
-See the [backlog](../05-delivery/05-product-backlog.md), [done criteria](../05-delivery/06-definition-of-done.md) and [operations](../03-architecture/06-deployment-and-operations.md) for DEC-203 through DEC-218. One conversation covers one complete story. Keep the app runnable locally with Compose. Manual Jenkins start on any branch approves the selected revision and target subject to all checks. Defer final seed preparation until after feature implementation.
+See the [backlog](../05-delivery/05-product-backlog.md), [done criteria](../05-delivery/06-definition-of-done.md) and [operations](../03-architecture/06-deployment-and-operations.md) for DEC-203 through DEC-218. Under DEC-220 Harish R creates and merges each epic branch. One conversation covers one complete story. Commit each story on the same epic branch. Keep the app runnable locally with Compose. Manual Jenkins start on any branch approves the selected revision and target subject to all checks. Defer final seed preparation until after feature implementation.
 
 ---
 

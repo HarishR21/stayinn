@@ -6,14 +6,14 @@
 | **Tech Direction** | Spring Boot modular monolith, Angular 22, PostgreSQL 17, Docker Compose and Jenkins |
 | **Timeline** | 29 Dec 2026 – 31 Dec 2026 (evening submission) |
 | **Source Baseline** | [requirements/hotel-booking-platform.md](./requirements/hotel-booking-platform.md) |
-| **Status** | Planning documented, pending implementation review (`v0.5`) |
+| **Status** | Approved planning baseline (`v1.0`) |
 | **Last Updated** | 2026-12-29 |
 
 ---
 
 ## Documentation Structure
 
-This is the planned structure. See [implementation status](06-implementation/01-implementation-status.md) for progress. The [working agreement](06-implementation/00-project-working-agreement.md) governs discussion, verification and one commit per planning round.
+The 43 product, requirements, architecture, API and delivery documents in sections 01 through 05 form the approved v1.0 baseline. Approval covers the plan. [Implementation checks](01-product/05-assumptions-and-open-questions.md) remain open until verified. See [implementation status](06-implementation/01-implementation-status.md) for progress. The [working agreement](06-implementation/00-project-working-agreement.md) governs discussion, verification and one commit per planning round.
 
 ```text
 docs/
@@ -92,6 +92,7 @@ docs/
 | Errors / Issues | `ERR-NNN` | `ERR-001` |
 | Acceptance criteria | AC-<MOD>-NN | AC-BKG-01 |
 | Epics | EP-NN | EP-01 |
+| Epic branch (suggested) | `feature/epNN-epic-name` | `feature/ep01-foundation-and-local-runtime` |
 | User stories | US<epic>-<story> | US01-01 |
 | Test cases | TC-<story ID> or TC-<AREA>-NN | TC-US01-01, TC-AVL-03 |
 | Sessions | SES-NNN | SES-001 |

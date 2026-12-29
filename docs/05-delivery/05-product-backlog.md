@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Doc ID | DEL-005 |
-| Status | Draft |
-| Version | 0.1 |
+| Status | Approved |
+| Version | 1.0 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -12,7 +12,9 @@
 
 ## How to use this backlog
 
-The implementation unit is one user story in one conversation. Work down the list in dependency order. Each linked epic contains tasks, acceptance IDs and test cases. Start from a running revision, add one complete capability and keep the previous capabilities working. A technical story has an executable operator outcome. All stories are planned until verified in [implementation status](../06-implementation/01-implementation-status.md).
+Harish R creates one branch per epic from `development`. Each epic lists a suggested branch name. Work on that branch across all its stories. Use one conversation per story and finish its verification and commits before starting the next story. Harish R merges the epic into `development` only after all its stories are complete and committed.
+
+Work down the list in dependency order. Each linked epic contains tasks, acceptance IDs and test cases. Start from a running revision, add one complete capability and keep the previous capabilities working. A technical story has an executable operator outcome. All stories are planned until verified in [implementation status](../06-implementation/01-implementation-status.md).
 
 Each story includes its own schema changes, server rules and access checks, generated client changes, usable UI, failure handling, audit, applicable events and jobs, tests and documentation. Only include layers the outcome needs. Hide future actions until they work. Run affected journeys again as later dependencies arrive. Keep temporary test fixtures isolated from final seed data.
 
@@ -36,10 +38,11 @@ Each story includes its own schema changes, server rules and access checks, gene
 - Registration includes logout. Early role dashboards provide real profile, status or list views. Use isolated fixtures to test an Admin or a future booking constraint, then rerun against the integrated workflow. Never ship a bypass.
 - A quote reserves nothing. Enable booking when creation, trip retrieval and cancellation work together. Offer online checkout only alongside payment failure, expiry, reconciliation and refunds. Verify standard paid cancellation in US07-01 before extending settlement handling in US07-02.
 - Create the outbox, delivery worker and required messages with the first relevant event. Add subsequent producers with their stories. Include expiry and no-show rules with affected operations. EP-10 verifies the full matrix and completes inbox controls.
-- The previous working revision remains the recovery option if a story is incomplete. Leave failed work on its branch and record the exact blocker. The release still requires every mandatory outcome.
+- The previous working revision remains the recovery option if a story is incomplete. Keep failed work on the epic branch and record the exact blocker. The release still requires every mandatory outcome.
 
 ## Revision history
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 15 ordered index for 30 stories across 11 epics. |
+| 1.0 | 2026-12-29 | Harish R | Approve the backlog and record epic branch ownership and merge timing. |

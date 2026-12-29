@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Doc ID | REQ-005 |
-| Status | Draft |
-| Version | 0.7 |
+| Status | Approved |
+| Version | 1.0 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -93,3 +93,4 @@ An email attempt fails after booking confirmation. The booking and successful in
 | 0.5 | 2026-12-29 | Harish R | Round 9 arrival, departure and no-show journeys. |
 | 0.6 | 2026-12-29 | Harish R | Round 10 review and Admin reporting journeys. |
 | 0.7 | 2026-12-29 | Harish R | Round 11 inbox and asynchronous delivery. |
+| 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |

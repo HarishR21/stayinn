@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Doc ID | ARC-005 |
-| Status | Draft |
-| Version | 0.7 |
+| Status | Approved |
+| Version | 1.0 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 04 and 05](../requirements/hotel-booking-platform.md) |
@@ -114,3 +114,4 @@ Automatic and authorized manual runs share the same job logic. Recheck eligibili
 | 0.5 | 2026-12-29 | Harish R | Round 10 consistent review publication and rate snapshots. |
 | 0.6 | 2026-12-29 | Harish R | Round 11 outbox and scheduled job coordination. |
 | 0.7 | 2026-12-29 | Harish R | Round 13 PostgreSQL locking and schema references. |
+| 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |

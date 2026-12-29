@@ -136,3 +136,10 @@ Short chronological log so each new Codex conversation knows where the previous 
 
 - Added [README.md](../../README.md) after the Round 15 commit 3d72944. It summarizes the planned product, architecture, local Compose workflow, configuration, QA and outstanding delivery work.
 - Verified local links, logo path and consistency with ARC-006. The scaffold, runtime and tests are pending. Next discuss US01-01 and update the root README with verified commands as the implementation progresses.
+
+### SES-018 - 2026-12-29 - Planning approval and epic branches
+
+- DEC-219 approves the 43 planning documents under docs/01-product through docs/05-delivery as v1.0. The master remains unchanged. Implementation checks OQ-01 to OQ-06 remain open.
+- DEC-220 supersedes the story branch instructions in DEC-204, DEC-205 and SES-016. Harish R creates and merges one branch per epic. Use one conversation per story and commit each story separately. Keep the same branch until every story in that epic is verified and committed.
+- Reviewed document revisions, links, master coverage, API and acceptance mappings, 11 epic branches and 30 stories. No application build, deployment or merge performed.
+- Next verify the planning merge is present on the EP-01 branch created by Harish R. Discuss [US01-01](../05-delivery/epics/01-foundation-and-local-runtime.md#us01-01-project-scaffold) before editing. US01-02 follows on that same branch.

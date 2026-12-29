@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Doc ID | ARC-010 |
-| Status | Draft |
-| Version | 0.2 |
+| Status | Approved |
+| Version | 1.0 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -38,3 +38,4 @@ Use provider test doubles for deterministic unit tests, PostgreSQL integration t
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 13 API generation and external service boundaries. |
 | 0.2 | 2026-12-29 | Harish R | Round 14 Connect OpenAPI generation to planned operations and errors. |
+| 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |

@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Doc ID | REQ-003 |
-| Status | Draft |
-| Version | 0.5 |
+| Status | Approved |
+| Version | 1.0 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01, 02 H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -64,7 +64,7 @@ FR-AUT-08. Protect routes and API operations. Public discovery is available with
 
 For every request resolve ownership from stored relationships. Check nested IDs against the same hotel. Never rely on a client-supplied owner or role. Apply [suspension rules](../01-product/04-business-requirements.md) independently. Pending and rejected Partner exceptions are limited to FR-AUT-03. Admins cannot override bookings or perform desk work. Manual triggers run only normal SYSTEM eligibility checks under BR-JOB-02 and are disabled in production. Inbox links confer no additional permissions.
 
-Apply [NFR-API-01](04-non-functional-requirements.md#operations-and-error-handling) to access failures. Under the [draft Problem Details mapping](../04-modules-and-api/03-api-standards-and-error-handling.md#problem-details), return HTTP 401 for missing or expired authentication and 403 for denied access. Do not expose another account's data or perform any mutation on denial.
+Apply [NFR-API-01](04-non-functional-requirements.md#operations-and-error-handling) to access failures. Under the [Problem Details mapping](../04-modules-and-api/03-api-standards-and-error-handling.md#problem-details), return HTTP 401 for missing or expired authentication and 403 for denied access. Do not expose another account's data or perform any mutation on denial.
 
 ## Audit and verification
 
@@ -96,3 +96,4 @@ FR-AUT-09. Record login successes and failures, password changes and resets, acc
 | 0.3 | 2026-12-29 | Harish R | Round 11 recipient isolation and environment-restricted job requests. |
 | 0.4 | 2026-12-29 | Harish R | Round 12 shared API error and security requirements. |
 | 0.5 | 2026-12-29 | Harish R | Round 14 Reference the shared Problem Details contract. |
+| 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
