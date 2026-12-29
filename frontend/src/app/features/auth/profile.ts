@@ -4,11 +4,12 @@ import { Router } from '@angular/router';
 import { TitleCasePipe } from '@angular/common';
 import { MatButton } from '@angular/material/button';
 import { firstValueFrom } from 'rxjs';
-import { AuthService, GuestProfile } from '../../api';
+import { PasswordForm } from './password-form';
+import { AuthService, GuestProfile, PasswordChange } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
 
 @Component({
-  imports: [MatButton,TitleCasePipe,ReactiveFormsModule],
+  imports: [MatButton,TitleCasePipe,ReactiveFormsModule,PasswordForm],
   template: `
     <section class="max-w-lg mx-auto my-8 border border-slate-200 rounded-3xl p-6 sm:p-10 wrap-anywhere">
       @if (access.restricted()) {
@@ -20,7 +21,7 @@ import { GuestAccess } from '../../core/guest-access';
         <p class="lead">{{access.session()?.role | titlecase}} account</p>
         <div class="flex items-center justify-between border-t border-slate-200 pt-4 mb-4">
           <h2 class="text-lg font-bold">Personal information</h2>
-          @if (!editing()) {
+          @if (!editing() && !changing()) {
             <button class="link" [disabled]="busy()" (click)="edit()">Edit</button>
           }
         </div>
@@ -61,6 +62,16 @@ import { GuestAccess } from '../../core/guest-access';
           <dt class="text-sm font-semibold">Mobile number</dt><dd>{{guest.mobile}}</dd>
         </dl>
         }
+        @if (!editing()) {
+          <section class="border-t border-slate-200 py-4">
+            <h2 class="text-lg font-bold mb-2">Security</h2>
+            @if (changing()) {
+              <password-form [busy]="busy()" (saved)="change($event)" (cancelled)="toggleChange(false)" />
+            } @else {
+              <button class="link" (click)="toggleChange(true)" [disabled]="busy()">Change password</button>
+            }
+          </section>
+        }
         @if (notice()) { <p class="my-3 text-emerald-800" role="status">{{notice()}}</p> }
         <button matButton="filled" [disabled]="busy()" (click)="signOut()">Sign out</button>
       } @else if (!error()) { <p role="status">Loading profile…</p> }
@@ -78,6 +89,30 @@ export default class Profile {
   profile = signal<GuestProfile | null>(null);
   error = signal('');
   busy = signal(false);
+
+  readonly changing = signal(false);
+
+  toggleChange(open:boolean) {
+    this.error.set('');
+    this.notice.set('');
+    this.changing.set(open);
+  }
+
+  async change(input:PasswordChange) {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      await firstValueFrom(this.api.csrf());
+      await firstValueFrom(this.api.changePassword(input));
+      this.profile.set(null);
+      this.access.clear();
+      await this.router.navigateByUrl('/login?changed=1',{replaceUrl:true});
+    } catch (e:any) {
+      if (e.status === 401 || e.status === 403) this.access.expire();
+      else this.error.set(e.error?.detail ?? 'Unable to change your password. Please try again.');
+    } finally { this.busy.set(false); }
+  }
 
   readonly editing = signal(false);
   readonly notice = signal('');

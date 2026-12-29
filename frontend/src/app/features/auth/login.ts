@@ -14,6 +14,7 @@ export default class Login {
   private api = inject(AuthService);
   private router = inject(Router);
   private host = inject(ElementRef);
+  readonly changed = inject(ActivatedRoute).snapshot.queryParamMap.has('changed');
   readonly expired = inject(ActivatedRoute).snapshot.queryParamMap.has('expired');
   readonly email = new FormControl('', {nonNullable:true, validators:[Validators.required, Validators.email, Validators.maxLength(254)]});
   readonly password = new FormControl('', {nonNullable:true, validators:[Validators.required,Validators.maxLength(128)]});

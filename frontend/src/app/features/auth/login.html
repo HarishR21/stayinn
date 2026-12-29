@@ -3,6 +3,9 @@
   <div class="panel">
     <h1>Welcome back</h1>
     <p class="lead">Sign in to your StayInn account.</p>
+    @if (changed) {
+      <p role="status">Password updated. Sign in with your new password.</p>
+    }
     @if (expired) {
       <p role="status">Your session has expired. Please sign in again.</p>
     }
