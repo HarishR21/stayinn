@@ -1,0 +1,30 @@
+@import 'tailwindcss';
+@import '@angular/material/prebuilt-themes/azure-blue.css';
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/plus-jakarta-sans/index.css';
+
+body { font-family: 'Inter Variable', sans-serif; color: #09224e; }
+a:hover { text-decoration: underline; }
+a:focus-visible { outline: 3px solid #036ee4; outline-offset: 4px; box-shadow: 0 0 0 4px white; }
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+  gap: 1.5rem;
+  height: 100%;
+  min-height: 62svh;
+  padding: 4rem 7%;
+  border-radius: 1.5rem;
+  color: white;
+  background: linear-gradient(90deg, #041a3df5, #041a3dc9 43%, #041a3d11 85%),
+              url('/resort.jpg') center / cover #09224e;
+}
+.hero h1 { font: 800 clamp(1.85rem, 5.6vw, 6rem)/1.08 'Plus Jakarta Sans Variable', sans-serif; letter-spacing: -.045em; }
+.hero p { max-width: 38ch; font-size: 1.125rem; }
+.hero .eyebrow { font-weight: 700; font-size: .8rem; letter-spacing: .17em; text-transform: uppercase; }
+.hero a { padding: .9rem 1.6rem; height: auto; background: white; color: #09224e; border-radius: 2rem; font: 650 1rem 'Inter Variable', sans-serif; }
+.hero a span { margin-left: .75rem; }
+@media (max-width: 760px) {
+  .hero { background-image: linear-gradient(#041a3dc9, #041a3dbf), url('/resort.jpg'); }
+}
