@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | EP-11 |
 | Status | Approved |
-| Version | 1.0 |
+| Version | 1.1 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../../requirements/hotel-booking-platform.md) |
@@ -24,7 +24,7 @@ Apply the [definition of done](../06-definition-of-done.md) to each story separa
 
 As an Operator, I can verify the completed app and recover a working copy.
 
-- **Start after** US10-02.
+- **Start after** US01-02 is verified and merged following EP-10 (DEC-224).
 - **Technical tasks** — Run full cross-role, security, accessibility, migration and load suites on isolated fixtures. After features, implement backup and test recovery on a separate target. Rehearse hosting and rollback.
 - **Contracts** — API-DOC-01, API-DOC-02.
 - **Acceptance criteria** — AC-NFR-01, AC-NFR-02, AC-NFR-03, AC-NFR-04, AC-NFR-05, AC-NFR-06, AC-NFR-07, AC-NFR-08, AC-NFR-09, AC-NFR-10, AC-OPS-02.
@@ -46,3 +46,4 @@ As an Operator, I can release the verified application with the final dataset.
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 15 story objectives, tasks, acceptance and verification. |
 | 1.0 | 2026-12-29 | Harish R | Approve the epic and use a shared branch for all its stories under DEC-220. |
+| 1.1 | 2026-12-29 | Harish R | Require verified deployment before release rehearsal. |

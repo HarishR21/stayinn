@@ -76,7 +76,7 @@ Landing image from [Unsplash](https://images.unsplash.com/photo-1571896349842-33
 
 One implementation conversation covers one [user story](docs/05-delivery/05-product-backlog.md). Each completed story must leave a runnable application and preserve earlier workflows. See the [definition of done](docs/05-delivery/06-definition-of-done.md) and [traceability matrix](docs/02-requirements/07-requirements-traceability-matrix.md).
 
-Harish R creates one branch per epic from `development`. Commit each verified story on that branch. Harish R merges it into `development` after all the epic's stories are complete and committed. Use `main` for releases and `fix/*` for corrections. The planned [Jenkins pipeline](docs/03-architecture/06-deployment-and-operations.md) starts manually from any branch. Starting the run approves deployment of the selected commit to the selected target only if all checks pass.
+Harish R creates one branch per epic from `development`. Commit each verified story on that branch. Harish R merges completed epics into `development`. The [EP-01 exception](docs/05-delivery/05-product-backlog.md) allows the verified scaffold to merge before Guest registration. US01-02 follows EP-10 and must pass before EP-11. Use `main` for releases and `fix/*` for corrections. The planned [Jenkins pipeline](docs/03-architecture/06-deployment-and-operations.md) starts manually from any branch. Starting the run approves deployment of the selected commit to the selected target only if all checks pass.
 
 | State | Scope |
 |---|---|

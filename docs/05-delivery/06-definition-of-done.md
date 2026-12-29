@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | DEL-006 |
 | Status | Approved |
-| Version | 1.0 |
+| Version | 1.1 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -29,6 +29,8 @@ If a required check is unrun or failing, keep the story **In progress** or **Blo
 
 Check that every story in the epic meets the story criteria and has its own recorded commits. Recheck the combined workflows on the final epic revision. Record the branch, revision, results and any outstanding issues in the handoff. Keep the epic open if any story remains incomplete. Harish R merges the finished branch into `development` and creates the next epic branch.
 
+Under DEC-224, Harish R may merge the verified US01-01 scaffold into `development` while EP-01 remains open. After EP-10, Harish R creates a fresh branch from updated `development` for US01-02. Verify and merge that story before EP-11. All other epics retain the normal merge rule. The scaffold merge does not satisfy AC-OPS-02 or TC-US01-02.
+
 ## Release completion
 
 Require all mandatory stories and checks, the full [release checklist](04-deliverables-and-seed-data.md), the three coverage measures, browser and load evidence, post-feature recovery verification and a successful manual pipeline for the selected revision. Record the externally verified application and documentation URLs. Record remaining limitations honestly. Track monthly availability after launch.
@@ -39,3 +41,4 @@ Require all mandatory stories and checks, the full [release checklist](04-delive
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 15 story and release acceptance gates. |
 | 1.0 | 2026-12-29 | Harish R | Approve completion criteria and distinguish story commits from the epic merge. |
+| 1.1 | 2026-12-29 | Harish R | Distinguish the early scaffold merge from EP-01 completion. |

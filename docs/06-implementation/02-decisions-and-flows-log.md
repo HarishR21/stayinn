@@ -226,10 +226,11 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-217` | 2026-12-29 | Completion | Require a usable outcome, passing relevant tests, access checks, API docs and implementation records before marking a story done. | Use DEL-006 and report missing checks. | `Locked` |
 | `DEC-218` | 2026-12-29 | Delivery risk | Prioritize complete mandatory journeys, simplify optional visual polish first and report risks immediately. | No mandatory requirement may be cut. | `Locked` |
 | `DEC-219` | 2026-12-29 | Approval | Approve sections 01 through 05 as the v1.0 planning baseline. | Implementation evidence, integration checks and final seed details remain open. | `Locked` |
-| `DEC-220` | 2026-12-29 | Branches | Harish R creates one branch per epic from development and merges it back after every story is complete, verified and committed. | Supersedes DEC-204 and DEC-205. Keep separate story commits, main for releases and fix/* for corrections. Epic branch names are suggestions. | `Locked` |
+| `DEC-220` | 2026-12-29 | Branches | Harish R creates one branch per epic from development and merges it back after every story is complete, verified and committed. | Supersedes DEC-204 and DEC-205. Keep separate story commits, main for releases and fix/* for corrections. Epic branch names are suggestions. | `EP-01 branch rule SUPERSEDED by DEC-224` |
 | `DEC-221` | 2026-12-29 | Local development | Use https://localhost:8443 and an external C:\All\Config\stayinn\local.env with a locally trusted certificate. Keep 8090 available for the proposed tunnel origin. | Isolate development secrets, ports and persistent data. | `Locked` |
 | `DEC-222` | 2026-12-29 | Delivery | Supply verification stages and smoke scripts in US01-01. Complete and prove the manual pipeline and recovery in US01-02. | Reconcile DEC-185 with EP-01 and DEL-005. | `Locked` |
 | `DEC-223` | 2026-12-29 | Git | Use feat(US01-01-T01) style task references with descriptive bullets. Commit as each task is built. | Harish R requested numbered task commits within the story. | `Locked` |
+| `DEC-224` | 2026-12-29 | Delivery order | Merge US01-01 before EP-02. Defer US01-02 until after EP-10 and require it before EP-11. Harish R creates the follow-up branch from updated development and handles both merges. | Prioritize feature delivery with local Compose. EP-01 stays open until deployment verification passes. | `Locked` |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 
@@ -281,7 +282,7 @@ See [ARC-009](../03-architecture/09-ui-ux-and-design-system.md), [modules](../04
 
 ### 2.10 Delivery workflow
 
-See the [backlog](../05-delivery/05-product-backlog.md), [done criteria](../05-delivery/06-definition-of-done.md) and [operations](../03-architecture/06-deployment-and-operations.md) for DEC-203 through DEC-218. Under DEC-220 Harish R creates and merges each epic branch. One conversation covers one complete story. Commit each story on the same epic branch. Keep the app runnable locally with Compose. Manual Jenkins start on any branch approves the selected revision and target subject to all checks. Defer final seed preparation until after feature implementation.
+See the [backlog](../05-delivery/05-product-backlog.md), [done criteria](../05-delivery/06-definition-of-done.md) and [operations](../03-architecture/06-deployment-and-operations.md) for DEC-203 through DEC-218. Under DEC-220 Harish R creates and merges each epic branch. One conversation covers one complete story. Commit each story on the same epic branch except for the EP-01 split under DEC-224. Keep the app runnable locally with Compose. Manual Jenkins start on any branch approves the selected revision and target subject to all checks. Defer final seed preparation until after feature implementation.
 
 ---
 

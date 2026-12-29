@@ -27,12 +27,14 @@ Updated 2026-12-29 | Planning baseline v1.0 approved | Application delivery due 
 
 ## Implementation queue
 
-**Next for discussion** is [US01-02 Verified deployment](../05-delivery/epics/01-foundation-and-local-runtime.md#us01-02-verified-deployment) on feature/ep01-foundation-and-local-runtime. Planning merge 8103242 is present. Harish R handles the epic merge after both stories pass.
+**Next for discussion** is [US02-01 Guest registration](../05-delivery/epics/02-identity-and-sessions.md#us02-01-guest-registration). Harish R will merge the current scaffold branch into `development` and create `feature/ep02-identity-and-sessions` from it. Verify the branch and scaffold before editing. EP-01 remains partially complete under DEC-224.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
 | US01-01 | Done | TC-US01-01 passed. See SES-019 and verification below. |
-| US01-02 through US11-02 | Planned | Track each story separately as work starts. Include branch, revision, tests, results, gaps and next step. |
+| US02-01 through US10-02 | Planned | Start with Guest registration and follow the backlog in order. |
+| US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
+| US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
 **Schedule risk RSK-01** is high. Twenty-nine unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
 
