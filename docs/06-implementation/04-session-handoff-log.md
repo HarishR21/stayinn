@@ -1,0 +1,145 @@
+# Session Handoff Log
+
+Short chronological log so each new Codex conversation knows where the previous one stopped and what to do next.
+
+---
+
+## Entry Template
+
+```markdown
+### `SES-NNN` — YYYY-MM-DD — <Short Focus>
+- **Completed:** Bullet list with file paths / IDs
+- **Decisions / Changes:** Reference `DEC-NNN` / `ERR-NNN` if any
+- **Open / Blockers:** Anything unresolved
+- **Next Recommended Step:** Exact task for the next session
+```
+
+---
+
+## Sessions
+
+### SES-001 - 2026-12-29 - Round 1 product scope
+
+- Updated AGENTS.md, docs/README.md, docs/01-product/ and docs/06-implementation/. See the working agreement for discussion and commit rules.
+- DEC-021 supersedes DEC-004. Each hotel has one owner. DEC-022 and DEC-023 cover web portals and delivery. Keep DEC-002 and DEC-003.
+- Documentation only. Ownership references reviewed against master sections 01, 03 and 04. No application tests run.
+- Next discuss Round 2 actors and onboarding before editing. See 01-implementation-status.md for pending rule reviews. Resume in this planning conversation after compaction.
+
+### SES-002 - 2026-12-29 - Round 2 actors and onboarding
+
+- Updated PRD-001 and PRD-003 in docs/01-product/ and started PRD-004. DEC-024 through DEC-032 extend existing onboarding and Admin permissions.
+- Q5 and Q10 together allow discarding unsubmitted input without a persisted DRAFT. Q6 restricts approved hotel edits. Rejected applications retain DEC-006 resubmission.
+- Documentation only. Check links, staged diff and master integrity before commit. No application tests.
+- Next discuss Round 3 identity and authorization, including account approval, deactivation and correction of locked fields. See 01-implementation-status.md.
+
+### SES-003 - 2026-12-29 - Round 3 authentication
+
+- Added docs/02-requirements/03-auth-and-rbac-matrix.md (REQ-003). Updated PRD-001, PRD-003, PRD-004 and DEC-033 through DEC-043.
+- Unverified accounts use email OTP only. Account approval remains separate. Restricted approved hotel fields stay immutable for Admins too.
+- Documentation only. No application tests. Verify local links, decision IDs, whitespace and master integrity before committing.
+- Next resolve REQ-003 open questions, then discuss Round 4 catalog and inventory. Do not silently choose OTP limits or change hotel states.
+
+### SES-004 - 2026-12-29 - Round 3.1 verification and account lifecycle
+
+- Updated docs/02-requirements/03-auth-and-rbac-matrix.md and docs/01-product/04-business-requirements.md. DEC-044 through DEC-050 cover all seven answers. DEC-048 supersedes DEC-040.
+- Verify public registrations via OTP before activation. Invite additional Admins by email. All verified roles may use either login method. Demo accounts are preverified.
+- Documentation only. Local links and decision references checked. No application tests.
+- Next discuss Round 4 catalog and inventory before editing. See 01-implementation-status.md for remaining rule reviews.
+
+### SES-005 - 2026-12-29 - Round 4 catalog and inventory
+
+- Added docs/02-requirements/02-business-rules.md (REQ-002). Updated PRD-001, PRD-002, PRD-004 and DEC-051 through DEC-066. Use Harish R for future author entries per the working agreement and template.
+- Count active physical rooms. Keep holds separate. Check simultaneous whole-stay feasibility before reserving and again on schedule or assignment changes. Assign numbers at check-in.
+- Basic uploads are in scope. Choose local MinIO or a free cloud option during architecture planning. FUT-09 covers resizing and CDN delivery.
+- Planning only. Local links, all 16 decision references, example counts and both continuity scenarios passed documentation checks. No application tests.
+- Next discuss Round 5 search and discovery, especially per-room guest limits versus DEC-013. See 01-implementation-status.md for pending items.
+
+### SES-006 - 2026-12-29 - Round 5 search and discovery
+
+- Added docs/02-requirements/01-srs.md, 05-use-cases-and-user-journeys.md and 06-acceptance-criteria.md. Updated REQ-002, PRD-004 and DEC-067 through DEC-087.
+- DEC-069 supersedes DEC-013. Check each room independently, with at least one adult per booking. Cards show the lowest eligible combination including GST before coupons. Guests choose manually. Reconfirm price changes in either direction.
+- Documentation checks cover links, IDs and sample calculations. No application tests.
+- Next discuss Round 6 booking creation, boundaries under DEC-014, overlap and hold behavior before editing.
+
+### SES-007 - 2026-12-29 - Round 6 booking and concurrency
+
+- Updated PRD-001, PRD-003, PRD-004, REQ-001, REQ-002, REQ-005 and REQ-006. Added docs/03-architecture/05-state-machines-and-concurrency.md. See DEC-088 through DEC-097.
+- Always enforce total, adult and child limits per room. Category limits default to total on setup. Retain the day 180 checkout limit. Same-day creation is interpreted as before 22:00 hotel local time.
+- Use pessimistic locks, Guest-scoped creation keys and private provisional allocations. At the ten-minute deadline payment is too late even between sweeps.
+- Documentation checks cover occupancy examples, bounds, state and decision coverage, local links and Git diff. No application or database race tests run.
+- Next discuss Round 7 nightly pricing, GST, coupon usage and rounding before editing. See 01-implementation-status.md for remaining issues.
+
+### SES-008 - 2026-12-29 - Round 7 pricing and coupons
+
+- Updated PRD-001, PRD-003, PRD-004, REQ-001, REQ-002, REQ-005, REQ-006 and ARC-005. See DEC-098 through DEC-108 and the worked weekend example in docs/02-requirements/02-business-rules.md.
+- Charge GST per discounted room-night. Reserve usage on pending payment and consume on confirmation. For zero due, record pending and successful confirmation atomically without gateway interaction.
+- Documentation checks cover pricing arithmetic, local references, decisions and staged changes. No application or database race tests run.
+- Next discuss Round 8 payments, the exact 24-hour boundary, refunds and date changes. See 01-implementation-status.md for the proposed paise tie-break and remaining issues.
+
+### SES-009 - 2026-12-29 - Round 8 payments, cancellations and date changes
+
+- Updated PRD-001, PRD-003, PRD-004, REQ-001, REQ-002, REQ-005, REQ-006 and ARC-005. DEC-109 supersedes DEC-017. DEC-122 confirms largest remainder allocation with date and room tie-breaks.
+- Retain the first night at exactly 24 hours. See the worked refund example in docs/02-requirements/02-business-rules.md. One successful same-duration move only. Preserve the original stay during additional payment.
+- Documentation checks cover references, decision IDs, time boundaries, refund arithmetic and overlapping dates. No gateway integration or database tests run.
+- Next discuss Round 9 front desk and no-shows. Include the unpaid desk price adjustment question from 01-implementation-status.md. Keep the master unchanged.
+
+### SES-010 - 2026-12-29 - Round 9 front desk and no-shows
+
+- Updated PRD-001, PRD-003, PRD-004, REQ-001, REQ-002, REQ-005, REQ-006 and ARC-005. DEC-123, DEC-130 and DEC-131 supersede DEC-019. DEC-129 resolves unpaid desk repricing.
+- Check in all rooms from 12:00 until 23:59 exclusive after full settlement. At 23:59 retain the first night for no-shows. Early checkout through 11:00 releases that night's inventory, later departures release subsequent nights only. Never auto-check out.
+- Planning checks cover references, decision IDs, example times and financial calculations. No application, scheduler or database tests run.
+- Next discuss Round 10 reviews, reports and settlement. Distinguish consumed inventory, actual occupancy and retained charges. See docs/02-requirements/02-business-rules.md and 01-implementation-status.md.
+
+### SES-011 - 2026-12-29 - Round 10 reviews and reporting
+
+- Updated PRD-001, PRD-003, PRD-004, REQ-001, REQ-002, REQ-005, REQ-006 and ARC-005. DEC-135 through DEC-147 cover reviews, metrics, rate snapshots and payouts.
+- Reviews publish once per checked-out booking. Separate occupied revenue from retained charges, and revenue from cash collection. See docs/02-requirements/02-business-rules.md for formulas and the no-show example.
+- Documentation checks cover links, decision and acceptance coverage, sample rates and settlement arithmetic. No application or database tests run.
+- Next discuss Round 11 notifications and automation. Reconcile DEC-018 job triggers and DEC-020 Admin permissions before implementation.
+
+### SES-012 - 2026-12-29 - Round 11 notifications and automation
+
+- Updated PRD-001, PRD-003, PRD-004, REQ-001, REQ-002, REQ-003, REQ-005, REQ-006 and ARC-005. See DEC-148 through DEC-157. DEC-154 and DEC-155 supersede DEC-018 without granting direct booking powers.
+- See docs/02-requirements/02-business-rules.md for the recipient matrix, retry timing and seven scheduled jobs. Production disables manual triggers.
+- Documentation checks cover recipients, schedules, retries, references and decision IDs. No application, SMTP or worker integration tests run.
+- Next discuss Round 12 application non-functional requirements. Follow the updated working agreement and leave assessment and recording to Harish R.
+
+### SES-013 - 2026-12-29 - Round 12 non-functional requirements
+
+- Added docs/02-requirements/04-non-functional-requirements.md. Updated PRD-004, REQ-001, REQ-002, REQ-003 and REQ-006. See DEC-158 through DEC-169.
+- Target 100 concurrent active users. Prioritize application features. Keep persistence and versioned migrations from the start. Defer backup and recovery work until features are complete, with restore verification before release.
+- Documentation checks cover local references, requirement IDs, decision coverage and target values. These targets have not been measured against a running application.
+- Next discuss Round 13 technology and architecture. Preserve the Spring Boot and session decisions. See 01-implementation-status.md for pending choices.
+
+### SES-014 - 2026-12-29 - Round 13 application architecture
+
+- Added docs/03-architecture/ ARC-001 to ARC-004, ARC-006 to ARC-008 and ARC-010. Updated ARC-005 and DEC-170 through DEC-185. See ARC-006 for Compose and Jenkins details.
+- Angular and Spring Boot run in separate containers. Use the existing host tunnel for one public origin under harishr.tech. Jenkins is the sole CI service with manual deployment. Generate and commit Angular API clients. Create runnable files with the app scaffold. Follow the NexusBank Jenkinsfile.dev pattern with two images, parallel tests, Trivy, manual approval, smoke checks and compatible rollback.
+- Verified Docker Engine 29.10.1 (Linux), Compose v5.8.1 and running Jenkins and Cloudflared Windows services. No application build, pipeline, live routing, DNS changes or external deployment. Check Jenkins agent access separately.
+- Next discuss Round 14 UI, modules and API contracts before editing. Preserve the app-only planning scope. See 01-implementation-status.md for open technical choices.
+
+### SES-015 - 2026-12-29 - Round 14 design, modules and APIs
+
+- Added docs/03-architecture/09-ui-ux-and-design-system.md, the supplied docs/templates/stayinn-logo-001.png and docs/04-modules-and-api/01 through 03. See DEC-186 through DEC-202. Updated the index, REQ-003, ARC-003, ARC-004 and ARC-010.
+- Use navy #09224E and blue #036EE4, a light theme, three Guest checkout steps and Admin-only Chart.js reports. API-001 lists 94 planned operations including documentation routes. API-002 defines typed results, Problem Details and draft request conventions.
+- Documentation checks cover internal links, palette contrast, decision and operation IDs, unique method/path pairs and JSON examples. No running application, generated client or rendered accessibility tests yet.
+- Next discuss Round 15 delivery, QA, seed data, risks and planning review. Keep the master unchanged. Confirm delivery assumptions before editing. Scaffold only after planning approval.
+
+### SES-016 - 2026-12-29 - Round 15 delivery and application planning review
+
+- Added PRD-005, PRD-006, REQ-007, DEL-001 to DEL-006 and 11 epic files under docs/05-delivery/epics. Updated REQ-001, REQ-006, ARC-006, the index, working agreement and trackers. See DEC-203 through DEC-218.
+- One implementation conversation per story, complete outcomes and coherent stage commits. Manual Jenkins start from any branch approves only the pinned revision and target after successful checks. Local Compose runs independently. Defer final seed choices and loading until after features. The three cities are Chennai, Coimbatore and Bengaluru.
+- Documentation checks cover links, 30 stories, 58 business rules, 69 functional requirements, 16 non-functional requirements, 94 operations and 94 acceptance criteria. No application code, tests, hosting, seed load or infrastructure execution yet. RSK-01 remains open for the 31 December evening target.
+- Next discuss US01-01 in docs/05-delivery/epics/01-foundation-and-local-runtime.md and the integration base for feature/us01-01-project-scaffold. Read PRD-005, ARC-006 and TC-US01-01. Preserve this planning history when starting from development. No branch change or merge performed during planning.
+
+### SES-017 - 2026-12-29 - Repository README
+
+- Added [README.md](../../README.md) after the Round 15 commit 3d72944. It summarizes the planned product, architecture, local Compose workflow, configuration, QA and outstanding delivery work.
+- Verified local links, logo path and consistency with ARC-006. The scaffold, runtime and tests are pending. Next discuss US01-01 and update the root README with verified commands as the implementation progresses.
+
+### SES-018 - 2026-12-29 - Planning approval and epic branches
+
+- DEC-219 approves the 43 planning documents under docs/01-product through docs/05-delivery as v1.0. The master remains unchanged. Implementation checks OQ-01 to OQ-06 remain open.
+- DEC-220 supersedes the story branch instructions in DEC-204, DEC-205 and SES-016. Harish R creates and merges one branch per epic. Use one conversation per story and commit each story separately. Keep the same branch until every story in that epic is verified and committed.
+- Reviewed document revisions, links, master coverage, API and acceptance mappings, 11 epic branches and 30 stories. No application build, deployment or merge performed.
+- Next verify the planning merge is present on the EP-01 branch created by Harish R. Discuss [US01-01](../05-delivery/epics/01-foundation-and-local-runtime.md#us01-01-project-scaffold) before editing. US01-02 follows on that same branch.

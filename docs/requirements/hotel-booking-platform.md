@@ -58,6 +58,10 @@ All rules must be enforced on the server, not only in the UI. Where a rule leave
    3. If a room type is more than 80% sold for a night, that night costs 15% more. 
 
    4. For a stay starting within 2 days, nights under 50% sold get 10% off. 
+   
+   5. Rules stack in the order above, calculated per night. The final price is locked when the booking is created. 
+
+   6. Taxes: 12% GST on nights under ₹7,500 and 18% from ₹7,500 upwards, applied per night. 
 
 #### **D. Coupons** 
 
@@ -66,10 +70,6 @@ All rules must be enforced on the server, not only in the UI. Where a rule leave
    2. Only one coupon applies per booking, and it applies before tax. 
 
    3. Usage limits must hold even when many guests apply the same coupon at the same time. 
-
-   5. Rules stack in the order above, calculated per night. The final price is locked when the booking is created. 
-
-   6. Taxes: 12% GST on nights under ₹7,500 and 18% from ₹7,500 upwards, applied per night. 
 
 #### **E. Cancellation and refunds** 
 
