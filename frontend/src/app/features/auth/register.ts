@@ -15,7 +15,7 @@ import { GuestForm } from './guest-form';
         @if (challenge(); as pending) {
           <h1 tabindex="-1">Check your email</h1>
           <p class="lead">Enter the six-digit code sent to <strong>{{email}}</strong>.</p>
-          <form (ngSubmit)="verify()" novalidate>
+          <form (submit)="$event.preventDefault(); verify()" novalidate>
             <div>
               <label for="code">Verification code</label>
               <input class="code" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"

@@ -59,7 +59,12 @@ public class ApiErrors {
 
     @ExceptionHandler(Exception.class)
     ProblemDetail handle(Exception cause) {
-        int status = cause instanceof ErrorResponse web ? web.getStatusCode().value() : 500;
+        int status = switch (cause) {
+            case org.springframework.http.converter.HttpMessageNotReadableException ignored -> 400;
+            case org.springframework.web.method.annotation.MethodArgumentTypeMismatchException ignored -> 400;
+            case ErrorResponse web -> web.getStatusCode().value();
+            default -> 500;
+        };
         var error = problem(status, switch (status) {
             case 400 -> "VALIDATION_FAILED";
             case 404 -> "RESOURCE_NOT_FOUND";
