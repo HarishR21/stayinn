@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.0 |
+| Version | 1.1 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -53,7 +53,7 @@ Read each row from the [master](../requirements/hotel-booking-platform.md) to th
 |---|---|---|---|
 | US01-01 | API-DOC-01, API-DOC-02 | AC-NFR-04, AC-NFR-06, AC-OPS-01 | [TC-US01-01](../05-delivery/epics/01-foundation-and-local-runtime.md#us01-01-project-scaffold) |
 | US01-02 | API-DOC-01, API-DOC-02 | AC-OPS-02, AC-NFR-03 | [TC-US01-02](../05-delivery/epics/01-foundation-and-local-runtime.md#us01-02-verified-deployment) |
-| US02-01 | API-AUT-01, API-AUT-02, API-AUT-03, API-AUT-04, API-AUT-08, API-AUT-09 | AC-AUT-01, AC-NFR-03 | [TC-US02-01](../05-delivery/epics/02-identity-and-sessions.md#us02-01-guest-registration) |
+| US02-01 | API-AUT-01, API-AUT-02, API-AUT-03, API-AUT-04, API-AUT-08, API-AUT-09, API-USR-01 | AC-AUT-01, AC-NFR-03 | [TC-US02-01](../05-delivery/epics/02-identity-and-sessions.md#us02-01-guest-registration) |
 | US02-02 | API-AUT-01, API-AUT-05, API-AUT-06, API-AUT-07, API-AUT-08, API-AUT-09 | AC-AUT-02, AC-NFR-03, AC-NFR-07 | [TC-US02-02](../05-delivery/epics/02-identity-and-sessions.md#us02-02-secure-sign-in) |
 | US02-03 | API-USR-01, API-USR-02, API-USR-03, API-AUT-10, API-AUT-11 | AC-AUT-03 | [TC-US02-03](../05-delivery/epics/02-identity-and-sessions.md#us02-03-account-recovery) |
 | US02-04 | API-AUT-12, API-AUT-13, API-USR-04, API-USR-05, API-USR-06 | AC-AUT-04 | [TC-US02-04](../05-delivery/epics/02-identity-and-sessions.md#us02-04-account-administration) |
@@ -90,3 +90,4 @@ For each case implement the linked positive, refusal and boundary scenarios in [
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 15 master to test mapping for planned application work. |
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
+| 1.1 | 2026-12-29 | Harish R | Map API-USR-01 to the US02-01 landing page and retain recovery coverage. |

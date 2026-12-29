@@ -231,6 +231,7 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-222` | 2026-12-29 | Delivery | Supply verification stages and smoke scripts in US01-01. Complete and prove the manual pipeline and recovery in US01-02. | Reconcile DEC-185 with EP-01 and DEL-005. | `Locked` |
 | `DEC-223` | 2026-12-29 | Git | Use feat(US01-01-T01) style task references with descriptive bullets. Commit as each task is built. | Harish R requested numbered task commits within the story. | `Locked` |
 | `DEC-224` | 2026-12-29 | Delivery order | Merge US01-01 before EP-02. Defer US01-02 until after EP-10 and require it before EP-11. Harish R creates the follow-up branch from updated development and handles both merges. | Prioritize feature delivery with local Compose. EP-01 stays open until deployment verification passes. | `Locked` |
+| `DEC-225` | 2026-12-29 | Guest registration | Accept any ten mobile digits with +91. Tell the visitor when an account already exists. Limit the registration to 15 minutes and use API-USR-01 for the initial read-only profile. | Harish R accepted the email disclosure. Keep rate limits, five-minute OTP expiry and later profile editing. | `Locked` |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 

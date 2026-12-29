@@ -40,3 +40,15 @@ Records errors, bugs, build/migration failures, concurrency surprises, and deplo
 ### ERR-005 — Browser navigation and certificate checks
 
 2026-12-29 · Clicking About after keyboard focus on the skip link lost the click when the header moved. Position the skip link outside normal flow and wait for the route before refresh. Playwright request calls also needed NODE_EXTRA_CA_CERTS for the local leaf. Use curl.exe with loopback proxy bypass for smoke requests after Invoke-WebRequest timed out. All four browser checks and HTTPS smoke routes passed without disabling client TLS verification.
+
+### ERR-006 — Registration test setup and generated contracts
+
+2026-12-29 · GuestRegistrationTests initially failed during Spring startup. The mail health contributor required JavaMailSenderImpl. Mock the concrete sender in this test to retain health configuration. Springdoc also treated CsrfToken as a query parameter. Hide the framework parameter in AuthController and check the generated csrf() signature. Normalize generated TypeScript final newlines in scripts/client.mjs so git diff --check and drift checks agree.
+
+### ERR-007 — Verification form reloaded
+
+2026-12-29 · The standalone OTP control did not attach an Angular form directive. The browser reloaded /register before any verification POST. Handle submit explicitly and prevent default in frontend/src/app/features/auth/register.ts. Cover verification through profile and logout in frontend/e2e/registration.spec.ts.
+
+### ERR-008 — Unknown request fields returned 500
+
+2026-12-29 · Rejecting the unlisted role field raised HttpMessageNotReadableException. The shared fallback treated malformed body and path inputs as server failures. Map these exceptions to safe HTTP 400 responses in shared/ApiErrors.java. Exercise a valid registration payload with a forbidden role in GuestRegistrationTests.rejectRoleAndUntrustedOrigin.

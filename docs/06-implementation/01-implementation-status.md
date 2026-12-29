@@ -23,20 +23,21 @@ Updated 2026-12-29 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | Pending | See the backlog for feature order. |
+| Business modules, portals, seed and hosting | Guest registration verified locally | Sign-in, other features, seed and hosting pending. |
 
 ## Implementation queue
 
-**Next for discussion** is [US02-01 Guest registration](../05-delivery/epics/02-identity-and-sessions.md#us02-01-guest-registration). Harish R will merge the current scaffold branch into `development` and create `feature/ep02-identity-and-sessions` from it. Verify the branch and scaffold before editing. EP-01 remains partially complete under DEC-224.
+**Next for discussion** is [US02-02 Secure sign in](../05-delivery/epics/02-identity-and-sessions.md#us02-02-secure-sign-in). Continue on `feature/ep02-identity-and-session` from the merged scaffold b7ea5fc. EP-01 remains partially complete under DEC-224.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
 | US01-01 | Done | TC-US01-01 passed. See SES-019 and verification below. |
-| US02-01 through US10-02 | Planned | Start with Guest registration and follow the backlog in order. |
+| US02-01 | Done | TC-US02-01 passed locally. See SES-021. |
+| US02-02 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
-**Schedule risk RSK-01** is high. Twenty-nine unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
+**Schedule risk RSK-01** is high. Twenty-eight unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
 
 ## US01-01 verification · Harish R · 2026-12-29
 
@@ -58,3 +59,12 @@ Branch `feature/ep01-foundation-and-local-runtime`. Tasks T01–T08 through 23d8
 - DEC-183 to DEC-185. Confirm the public hostname, hosted proxy port and Jenkins agent Docker access. No deployment or DNS changes yet.
 - DEC-066. Design and test whole-stay feasibility under concurrent inventory updates, including front-desk choices.
 - DEC-089 retains checkout by day 180. BR-BKG-01 interprets the 22:00 hotel-local cutoff as exclusive for same-day creation.
+
+## US02-01 verification · Harish R · 2026-12-29
+
+Branch `feature/ep02-identity-and-session`, T01–T11 bab4e39 through 8e19954. See DEC-225 and ERR-006 through ERR-008.
+
+- **TC-US02-01 / AC-AUT-01** — backend/mvnw.cmd -B -ntp verify passed 12/12 on PostgreSQL Testcontainers. GuestRegistrationTests covered boundariesAndCleanup, failedDeliveryCannotActivateAccount, fiveFailuresInvalidateCode, competingVerificationCreatesOneSession, replacingRegistrationCannotReuseAbandonedDetails, validateAndDenyAccess and rejectRoleAndUntrustedOrigin. BackendApplicationTests retained the five scaffold checks including Flyway and JDBC persistence.
+- **API-AUT-01 to 04, 08, 09 and API-USR-01** — npm run api:generate and api:check passed. npm test -- --watch=false passed 4/4 including guest-form.spec.ts. Local Compose built both images. All five services healthy. A verified fixture remained after backend recreation. infrastructure/deploy.ps1 -SmokeOnly passed four routes.
+- **TC-US02-01 / local AC-NFR-03** — npx playwright test e2e --workers=1 passed 5/5 Chromium tests. registration.spec.ts checked 360/768/1440 widths, invalid form focus, Mailpit, cookie flags, private caching, profile refresh, logout, anonymous denial and duplicate email. scaffold.spec.ts retained navigation and API documentation checks. CSRF, forbidden role, origin and rate controls covered in backend tests. No sensitive markers found in current backend logs.
+- **Remaining** — hosted transport, dependency scans, cross-browser and full accessibility review are later checks. The screenshot review was blocked by the no-image-generation instruction. US02-02 must exercise both session limits, standalone login and future roles. Registration state in the browser is transient. Restart after a page reload and observe the send cooldown. Local Mailpit and PostgreSQL contain isolated test fixtures.
