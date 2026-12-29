@@ -52,3 +52,11 @@ Records errors, bugs, build/migration failures, concurrency surprises, and deplo
 ### ERR-008 — Unknown request fields returned 500
 
 2026-12-29 · Rejecting the unlisted role field raised HttpMessageNotReadableException. The shared fallback treated malformed body and path inputs as server failures. Map these exceptions to safe HTTP 400 responses in shared/ApiErrors.java. Exercise a valid registration payload with a forbidden role in GuestRegistrationTests.rejectRoleAndUntrustedOrigin.
+
+### ERR-009 — Ambiguous password selector
+
+2026-12-29 · Both the Password tab panel and its input have the accessible name Password. Playwright rejected a broad getByLabel locator before entering credentials. Target input#password in frontend/e2e/registration.spec.ts while retaining the tab labels. TC-US02-01 and TC-US02-02 passed in Chromium.
+
+### ERR-010 — Business coverage filter selected only session expiry
+
+2026-12-29 · PowerShell combined the source predicates left to right and returned only 11 lines. Group each package and class condition in scripts/Measure-BackendCoverage.ps1. Cross-check the selected rows against JaCoCo CSV when extending the set. Verified 230/235 business lines for US02-02.

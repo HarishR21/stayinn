@@ -6,7 +6,7 @@
 
 StayInn is a hotel booking platform for India. Guests compare stays and book rooms, hotel partners manage inventory and the front desk, and platform admins approve listings and monitor revenue.
 
-**Guest registration.** Create and verify a Guest account on the local HTTPS application. Returning-user login, profile editing, booking, verified deployment and public hosting remain pending.
+**Guest accounts.** Register, verify your email, sign in by password or email code and view your profile on the local HTTPS application. Profile editing, booking, verified deployment and public hosting remain pending.
 
 [Documentation index](docs/README.md) · [Product backlog](docs/05-delivery/05-product-backlog.md) · [Implementation status](docs/06-implementation/01-implementation-status.md)
 
@@ -46,7 +46,7 @@ docker @dc up -d --build --wait --wait-timeout 300
 docker @dc ps
 ```
 
-Open [StayInn](https://localhost:8443), [About](https://localhost:8443/about), [Swagger UI](https://localhost:8443/swagger-ui.html) or [OpenAPI](https://localhost:8443/v3/api-docs). The contract includes registration, CSRF, session and read-only profile operations. [Mailpit](http://localhost:8025) is local only. Stop with `docker @dc stop` and repeat the startup command to resume. Keep the named volumes and original passwords.
+Open [StayInn](https://localhost:8443), [About](https://localhost:8443/about), [Swagger UI](https://localhost:8443/swagger-ui.html) or [OpenAPI](https://localhost:8443/v3/api-docs). The contract includes registration, password and OTP login, CSRF, session and read-only profile operations. [Mailpit](http://localhost:8025) is local only. Stop with `docker @dc stop` and repeat the startup command to resume. Keep the named volumes and original passwords.
 
 See [the settings template](infrastructure/.env.example). TLS_DIR holds localhost.crt and localhost.key. HTTPS_PORT and MAILPIT_PORT select loopback ports. DB_USER and DB_PASSWORD initialize PostgreSQL. Compose supplies DB_URL, the development profile, SMTP_HOST and SMTP_PORT. MINIO_ROOT_USER, MINIO_ROOT_PASSWORD and MINIO_BUCKET initialize private development storage. The pinned Bitnami legacy MinIO package is for isolated development only. Supply hosted storage, SMTP, OTP, test payment and demo credentials separately when those features arrive.
 
@@ -56,7 +56,15 @@ Run the settings script again on an existing scaffold checkout to add OTP_SECRET
 
 1. Open [Register](https://localhost:8443/register). Use a unique test email, any ten digits for the +91 number and matching passwords of 12–128 characters with uppercase, lowercase, a digit and a special character.
 2. Open [Mailpit](http://localhost:8025) and enter the latest six-digit code. A registration lasts 15 minutes. Codes expire after five minutes, after five failed attempts or when replaced. Resend after 60 seconds, up to five sends per email in 15 minutes.
-3. Verify the profile, refresh and sign out. Returning-user login is due in US02-02. Use a fresh address for another registration. Mailpit is a local test inbox. Use fictional data only.
+3. Verify the profile, refresh and sign out. Mailpit is a local test inbox. Use fictional data only.
+
+## Try secure sign-in
+
+1. Open [Sign in](https://localhost:8443/login) with the verified account. Use **Password** and the credentials from registration. Check your profile, then sign out.
+2. Select **Email OTP** and submit the same email address. Enter the newest sign-in code from [Mailpit](http://localhost:8025). Registration and sign-in codes are separate.
+3. An idle Guest session ends after 30 minutes. A warning appears two minutes before expiry. Continuing can renew the idle period up to the 24-hour deadline. Sign-out ends the current session only.
+
+Five failures in a rolling 15-minute window temporarily limit authentication by email and IP across methods. Login codes are single use, last five minutes and allow five attempts. Wait 60 seconds between sends. Only five login sends per address are allowed in 15 minutes. The local backend writes daily rolling diagnostic files under /app/logs in the diagnostics volume. The 30-day file policy is independent of business audit history.
 
 ## Verification
 
@@ -64,12 +72,13 @@ For local source tests use Java 25, Node 24, npm 11 and Docker. Maven runs Postg
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File infrastructure/verify-backend.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/Measure-BackendCoverage.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File infrastructure/deploy.ps1 -SmokeOnly
 Set-Location frontend
 npm.cmd ci
 npm.cmd run api:check
 npm.cmd run build
-npm.cmd test -- --watch=false
+npm.cmd test -- --watch=false --coverage
 npx.cmd playwright install chromium
 $env:NODE_EXTRA_CA_CERTS = 'C:\All\Config\stayinn\localhost.crt'
 npx.cmd playwright test e2e --workers=1
@@ -89,8 +98,8 @@ Harish R creates one branch per epic from `development`. Commit each verified st
 | State | Scope |
 |---|---|
 | Documented | Product scope, business rules, access matrix, architecture, API catalog, 11 epics and 30 stories |
-| Local | Angular shell, Spring Boot, OpenAPI, PostgreSQL sessions, private supporting services and Compose |
-| Pending | Business features, verified Jenkins deployment, final seed data and public hosting |
+| Local | Guest registration, sign-in by email code or password, profile, logout, Angular shell, Spring Boot, OpenAPI, PostgreSQL sessions, private supporting services and Compose |
+| Pending | Recovery, account administration, booking and other business features, verified Jenkins deployment, final seed data and public hosting |
 
 The delivery target is **31 December 2026 evening, India time**. The [risk register](docs/05-delivery/03-risk-register.md) flags the schedule. Hosting and hosted storage still need verification. The [final dataset](docs/05-delivery/04-deliverables-and-seed-data.md) will cover Chennai, Coimbatore and Bengaluru. Use isolated fixtures for development until then.
 
