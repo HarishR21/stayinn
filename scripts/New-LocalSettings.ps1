@@ -24,6 +24,11 @@ if (!(Test-Path $settings)) {
     $values = $template.Replace('change-db-password',$db).Replace('change-store-password',$storage).Replace('C:/All/Config/stayinn',$Directory.Replace('\','/'))
     [IO.File]::WriteAllText($settings, $values)
 }
+if (!(Select-String -LiteralPath $settings -Pattern '^OTP_SECRET=' -Quiet)) {
+    $otp = & $openssl rand -hex 32
+    if (!$otp) { throw 'OTP key generation failed.' }
+    [IO.File]::AppendAllText($settings, "`nOTP_SECRET=$otp`n")
+}
 if ($TrustCertificate) {
     Import-Certificate -FilePath $cert -CertStoreLocation Cert:\CurrentUser\Root | Select-Object Subject,Thumbprint
 }
