@@ -18,7 +18,7 @@ import { GuestAccess } from '../../core/guest-access';
     <button type="button" class="link error" (click)="password.reset(); error.set(''); dialog.showModal()">
       Deactivate account
     </button>
-    <dialog #dialog aria-labelledby="deactivate-heading" (close)="password.reset()" (cancel)="busy() && $event.preventDefault()">
+    <dialog #dialog aria-labelledby="deactivate-heading" (close)="password.reset()" (cancel)="!busy()">
       <h2 class="font-bold text-xl" id="deactivate-heading">Deactivate your account?</h2>
       <p class="lead">You’ll be signed out on every device. Your history will be kept.
         Only an Admin can restore your access.</p>

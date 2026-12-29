@@ -51,7 +51,7 @@
     } @else { <p role="status">No matching accounts.</p> }
   }
 </section>
-<dialog #dialog aria-labelledby="dialog-title" (cancel)="busy() && $event.preventDefault()">
+<dialog #dialog aria-labelledby="dialog-title" (cancel)="!busy()">
   @if (selected(); as row) {
     <h2 id="dialog-title">{{row.status==='ACTIVE'?'Deactivate':'Reactivate'}} account?</h2>
     <p class="lead">{{row.fullName}} · {{row.email}}</p>
