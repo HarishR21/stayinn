@@ -95,6 +95,12 @@ docker @dc up -d --build --wait --wait-timeout 300
 3. Refresh the Admin queue with **Apply filters**, inspect **Application history** and approve the new submission. Approval ends restricted sessions. Sign in again as the Partner to see [My hotels](https://localhost:8443/partner/hotels). Hotel submission follows in US03-03.
 4. Check Mailpit for submission, resubmission and decision emails. The ten-second delivery worker also stores inbox messages. Inbox navigation follows in US10-01. Failed channels retry after 1, 5 and 15 minutes. A crash after SMTP acceptance but before recording success can cause a repeat email.
 
+## Try city and amenity catalogs
+
+Sign in as the development Admin and open [Catalogs](https://localhost:8443/admin/catalogs). The catalogs start empty. Add a city, select its state or union territory, then search by city or state. Confirm deactivation and check [public destinations](https://localhost:8443/api/v1/cities). Reactivate the same record from the inactive filter.
+
+Under **Amenities**, add a name and select where it applies. The scope filter matches exactly. [Public hotel amenities](https://localhost:8443/api/v1/amenities?appliesTo=HOTEL) include shared entries. If another Admin changed an entry, refresh and review before saving again.
+
 ## Verification
 
 For local source tests use Java 25, Node 24, npm 11 and Docker. Maven runs PostgreSQL Testcontainers and exports backend/target/openapi.json. Regenerate with `npm run api:generate` from frontend after intentional API changes. Review generated changes and remove obsolete generated files before committing. The comparison checks missing, changed and extra files.
@@ -123,6 +129,30 @@ try {
 Set-Location ..
 ```
 
+Run TC-US03-02 separately after the regular suite, from the project root with the same TLS and external settings. This second stack keeps catalog fixtures in separate named volumes. The optional restart check affects only the catalog backend.
+
+```powershell
+$env:HTTPS_PORT = '8444'
+$env:MAILPIT_PORT = '8026'
+$catalog = @('compose','--project-name','stayinn-catalog','--env-file',$env:STAYINN_ENV_FILE,'-f','infrastructure/compose.yml','--profile','development')
+docker @catalog up -d --no-build --wait --wait-timeout 300 frontend mailpit
+Remove-Item Env:HTTPS_PORT,Env:MAILPIT_PORT
+$env:STAYINN_CATALOG_TEST = '1'
+$env:STAYINN_CATALOG_RESTART = '1'
+$env:TEST_ADMIN_PASSWORD = (Get-Content -LiteralPath $env:STAYINN_ENV_FILE |
+    Where-Object { $_.StartsWith('TEST_ADMIN_PASSWORD=') }) -replace '^TEST_ADMIN_PASSWORD=',''
+Push-Location frontend
+try {
+    npx.cmd playwright test e2e/catalog.spec.ts --workers=1
+} finally {
+    Pop-Location
+    Remove-Item Env:TEST_ADMIN_PASSWORD,Env:STAYINN_CATALOG_RESTART,Env:STAYINN_CATALOG_TEST -ErrorAction SilentlyContinue
+    docker @catalog down
+}
+```
+
+This stops the verification stack and preserves its named volumes.
+
 The smoke script checks local HTTPS only. The Jenkins scaffold covers build verification. US01-02 adds controlled deployment. See the [API catalog](docs/04-modules-and-api/02-api-specification.md), [error conventions](docs/04-modules-and-api/03-api-standards-and-error-handling.md) and [QA strategy](docs/05-delivery/02-testing-and-qa-strategy.md).
 
 Landing image from [Unsplash](https://images.unsplash.com/photo-1571896349842-33c89424de2d). The supplied StayInn artwork is in docs/templates.
@@ -138,7 +168,8 @@ Harish R creates one branch per epic from `development`. Commit each verified st
 | Documented | Product scope, business rules, access matrix, architecture, API catalog, 11 epics and 30 stories |
 | Local | Guest registration, sign-in by email code or password, profile editing, password changes, recovery, account administration, logout, Angular shell, Spring Boot, OpenAPI, PostgreSQL sessions, private supporting services and Compose |
 | Local | Partner registration, review, correction, approval, notification delivery and empty hotel portfolio |
-| Pending | Catalogs, hotel submission, booking and other business features, inbox UI, verified Jenkins deployment, final seed data and public hosting |
+| Local | Admin city and amenity catalogs, public active city and scoped amenity lookup |
+| Pending | Hotel submission, booking and other business features, inbox UI, verified Jenkins deployment, final seed data and public hosting |
 
 The delivery target is **31 December 2026 evening, India time**. The [risk register](docs/05-delivery/03-risk-register.md) flags the schedule. Hosting and hosted storage still need verification. The [final dataset](docs/05-delivery/04-deliverables-and-seed-data.md) will cover Chennai, Coimbatore and Bengaluru. Use isolated fixtures for development until then.
 

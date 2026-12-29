@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.2 |
+| Version | 1.3 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-29 |
+| Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
 | Related Docs | [Decision register](../06-implementation/02-decisions-and-flows-log.md), [Rules](02-business-rules.md), [SRS](01-srs.md), [identity](03-auth-and-rbac-matrix.md), [NFRs](04-non-functional-requirements.md), [API catalog](../04-modules-and-api/02-api-specification.md), [acceptance](06-acceptance-criteria.md) |
 
@@ -88,6 +88,10 @@ For each case implement the linked positive, refusal and boundary scenarios in [
 
 DEC-234 to DEC-236 and BR-NTF-01 to BR-NTF-03 extend the Partner submission and review checks. See [PartnerTests](../../backend/src/test/java/com/stayinn/PartnerTests.java), [Angular checks](../../frontend/src/app/features/partner/partner.spec.ts) and [TC-US03-01](../../frontend/e2e/partner.spec.ts). Recheck pending denial and approved submission with the real API-HTL-01 handler in US03-03. Verify inbox access under US10-01.
 
+### US03-02 verification scope
+
+See [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java), [catalog UI tests](../../frontend/src/app/features/catalog/catalog.spec.ts) and [TC-US03-02](../../frontend/e2e/catalog.spec.ts) for API-CAT-01 through 07. AC-CAT-01 uses test doubles for approved hotels and existing assignments. In US03-03 connect CityUsage and AmenityUsage to live hotel data and exercise concurrent approval and assignment changes under the catalog locks.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -96,3 +100,4 @@ DEC-234 to DEC-236 and BR-NTF-01 to BR-NTF-03 extend the Partner submission and 
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
 | 1.1 | 2026-12-29 | Harish R | Map API-USR-01 to the US02-01 landing page and retain recovery coverage. |
 | 1.2 | 2026-12-29 | Harish R | Trace US03-01 approval and delivery tests and dependent scenarios. |
+| 1.3 | 2026-12-30 | Harish R | Trace catalog checks and real hotel dependencies. |

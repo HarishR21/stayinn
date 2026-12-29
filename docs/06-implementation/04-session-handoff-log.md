@@ -192,3 +192,9 @@ Short chronological log so each new Codex conversation knows where the previous 
 - On feature/ep03-partner-and-hotel-onboarding from 534b485, T01–T12 through 0e17120. See backend/src/main/java/com/stayinn/partner/ and notification/, Flyway V7/V8, frontend/src/app/features/partner/, frontend/e2e/partner.spec.ts and README.md. DEC-234 to DEC-236 and ERR-016/017.
 - AC-PRT-01 and TC-US03-01 passed locally. Maven 52/52, Angular 31/31 and Chromium 7/7 plus restart, contract drift, build, coverage and smoke checks. See 01-implementation-status.md for evidence, API-HTL-01 follow-up and inbox scope. Keep external settings and Mailpit private.
 - Discuss US03-02 City and amenity catalogs on this branch before editing. EP-03 remains open. Harish R manages merges. RSK-01 remains high with 24 unverified stories.
+
+### SES-027 - 2026-12-30 - US03-02 City and amenity catalogs · Harish R
+
+- On feature/ep03-partner-and-hotel-onboarding from d1dea0c through T10 b7eedf3. See backend/src/main/java/com/stayinn/hotel/, V9__catalogs.sql, frontend/src/app/features/catalog/, frontend/e2e/catalog.spec.ts and README.md. DEC-237 to DEC-239, ERR-018.
+- TC-US03-02 passed locally. Maven 58/58, Angular 35/35, Chromium catalog restart 1/1 and regressions 7/7 separately. See 01-implementation-status.md for coverage, contracts and AC-CAT-01 hotel dependencies. Normal Compose remains running. Isolated catalog stack stopped with volumes retained.
+- Discuss US03-03 Hotel submission and review on this branch. Integrate live catalog restrictions and API-HTL-01 authorization. Request required image files with exact specifications from Harish R. Do not generate images. EP-03 remains open. RSK-01 remains high with 23 unverified stories.

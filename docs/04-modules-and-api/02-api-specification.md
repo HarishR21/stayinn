@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | API-001 |
 | Status | Approved |
-| Version | 1.1 |
+| Version | 1.2 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-29 |
+| Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
 | Related Docs | [Architecture decisions](../06-implementation/02-decisions-and-flows-log.md), [Modules](01-module-breakdown.md), [standards and errors](03-api-standards-and-error-handling.md), [access matrix](../02-requirements/03-auth-and-rbac-matrix.md) |
 
@@ -84,6 +84,12 @@ API-PRT-04 ends restricted sessions. API-PRT-05 requires a trimmed `reason` of 5
 | API-HTL-08 | POST | `/api/v1/hotels/{hotelId}/reactivate` | A | Restore a suspended listing after eligibility checks. |
 | API-HTL-09 | PATCH | `/api/v1/hotels/{hotelId}` | P | Update permitted description and amenity fields only. Manage rooms and prices separately. |
 | API-HTL-10 | GET | `/api/v1/images/{imageId}` | Public, P, A | Serve a published image or an authorized private preview for its owner or reviewer. |
+
+### City and amenity contract details
+
+API-CAT-01 and 05 use case-insensitive partial `search`, zero-based `page`, `size` of 10, 25 or 50 and `sort` of `name,asc` or `name,desc`. City search includes state. Only Admins may request `status=ALL` or `INACTIVE`. The default is ACTIVE. The response includes the accepted states and union territories. Amenity `scope` matches exactly. `appliesTo=HOTEL` or `ROOM_TYPE` also matches BOTH.
+
+API-CAT-02 and 06 accept a name plus state or scope and return 201. India and active city status are server defaults. Names use 1–100 characters after whitespace normalization. API-CAT-03 and 07 accept partial edits with the current `version`. For reactivation send `active=true` with that version. Deactivation requires API-CAT-04 with the version in the body. Changes return the updated record. Handle 409 CITY_EXISTS, AMENITY_EXISTS or CATALOG_STALE by reviewing the current catalog. See DEC-237 to DEC-239.
 
 ## Inventory, maintenance and pricing
 
@@ -186,3 +192,4 @@ Serve Swagger UI assets and configuration through the same proxy under [ARC-006]
 | 0.1 | 2026-12-29 | Harish R | Round 14 planned methods, resource paths, responsibilities and access scopes. |
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
 | 1.1 | 2026-12-29 | Harish R | Document Partner registration and review contracts for US03-01. |
+| 1.2 | 2026-12-30 | Harish R | Describe catalog filters, version checks and city reactivation. |
