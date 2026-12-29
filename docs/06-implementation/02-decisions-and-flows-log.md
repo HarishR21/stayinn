@@ -236,6 +236,7 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-227` | 2026-12-29 | Verification state | Existing accounts may lack a verification timestamp. Only a valid login OTP can verify such an account during sign-in. | Keep DEC-045. Never turn an abandoned public registration into an account through login. |
 | `DEC-228` | 2026-12-29 | Account recovery | Edit only name and mobile inline. Require the current password for an ordinary change. Reject reuse of the current password on either path. Revoke every session, pending login code and reset link on success. | Return to sign-in and preserve email verification. |
 | `DEC-229` | 2026-12-29 | Reset email | Send the latest single-use link by email with a 15-minute lifetime, 60-second cooldown, five requests per email per 15 minutes and IP limits. Store the digest only. | Generic acceptance. Keep tokens out of query strings, storage and logs. |
+| `DEC-230` | 2026-12-29 | Recovery follow-up | Give neutral retry guidance for asynchronous mail. Record the visitor or signed-in actor separately from the recovery target and attribute delivery failures to SYSTEM. Preserve a different account’s active session and explain how to switch accounts. | FR-AUT-07, FR-AUT-09 and API-AUT-10/11. |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 

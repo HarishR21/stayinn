@@ -70,8 +70,8 @@ Five failures in a rolling 15-minute window temporarily limit authentication by 
 
 - Open [Your profile](https://localhost:8443/profile) after signing in. Edit your name or ten-digit mobile number. Email and role stay fixed.
 - In Security, choose **Change password** and enter your current password and a different new password twice. Successful changes sign you out on every device.
-- From [Forgot password](https://localhost:8443/forgot-password), request a link for a test account. The response is the same for unknown addresses. Open the newest reset message in [Mailpit](http://localhost:8025). Keep the reset page open until you submit. Reloading it clears the token, so reopen the original email link if needed.
-- A reset link works once and expires at 15 minutes. Wait at least 60 seconds between sends. Up to five requests per address are allowed in 15 minutes, subject to IP limits. A successful reset or password change invalidates other reset links and outstanding sign-in codes. Resetting does not verify an email.
+- From [Forgot password](https://localhost:8443/forgot-password), request a link for a test account. The same response appears for unknown addresses and does not confirm delivery. If no message arrives, check your address and spam folder and retry after 60 seconds. Open the newest reset message in [Mailpit](http://localhost:8025). Keep the reset page open until you submit. Reloading it clears the token, so reopen the original email link if needed.
+- A reset link works once and expires at 15 minutes. Wait at least 60 seconds between sends. Up to five requests per address are allowed in 15 minutes, subject to IP limits. A successful reset or password change invalidates other reset links and outstanding sign-in codes. Resetting does not verify an email. If this browser is signed in to a different account, that session stays open. Follow **Go to current profile** and sign out before switching accounts.
 - Local Compose supplies PUBLIC_ORIGIN using the configured HTTPS port. Set it to the public HTTPS origin for deployment. Keep reset links private.
 
 ## Verification
@@ -89,6 +89,8 @@ npm.cmd run build
 npm.cmd test -- --watch=false --coverage
 npx.cmd playwright install chromium
 $env:NODE_EXTRA_CA_CERTS = 'C:\All\Config\stayinn\localhost.crt'
+# Optional local persistence check. This briefly restarts stayinn-local-backend-1.
+# $env:STAYINN_RESTART_CHECK = '1'
 npx.cmd playwright test e2e --workers=1
 Set-Location ..
 ```

@@ -174,3 +174,9 @@ Short chronological log so each new Codex conversation knows where the previous 
 - T01–T12 through e6ef2d5 on `feature/ep02-identity-and-session`. See backend/src/, frontend/src/app/, frontend/e2e/registration.spec.ts and README.md. DEC-228 and DEC-229 record profile restrictions, credential revocation and reset delivery. See ERR-011 and 01-implementation-status.md for verification.
 - AC-AUT-03 and TC-US02-03 passed locally. Maven 31/31, Angular 20/20, Chromium 5/5, API drift and HTTPS smoke passed. Keep local.env and volumes. Reopen the original Mailpit link after refreshing the reset page. Used the supplied coastal-resort.png. Harish R supplies any further images.
 - Discuss US02-04 Account administration on this branch before editing. Review admin invitations, deactivation, isolated test fixtures and dependencies on future booking checks. Harish R manages merges. RSK-01 remains high with 26 stories unverified.
+
+### SES-024 - 2026-12-29 - US02-03 review · Harish R
+
+- Resolved ERR-012 and ERR-013 under DEC-230. T14–T16 through 8b05333 on `feature/ep02-identity-and-session`. See AuthHistory.java, V5__audit_actor.sql, recovery.ts and README.md. Existing audit rows retain their original data. Mail acceptance is generic and delivery is asynchronous.
+- AC-AUT-03 and TC-US02-03 passed. Maven 38/38, Angular 21/21, Chromium 5/5 including a local backend restart. See 01-implementation-status.md for coverage and scope. Keep local.env and volumes. Authentication and own-profile APIs remain shared across roles.
+- Discuss US02-04 Account administration before editing. See SES-023 for scope and dependencies. RSK-01 remains high. Harish R handles merges.

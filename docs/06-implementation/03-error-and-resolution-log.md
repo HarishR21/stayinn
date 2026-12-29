@@ -64,3 +64,11 @@ Records errors, bugs, build/migration failures, concurrency surprises, and deplo
 ### ERR-011 — Reset test retained the current password requirement
 
 2026-12-29 · Harish R · The Angular test changed an already mounted password form from change to reset mode. Its current password validator remained active. In frontend/src/app/features/auth/recovery.spec.ts, mount a separate reset form with its mode set before the first render, matching the reset page. Angular passed 20/20 and the Chromium reset journey passed.
+
+### ERR-012 — Recovery feedback and audit attribution
+
+2026-12-29 · Harish R · The UI claimed delivery on HTTP 202 even after asynchronous delivery failed. AuthHistory also treated the recipient as the actor. Use neutral retry instructions in recovery.ts, preserve the target in account_id and store actor_id separately in V5__audit_actor.sql. RecoveryTests checks anonymous, signed-in and system events, failed delivery cleanup and retry. Historical actor IDs remain unknown.
+
+### ERR-013 — Reset returned a different signed-in account to its profile without explanation
+
+2026-12-29 · Harish R · The login guard restored the caller’s valid session after a successful reset for another account. Refresh the session in recovery.ts before redirecting. Show completion and a profile link if the caller remains signed in. Verified by resetOnlyRevokesTargetAndAuditsSignedInCaller and recovery.spec.ts.
