@@ -19,6 +19,7 @@ Updated 2026-12-29 | Planning | Application delivery due 31 December 2026 evenin
 | Round 13 technology and architecture | Design documented | [ARC-001](../03-architecture/01-technology-baseline.md) through ARC-008 plus ARC-010, DEC-170 through DEC-185 |
 | Round 14 design, modules and APIs | Design and planned operations documented | [ARC-009](../03-architecture/09-ui-ux-and-design-system.md), [MOD-001](../04-modules-and-api/01-module-breakdown.md), [API-001](../04-modules-and-api/02-api-specification.md), [API-002](../04-modules-and-api/03-api-standards-and-error-handling.md), DEC-186 through DEC-202 |
 | Round 15 delivery and planning review | Application plan documented | [DEL-001](../05-delivery/01-delivery-roadmap.md) through DEL-006, PRD-005, PRD-006, [REQ-007](../02-requirements/07-requirements-traceability-matrix.md), DEC-203 through DEC-218 |
+| [Project README](../../README.md) | Planning overview published in the repository | Replace proposed setup with verified commands and environment names in US01-01. Update tests and public URLs as available. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Planned only | Supply both Dockerfiles, infrastructure/compose.yml, Jenkinsfile.dev, ci.groovy, deploy.ps1 and client tooling with the app |
 | Backend, API, web portals, tests, seed data and hosting | No implementation verified | Track by module and test as work proceeds |

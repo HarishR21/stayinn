@@ -131,3 +131,8 @@ Short chronological log so each new Codex conversation knows where the previous 
 - One implementation conversation per story, complete outcomes and coherent stage commits. Manual Jenkins start from any branch approves only the pinned revision and target after successful checks. Local Compose runs independently. Defer final seed choices and loading until after features. The three cities are Chennai, Coimbatore and Bengaluru.
 - Documentation checks cover links, 30 stories, 58 business rules, 69 functional requirements, 16 non-functional requirements, 94 operations and 94 acceptance criteria. No application code, tests, hosting, seed load or infrastructure execution yet. RSK-01 remains open for the 31 December evening target.
 - Next discuss US01-01 in docs/05-delivery/epics/01-foundation-and-local-runtime.md and the integration base for feature/us01-01-project-scaffold. Read PRD-005, ARC-006 and TC-US01-01. Preserve this planning history when starting from development. No branch change or merge performed during planning.
+
+### SES-017 - 2026-12-29 - Repository README
+
+- Added [README.md](../../README.md) after the Round 15 commit 3d72944. It summarizes the planned product, architecture, local Compose workflow, configuration, QA and outstanding delivery work.
+- Verified local links, logo path and consistency with ARC-006. The scaffold, runtime and tests are pending. Next discuss US01-01 and update the root README with verified commands as the implementation progresses.
