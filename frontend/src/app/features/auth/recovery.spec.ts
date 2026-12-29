@@ -111,6 +111,8 @@ describe('Account recovery', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role=status]').textContent).toContain('If an account exists');
     expect(view.sent()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('try again after 60 seconds');
+    expect(fixture.nativeElement.textContent).not.toContain('has been sent');
   });
 
   it('removes the link fragment and only sends the token in the request body',async ()=>{

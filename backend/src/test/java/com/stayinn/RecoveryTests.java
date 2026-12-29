@@ -196,13 +196,32 @@ class RecoveryTests {
         verifyNoInteractions(mail);
     }
 
+    @Test void anonymousRequestTargetsAccountWithoutImpersonatingIt() throws Exception {
+        account("ADMIN","ACTIVE",true);
+        String token = issue();
+        resets.complete(token,next);
+        assertEquals(2,db.sql("""
+            select count(*) from auth_audit where account_id=? and actor_type='VISITOR'
+            and actor_id is null and action in ('RESET_REQUEST','PASSWORD_RESET')
+            """).param(user).query(Integer.class).single());
+    }
+
     @Test void failedMailLeavesNoUsableReset() throws Exception {
         account("GUEST","ACTIVE",true);
         doThrow(new MailSendException("offline")).when(mail).send(any(SimpleMailMessage.class));
         postJson("password-resets",Map.of("email",address)).andExpect(status().isAccepted());
         for (int i=0;i<100;i++) {
-            if (db.sql("select count(*) from password_reset where account_id=?").param(user).query(Integer.class).single()==0) {
+            if (db.sql("""
+                select count(*) from auth_audit where account_id=? and actor_type='SYSTEM'
+                and actor_id is null and action='RESET_DELIVERY' and outcome='FAILURE'
+                """).param(user).query(Integer.class).single()==1) {
+                assertEquals(0,db.sql("select count(*) from password_reset where account_id=?")
+                    .param(user).query(Integer.class).single());
                 signIn();
+                now = now.plusSeconds(60);
+                doAnswer(call -> { inbox.add("retried"); return null; }).when(mail).send(any(SimpleMailMessage.class));
+                postJson("password-resets",Map.of("email",address)).andExpect(status().isAccepted());
+                assertEquals("retried",inbox.poll(10,TimeUnit.SECONDS));
                 return;
             }
             Thread.sleep(50);

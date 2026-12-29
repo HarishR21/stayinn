@@ -26,8 +26,9 @@ import { PasswordForm } from './password-form';
           }
         } @else if (sent()) {
           <h1>Check your email</h1>
-          <p role="status" class="lead">If an account exists with this email, a reset link has been sent.</p>
+          <p role="status" class="lead">If an account exists, look for a reset link in your inbox.</p>
           <p>Only the latest link works. It expires in 15 minutes.</p>
+          <p>If the email doesn’t arrive, check your spam folder and email address. You can try again after 60 seconds.</p>
           <button type="button" class="link" (click)="sent.set(false)">Try again</button>
         } @else {
           <h1>Forgot your password?</h1>
