@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | PRD-004 |
 | Status | Draft |
-| Version | 0.4 |
+| Version | 0.5 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 04](../requirements/hotel-booking-platform.md) |
@@ -50,6 +50,12 @@ Admin maintains cities and the shared amenity catalog. Each Partner manages only
 
 See [REQ-002](../02-requirements/02-business-rules.md) for catalog validation, nightly inventory, pricing overrides, maintenance conflicts and worked examples.
 
+## Guest discovery and pricing
+
+Visitors and Guests search by city, dates and per-room occupancy. Require at least one adult across the booking. Each room must independently fit its adult and child counts. Compare approved hotels using the lowest feasible full-stay total including GST before coupons. Display the recommended combination and let guests choose types manually. Revalidate the selection and require confirmation of any price change before creating a booking.
+
+See [REQ-001](../02-requirements/01-srs.md) for search controls, result cards and the booking handoff.
+
 ## Suspension and retention
 
 An existing pending booking can still be paid within its original ten minutes. A confirmed guest may change dates once under the normal availability, repricing and difference settlement rules. Suspension does not extend deadlines or grant additional permissions. Preserve check-in, check-out and eligible post-stay reviews. Historical reports remain available to Admin.
@@ -64,3 +70,4 @@ Guests and Partners may deactivate themselves. Admins can deactivate and reactiv
 | 0.2 | 2026-12-29 | Harish R | Round 3 account and access rules |
 | 0.3 | 2026-12-29 | Harish R | Clarify deactivation by hotel state (DEC-048) |
 | 0.4 | 2026-12-29 | Harish R | Link catalog, maintenance and availability to REQ-002. |
+| 0.5 | 2026-12-29 | Harish R | Round 5 guest allocation and comparison pricing. |

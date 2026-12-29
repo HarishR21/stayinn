@@ -53,3 +53,10 @@ Short chronological log so each new Codex conversation knows where the previous 
 - Basic uploads are in scope. Choose local MinIO or a free cloud option during architecture planning. FUT-09 covers resizing and CDN delivery.
 - Planning only. Local links, all 16 decision references, example counts and both continuity scenarios passed documentation checks. No application tests.
 - Next discuss Round 5 search and discovery, especially per-room guest limits versus DEC-013. See 01-implementation-status.md for pending items.
+
+### SES-006 - 2026-12-29 - Round 5 search and discovery
+
+- Added docs/02-requirements/01-srs.md, 05-use-cases-and-user-journeys.md and 06-acceptance-criteria.md. Updated REQ-002, PRD-004 and DEC-067 through DEC-087.
+- DEC-069 supersedes DEC-013. Check each room independently, with at least one adult per booking. Cards show the lowest eligible combination including GST before coupons. Guests choose manually. Reconfirm price changes in either direction.
+- Documentation checks cover links, IDs and sample calculations. No application tests.
+- Next discuss Round 6 booking creation, boundaries under DEC-014, overlap and hold behavior before editing.

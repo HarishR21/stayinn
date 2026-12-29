@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-002 |
 | Status | Draft |
-| Version | 0.1 |
+| Version | 0.2 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01, 02 A-C/E/F, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -12,7 +12,7 @@
 
 ## Scope
 
-Round 4 covers catalog and inventory. Later rounds will extend this catalog with booking, pricing, coupons, refunds and other rules. Enforce every rule on the server, including ownership checks. Use hotel-local stay dates and store event timestamps in UTC.
+Rounds 4 and 5 cover catalog, inventory and search. Later rounds will extend this catalog with booking, pricing, coupons, refunds and other rules. Enforce every rule on the server, including ownership checks. Use hotel-local stay dates and store event timestamps in UTC.
 
 ## Catalog and uploads
 
@@ -77,6 +77,25 @@ For a second example, remove room 102's block. One guest needs both nights and a
 | BR-PRC-01 | DEC-064 | Allow the owning Partner to set a room type override for a single date or range on future unbooked inventory. Confirm before replacing overrides. Removing one restores the base price. Use the override or base as the starting amount before the ordered nightly adjustments in master section 02 C. Preserve locked booking prices except for the explicit date-change repricing rule. |
 | BR-INV-06 | DEC-065 | Show each owned room type for today through today plus 29 days in hotel-local time. Include total, blocked, held, sold, free, base or override price and a sold-out flag when free is zero. |
 
+## Search, room selection and quotes
+
+**BR-SRC-01 (DEC-069 to DEC-071).** Capture nonnegative whole adult and child counts per occupied room. Require at least one adult across the booking. A child-only room is eligible when its child count fits. Check both limits independently for each room during matching, selection and booking creation. Spare capacity in one room cannot absorb an excess in another. Do not collect ages or add child surcharges.
+
+**BR-SRC-02 (DEC-072 to DEC-077).** Evaluate combinations of active room types at a single approved hotel against each requested occupancy, the selected amenities and simultaneous full-stay availability. Allow repeated or mixed types. Exclude hotels without a feasible combination. For each hotel, choose the minimum full-stay total across qualifying combinations after nightly adjustments and GST, before coupons. Display that combination as a recommendation. Use the same total for the price filter and price ordering. The guest chooses types manually and sees the actual selection total.
+
+For example, assume three weekday nights at INR 2,000 for Standard and INR 3,000 for Deluxe, with no other adjustments. Both types fit each of the two requested rooms. GST is 12% for each room-night.
+
+| Feasible starting combination | Subtotal (INR) | GST (INR) | Starting total (INR) |
+|---|---:|---:|---:|
+| Two Standards when both are available | 12,000 | 1,440 | 13,440 |
+| One Standard and one Deluxe when only one Standard is available | 15,000 | 1,800 | 16,800 |
+
+**BR-SRC-03 (DEC-079).** Match every selected amenity. HOTEL requires the hotel to provide it. ROOM_TYPE requires it in every selected type. BOTH is satisfied by the hotel or by all selected types. Apply these checks before choosing the cheapest combination.
+
+**BR-SRC-04 (DEC-078, DEC-080, DEC-081).** Compare the five-point average against inclusive minimums of 3, 3.5, 4 or 4.5. All ratings includes unrated hotels labeled New. Exclude them when a minimum is set and sort them last in either rating direction. Resolve equal sort values by hotel name then hotel ID. Filter and sort across the complete result set before pagination.
+
+**BR-SRC-05 (DEC-084 to DEC-087).** Search and review prices are provisional. Recheck eligibility and recalculate the chosen combination after authentication and at creation. If unavailable, report sold out without substitution. If the price increases or decreases, require acceptance of the new breakdown before proceeding. Revalidate on retry. Neither a stale quote nor a sold-out response creates a booking or hold. The server locks the accepted amount when booking creation succeeds.
+
 ## Verification scenarios
 
 | Check | Expected outcome |
@@ -94,3 +113,4 @@ For a second example, remove room 102's block. One guest needs both nights and a
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 4 catalog, inventory, maintenance, rate overrides and continuity. |
+| 0.2 | 2026-12-29 | Harish R | Round 5 occupancy, discovery and quote rules. |

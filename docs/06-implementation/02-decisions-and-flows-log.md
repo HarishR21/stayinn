@@ -19,7 +19,7 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-009` | `2026-12-29` | Email | Use **Mailpit** locally/initially, swappable via Spring Mail SMTP config to **Gmail App Password** | Zero-cost dev capture with clean production switch | `Locked` |
 | `DEC-010` | `2026-12-29` | Exclusions | Exclude real SMS, real GST invoicing/filing, channel managers, loyalty/wallets, corporate B2B, i18n, native mobile apps | Protects 3-day delivery deadline | `Locked` |
 | `DEC-012` | `2026-12-29` | Tech | Backend framework is **Java Spring Boot** (exact versions, DB, frontend, hosting TBD) | User choice | `Locked` |
-| `DEC-013` | `2026-12-29` | Booking | Guest capacity validated **aggregate per room-type line** (`qty × maxAdults`, `qty × maxChildren`) | Simple API/UX while enforcing room-type limits | `Locked` |
+| `DEC-013` | `2026-12-29` | Booking | Guest capacity validated **aggregate per room-type line** (`qty × maxAdults`, `qty × maxChildren`) | Simple API/UX while enforcing room-type limits | `SUPERSEDED by DEC-069` |
 | `DEC-014` | `2026-12-29` | Booking | Booking window: **`checkOut <= today + 180 days`** (hotel local date); **same-day check-in allowed until `22:00`** hotel local time | Prevents stays extending past 180 days and late-night same-day ambiguity | `Locked` |
 | `DEC-015` | `2026-12-29` | Booking | Anti-overlap check applies to active holding states (`PENDING_PAYMENT`, `CONFIRMED`, `CHECKED_IN`) using half-open `[checkIn, checkOut)` intervals (back-to-back allowed) | Allows checkout Jan 5 + checkin Jan 5 at same hotel | `Locked` |
 | `DEC-016` | `2026-12-29` | Payments | Failed payment keeps booking in `PENDING_PAYMENT` for retry until 10-min hold expires; guest may manually cancel `PENDING_PAYMENT` to release rooms immediately (₹0 charge) | Clean retry UX without prematurely dropping inventory | `Locked` |
@@ -73,6 +73,27 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-064` | 2026-12-29 | Overrides | Allow single-date and range overrides, confirm replacements and restore base price on removal. | Protect locked prices. | `Locked` |
 | `DEC-065` | 2026-12-29 | Calendar | Show 30 hotel-local nights starting today for each room type. | Include counts, starting price and sold-out indicator. | `Locked` |
 | `DEC-066` | 2026-12-29 | Continuity | Require a feasible uninterrupted physical room for every room in every concurrent commitment. Assign room numbers at check-in. | Nightly totals alone cannot guarantee continuity. | `Locked` |
+| `DEC-067` | 2026-12-29 | City | Autocomplete active cities by case-insensitive partial name. Display city and state. | Choose a catalog entry. | `Locked` |
+| `DEC-068` | 2026-12-29 | Defaults | Start with no city, today where eligible, tomorrow for checkout, one room, two adults and no children. | Keep dates editable. | `Locked` |
+| `DEC-069` | 2026-12-29 | Occupancy | Capture and enforce adult and child counts per requested room on the server. | Supersedes DEC-013 under master 02 B.5. | `Locked` |
+| `DEC-070` | 2026-12-29 | Adults | At least one adult per booking. Child-only rooms allowed within capacity. | Apply the adult minimum across the booking. | `Locked` |
+| `DEC-071` | 2026-12-29 | Children | Use counts only, without ages or child surcharges. | Price by room. | `Locked` |
+| `DEC-072` | 2026-12-29 | Combinations | Support mixed room types at one hotel. | Match the complete party. | `Locked` |
+| `DEC-073` | 2026-12-29 | Availability | Only show approved hotels that can accommodate every room for the full stay. | Enforce DEC-066. | `Locked` |
+| `DEC-074` | 2026-12-29 | Price display | Display total stay price including GST with tax, room and night counts. | Quote the entire request. | `Locked` |
+| `DEC-075` | 2026-12-29 | Starting price | Choose the cheapest feasible combination satisfying the requested occupancy and amenities. | Guest still chooses room types manually. | `Locked` |
+| `DEC-076` | 2026-12-29 | Cards | Show cover, name, city and location, rating and count, amenities, recommended rooms, total, GST, stay length, room count and details action. | Support comparison. | `Locked` |
+| `DEC-077` | 2026-12-29 | Price filter | Filter on the displayed total including tax before coupons. | Match price ordering. | `Locked` |
+| `DEC-078` | 2026-12-29 | Ratings | Five-point scale. Offer all, 3+, 3.5+, 4+ and 4.5+. | Unrated hotels show New and fail minimum filters. | `Locked` |
+| `DEC-079` | 2026-12-29 | Amenities | Require all selected amenities at the applicable hotel or room type level. | Each room must qualify. | `Locked` |
+| `DEC-080` | 2026-12-29 | Sorting | Price or rating in either direction, default lowest price. Then hotel name and ID. | Unrated last in both rating orders. | `Locked` |
+| `DEC-081` | 2026-12-29 | Pagination | Return 10 hotels per page on the server. | Page after filtering and sorting. | `Locked` |
+| `DEC-082` | 2026-12-29 | Search state | Preserve search criteria, filters, order and page in URL query parameters. | Support refresh, back and sharing. | `Locked` |
+| `DEC-083` | 2026-12-29 | Details | Show hotel information, policies, editable criteria, room options, live prices, reviews and booking summary. | See FR-SRC-07. | `Locked` |
+| `DEC-084` | 2026-12-29 | Selection | Guest manually selects a type per room. Recalculate remaining choices after edits. | No automatic selection. | `Locked` |
+| `DEC-085` | 2026-12-29 | Breakdown | Expand each room and night to show all applied adjustments, discounts, GST and totals. | Explain the quoted price. | `Locked` |
+| `DEC-086` | 2026-12-29 | Reconfirmation | Revalidate on creation. Require explicit acceptance of any changed price or return sold out if unavailable. | Lock the price only on successful creation. | `Locked` |
+| `DEC-087` | 2026-12-29 | Guest login | Preserve the selection across login or registration and revalidate on return. | No hold before booking creation. | `Locked` |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 
@@ -87,6 +108,8 @@ See [business rules](../02-requirements/02-business-rules.md) for catalog and in
 
 Apply this lifecycle independently to each hotel owned by the partner (DEC-021).
 After admin approval of the account, `PARTNER` submits → `PENDING_APPROVAL` → `ADMIN` approves (`APPROVED`) or rejects with reason (`REJECTED` → partner edits & resubmits → `PENDING_APPROVAL`). `ADMIN` can suspend (`APPROVED → SUSPENDED`) and reactivate (`SUSPENDED → APPROVED`). Only `APPROVED` hotels are searchable and bookable.
+
+See [search requirements](../02-requirements/01-srs.md) for DEC-067 through DEC-087. Quote the cheapest valid combination including GST before coupons. Guests choose types manually. Check occupancy per room. Preserve selections across login and reconfirm price changes before creation.
 
 ### 2.2 Booking & Payment Hold Flow
 
