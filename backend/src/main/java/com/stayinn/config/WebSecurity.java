@@ -37,13 +37,13 @@ class WebSecurity {
                 .requestMatchers(HttpMethod.POST, "/api/v1/sessions/password", "/api/v1/login-challenges",
                     "/api/v1/login-challenges/*/verify").anonymous()
                 .requestMatchers("/api/v1/sessions/current").authenticated()
-                .requestMatchers("/api/v1/users/me").hasAnyRole("GUEST","PARTNER","ADMIN")
+                .requestMatchers("/api/v1/users/me","/api/v1/users/me/change-password").hasAnyRole("GUEST","PARTNER","ADMIN")
                 .requestMatchers("/api/v1/**").denyAll()
                 .anyRequest().authenticated())
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint((req, res, cause) -> {
                     if (req.getRequestURI().startsWith("/api/v1/") &&
-                            !java.util.Set.of("/api/v1/sessions/current","/api/v1/users/me").contains(req.getRequestURI()))
+                            !java.util.Set.of("/api/v1/sessions/current","/api/v1/users/me","/api/v1/users/me/change-password").contains(req.getRequestURI()))
                         errors.write(res, 404, "RESOURCE_NOT_FOUND");
                     else errors.write(res, 401, "AUTHENTICATION_REQUIRED");
                 })
