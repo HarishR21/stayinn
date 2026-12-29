@@ -82,3 +82,10 @@ Short chronological log so each new Codex conversation knows where the previous 
 - Retain the first night at exactly 24 hours. See the worked refund example in docs/02-requirements/02-business-rules.md. One successful same-duration move only. Preserve the original stay during additional payment.
 - Documentation checks cover references, decision IDs, time boundaries, refund arithmetic and overlapping dates. No gateway integration or database tests run.
 - Next discuss Round 9 front desk and no-shows. Include the unpaid desk price adjustment question from 01-implementation-status.md. Keep the master unchanged.
+
+### SES-010 - 2026-12-29 - Round 9 front desk and no-shows
+
+- Updated PRD-001, PRD-003, PRD-004, REQ-001, REQ-002, REQ-005, REQ-006 and ARC-005. DEC-123, DEC-130 and DEC-131 supersede DEC-019. DEC-129 resolves unpaid desk repricing.
+- Check in all rooms from 12:00 until 23:59 exclusive after full settlement. At 23:59 retain the first night for no-shows. Early checkout through 11:00 releases that night's inventory, later departures release subsequent nights only. Never auto-check out.
+- Planning checks cover references, decision IDs, example times and financial calculations. No application, scheduler or database tests run.
+- Next discuss Round 10 reviews, reports and settlement. Distinguish consumed inventory, actual occupancy and retained charges. See docs/02-requirements/02-business-rules.md and 01-implementation-status.md.

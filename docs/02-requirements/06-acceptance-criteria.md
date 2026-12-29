@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-006 |
 | Status | Draft |
-| Version | 0.4 |
+| Version | 0.5 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -78,6 +78,20 @@ Use an independent database transaction per concurrent request and a controlled 
 | AC-CHG-04 | FR-CHG-03 | Move 10-13 January to 11-14 January at the same hotel. Count nights 11 and 12 once. Protect night 10 until commit and hold night 13. On failure release only night 13. On success release only night 10. |
 | AC-CHG-05 | FR-CHG-03 | Move a paid INR 6,500 booking to INR 5,000. Confirm before requesting INR 1,500 back. On a failed refund retain the moved dates and consumed entitlement. For equal totals no money moves. |
 
+## Front desk and no-shows
+
+| ID | Requirement | Expected result |
+|---|---|---|
+| AC-DSK-01 | FR-DSK-01 | With two owned hotels, list each dashboard section and search by reference and Guest name. Return only the selected hotel's stays. Deny another Partner's hotel even via direct API calls. |
+| AC-DSK-02 | FR-DSK-02 | In independent runs for an eligible arrival, reject 11:59:59, accept noon and 23:58:59 and reject 23:59:00. Repeat with server and hotel in different time zones. |
+| AC-DSK-03 | FR-DSK-02 | For two rooms submit a duplicate number or one blocked alternative. Neither room is assigned. Accept two distinct feasible choices together. Refuse a later transfer. |
+| AC-DSK-04 | FR-DSK-03 | Move an unpaid two-night stay from INR 5,000 to 6,500. Expect 6,500 due at desk and no online payment. Refuse check-in with only 5,000 settled. Record full settlement once across retries. Test a decrease to 4,000 without a refund. |
+| AC-DSK-05 | FR-DSK-04 | For 10-15 January at INR 1,120 per night including GST, a 12 January 11:00 departure releases three nights worth 3,360. At 11:00:01 release two worth 2,240. Repeat both with no refund and verify identical releases. |
+| AC-DSK-06 | FR-DSK-05 | At 11:00 on the scheduled departure date the stay is not overdue. At 11:00:01 flag it. Keep the room occupied until actual checkout. No fee, automated transition or cleaning gate. A maintenance block still prevents assignment. |
+| AC-NSH-01 | FR-NSH-01 | For the prepaid weekend example at 23:59, retain INR 9,281.88 and refund INR 13,406.40. Release two nights. Repeat the sweep after midnight. Expect one SYSTEM transition, refund obligation and notification, and no restored coupon use. |
+| AC-NSH-02 | FR-NSH-01 | For the same unpaid three-night desk stay, record only INR 9,281.88 due and no refund. A one-night prepaid no-show releases no later nights and creates no refund. |
+| AC-NSH-03 | FR-NSH-01 | Race check-in and the no-show sweep. A committed check-in before the cutoff excludes no-show. If the cutoff has arrived while still confirmed, reject check-in even when the sweep is delayed. |
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -86,3 +100,4 @@ Use an independent database transaction per concurrent request and a controlled 
 | 0.2 | 2026-12-29 | Harish R | Round 6 capacity, booking and concurrency checks. |
 | 0.3 | 2026-12-29 | Harish R | Round 7 pricing and coupon boundary and concurrency scenarios. |
 | 0.4 | 2026-12-29 | Harish R | Round 8 payment, cancellation and modification checks. |
+| 0.5 | 2026-12-29 | Harish R | Round 9 desk and no-show boundary checks. |

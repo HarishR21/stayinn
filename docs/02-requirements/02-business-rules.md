@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-002 |
 | Status | Draft |
-| Version | 0.5 |
+| Version | 0.6 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01, 02 A-C/E/F, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -12,7 +12,7 @@
 
 ## Scope
 
-Rounds 4 through 8 cover catalog, inventory, search, booking, pricing, coupons, payments, cancellations and date changes. Enforce every rule on the server, including ownership checks. Use hotel-local stay dates and store event timestamps in UTC.
+Rounds 4 through 9 cover catalog, inventory, search, booking, pricing, coupons, payments, cancellations, date changes and front desk operations. Enforce every rule on the server, including ownership checks. Use hotel-local stay dates and store event timestamps in UTC.
 
 ## Catalog and uploads
 
@@ -38,7 +38,7 @@ Storage options are local MinIO or a free cloud object store. Select the deploym
 | Blocked | Distinct active rooms unavailable for maintenance that night |
 | Sellable | Total minus blocked |
 | Held | Rooms on unexpired PENDING_PAYMENT holds for the night |
-| Sold | Rooms on CONFIRMED or CHECKED_IN stays still consuming the night |
+| Sold | Rooms consuming this night, including retained nights under BR-DSK-03 and BR-NSH-01. Exclude released nights. |
 | Free | Sellable minus held minus sold |
 
 All counts must be nonnegative. For example, ten active rooms with two blocked, two held and five sold leave one free. Confirmation changes held to one and sold to six if one held room is paid for. Free remains one. Expiry of the other hold raises free to two. Historical occupancy and financial reporting are separate from live availability.
@@ -206,15 +206,41 @@ When successful payment is reported after the original hold deadline, record the
 
 **BR-CHG-03 (DEC-119, DEC-120).** Show the old and new totals, discount changes and settlement difference before consent. For a fully paid stay the difference equals the new total less the current locked total.
 
-| Result | Action |
+| Result for a prepaid stay | Action |
 |---|---|
 | Higher | Preserve the original confirmation. Hold the replacement for ten minutes without double-counting shared nights. Collect the difference. Apply the move atomically on timely success. |
 | Equal | Apply the move atomically without payment or refund. |
 | Lower | Apply the move atomically and release obsolete inventory. Initiate the refundable difference after commit. |
 
-A move from INR 5,000 paid to INR 6,500 requires INR 1,500. Moving from INR 6,500 paid to INR 5,000 initiates an INR 1,500 refund. Never refund an uncollected desk balance. For unpaid Pay at Hotel bookings, the timing of any additional collection remains open for confirmation.
+A move from INR 5,000 paid to INR 6,500 requires INR 1,500. Moving from INR 6,500 paid to INR 5,000 initiates an INR 1,500 refund. Never refund an uncollected desk balance. For an unpaid Pay at Hotel move, update the desk balance atomically instead of collecting a difference online. See BR-DSK-02.
 
 Only a successful move consumes the entitlement. Keep the booking CONFIRMED, store the new snapshot and preserve the previous dates, prices and change history. Payment failure or expiry releases only the replacement hold. A failed refund after a committed move does not undo that move. See [transaction controls](../03-architecture/05-state-machines-and-concurrency.md).
+
+## Front desk and no-shows
+
+**BR-DSK-01 (DEC-123 to DEC-127).** The Partner operates only the selected owned hotel. Compute today and all cutoffs in that hotel's time zone. Persist actual event timestamps in UTC. A CONFIRMED stay can check in only on its scheduled arrival date from 12:00:00 inclusive until 23:59:00 exclusive. Recheck server time when processing the transition.
+
+Suggest provisional numbers to the Partner. Accept the suggested set or eligible alternatives only after Partner confirmation. Require one distinct active number of the correct type per booked room, free of occupants and maintenance and feasible under BR-INV-03. Validate the complete set together. Assign every room and transition to CHECKED_IN in one operation or leave every room unassigned. No room transfers after check-in.
+
+**BR-DSK-02 (DEC-128, DEC-129).** For an unpaid Pay at Hotel reservation, collect and record the entire outstanding balance at the desk before completing check-in. A successful same-duration move updates the outstanding balance to the new total. For example, moving an unpaid INR 5,000 stay to INR 6,500 leaves INR 6,500 due at arrival. A decrease reduces the balance without issuing an unfunded refund. Do not request an online difference payment for either move. Do not collect an already settled amount again.
+
+**BR-DSK-03 (DEC-130, DEC-131).** On actual early checkout, release the unused nights of every booked room. Through 11:00:00 inclusive the first unused night starts on the local departure date. After 11:00:00 it starts on the next local date. Release only booked nights before the scheduled checkout date. Never extend the stay or add a fee with this calculation.
+
+For a stay from 10 January to 15 January, the scheduled nights are 10 through 14 January.
+
+| Actual local departure | Retained nights | Released nights |
+|---|---|---|
+| 12 January, 09:00 or 11:00 | 10, 11 | 12, 13, 14 |
+| 12 January, 11:00:01 or 15:00 | 10, 11, 12 | 13, 14 |
+| 15 January, 13:00 | 10 through 14 | None |
+
+Show the Partner the unused nights and their total from the current locked snapshot, including allocated discounts and GST. Record the Partner's choice to refund the entire unused amount or zero. Release the same nights either way. Preserve the retained nights even after the booking becomes CHECKED_OUT. Refund processing is separate from the inventory release.
+
+**BR-DSK-04 (DEC-132, DEC-134).** A stay still CHECKED_IN after 11:00 on its scheduled checkout date is overdue. Flag it until the Partner completes checkout. Never automatically check it out or charge an extra fee. An occupied room cannot be assigned again, even if its planned checkout has passed. On actual departure end physical occupancy. No cleaning status is required. Respect retained nights, maintenance and other reservations before offering the room.
+
+**BR-NSH-01 (DEC-133).** A booking still CONFIRMED at 23:59 on its arrival date becomes NO_SHOW. The cut-off applies independently of the five-minute sweep. Reject subsequent check-in and cancellation even before the next run. Process overdue arrivals across midnight. Retain the first night for every room and release all later nights. Free provisional room allocations for the released nights.
+
+Use the locked first-night charge including discounts and GST under BR-CAN-01. Automatically refund the prepaid excess under BR-REF-01. For an unpaid desk stay replace the outstanding stay total with just the first-night amount due. A one-night prepaid stay has no refundable remainder. Retain consumed coupon usage, audit the SYSTEM transition and notify the Guest once.
 
 ## Verification scenarios
 
@@ -237,3 +263,4 @@ Only a successful move consumes the entitlement. Keep the booking CONFIRMED, sto
 | 0.3 | 2026-12-29 | Harish R | Round 6 occupancy, booking rules and holds. |
 | 0.4 | 2026-12-29 | Harish R | Round 7 pricing, GST, coupon lifecycle, commission and worked weekend example. |
 | 0.5 | 2026-12-29 | Harish R | Round 8 payment, cancellation and same-duration changes. Confirm coupon rounding. |
+| 0.6 | 2026-12-29 | Harish R | Round 9 desk balances, check-in, departures and no-shows. |

@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-001 |
 | Status | Draft |
-| Version | 0.4 |
+| Version | 0.5 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -12,7 +12,7 @@
 
 ## Scope
 
-This draft covers public discovery through booking creation, holds, My Trips, pricing, coupons, payments, refunds and date changes. See [the decision register](../06-implementation/02-decisions-and-flows-log.md) for DEC-067 through DEC-122. Later rounds will extend the SRS.
+This draft covers public discovery through booking creation, holds, My Trips, pricing, coupons, payments, refunds, date changes and front desk operations. See [the decision register](../06-implementation/02-decisions-and-flows-log.md) for DEC-067 through DEC-134. Later rounds will extend the SRS.
 
 ## Search and discovery
 
@@ -76,6 +76,17 @@ See [booking state machine and concurrency](../03-architecture/05-state-machines
 | FR-CHG-02 | Display replacement dates, current nightly prices, original coupon eligibility, revised GST, new total and settlement difference. Require consent to the revised quote. | BR-CHG-02 |
 | FR-CHG-03 | Preserve the original stay during additional payment. Commit the new stay and consume the entitlement only on success. Release obsolete capacity and initiate any paid excess refund. | BR-CHG-03 |
 
+## Partner front desk and automated no-shows
+
+| ID | Required behavior | Rules |
+|---|---|---|
+| FR-DSK-01 | For the selected owned hotel, display today's arrivals and departures, currently checked-in stays, overdue departures and pending desk payments. Allow lookup by booking reference or Guest name. Apply the hotel scope to every list, search and action. | BR-DSK-01, BR-DSK-04 |
+| FR-DSK-02 | Show provisional room suggestions and eligible alternatives. Require Partner confirmation. Check in the whole booking atomically during the arrival window. Reject partial assignment and transfers after check-in. | BR-DSK-01 |
+| FR-DSK-03 | Show the repriced outstanding desk balance after a date move. Require full settlement before completing check-in and prevent duplicate collection. | BR-DSK-02 |
+| FR-DSK-04 | Preview early departure nights and refund amount. Let the Partner choose all or none. Complete checkout and release unused inventory regardless of refund choice. | BR-DSK-03 |
+| FR-DSK-05 | Highlight overdue departures, prevent occupied-room reassignment and support fee-free late checkout without automatic checkout or a cleaning workflow. | BR-DSK-04 |
+| FR-NSH-01 | Mark eligible no-shows automatically. Retain first-night charges, release later nights, initiate refunds or record desk amounts due, retain coupon use, notify the Guest and audit the transition. | BR-NSH-01 |
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -84,3 +95,4 @@ See [booking state machine and concurrency](../03-architecture/05-state-machines
 | 0.2 | 2026-12-29 | Harish R | Round 6 booking and trip requirements. |
 | 0.3 | 2026-12-29 | Harish R | Round 7 pricing, coupons and commission. |
 | 0.4 | 2026-12-29 | Harish R | Round 8 payment, refund and date move requirements. |
+| 0.5 | 2026-12-29 | Harish R | Round 9 Partner operations and no-shows. |

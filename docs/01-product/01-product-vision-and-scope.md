@@ -5,7 +5,7 @@
 | **Doc ID** | `PRD-001` |
 | **Title** | Product Vision and Scope |
 | **Status** | `Draft`|
-| **Version** | `0.8` |
+| **Version** | `0.9` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -37,7 +37,7 @@ The platform earns a configurable per-hotel commission on discounted room revenu
 | **Booking & Hold** | Multi-room-type bookings (1 hotel, up to 4 rooms, 1–30 nights, checkout by hotel-local today + 180 days, per-room total and category limits); 10-minute `PENDING_PAYMENT` inventory hold; `Pay at Hotel` (≤ 3 nights); coupon application; anti-overlap check |
 | **Payments (Test Mode)** | **Razorpay Test Mode** (`rzp_test_...` API + Checkout.js modal) to transition bookings `PENDING_PAYMENT → CONFIRMED` or leave pending on failure. Fully discounted stays confirm immediately without a gateway call |
 | **Post-Booking Lifecycle** | Exact refund preview, whole-booking cancellation and test refunds, one same-duration date change with repricing; "My Trips" (upcoming & past stays); post-checkout review & rating aggregation |
-| **Partner Operations** | Manage hotels, room types, image uploads, physical rooms, date-specific prices and maintenance. View the 30-day calendar and today's arrivals and departures. Assign rooms at check-in for the full stay and handle checkout, including early departure. |
+| **Partner Operations** | Manage hotels, room types, image uploads, physical rooms, date-specific prices and maintenance. View the 30-day calendar, arrivals, departures, active stays, overdue departures and pending payments. Collect desk balances, assign rooms together and process departures. |
 | **Admin Operations** | Create additional Admins, manage cities and amenities, approve partners, approve/reject/suspend hotels; manage coupons; configure per-hotel commission % (default 15%) |
 | **Reports & Analytics** | Daily occupancy % per hotel, ADR, RevPAR, cancellation & no-show rates, revenue & commission per city |
 | **Automation & Notifications** | Schedulers for payment-hold expiry and no-show marking; email notifications via **Mailpit** (dev/local) swappable via SMTP config to **Gmail App Password** (plus in-app notification list) |
@@ -47,6 +47,7 @@ The platform earns a configurable per-hotel commission on discounted room revenu
 
 | Excluded Area | Reason / Note |
 |---|---|
+| Room transfers after check-in and housekeeping workflows | Initial scope uses fixed assignments and availability checks at checkout. |
 | SMS gateway and phone OTP | Not required for v1.0; email OTP is in scope |
 | Real payment settlement / live Razorpay production keys | Razorpay is integrated in mock/test mode only |
 | Real GST invoicing / e-invoicing / tax filing | GST % is calculated for display/pricing rules only |
@@ -80,3 +81,4 @@ See [business requirements](04-business-requirements.md) for submission fields, 
 | 0.6 | 2026-12-29 | Harish R | Round 6 booking window and room limits. |
 | 0.7 | 2026-12-29 | Harish R | Round 7 discounted commission base and zero-value payments. |
 | 0.8 | 2026-12-29 | Harish R | Round 8 same-duration changes and test refunds. |
+| 0.9 | 2026-12-29 | Harish R | Round 9 desk workflow and exclusions. |

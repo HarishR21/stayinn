@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-005 |
 | Status | Draft |
-| Version | 0.4 |
+| Version | 0.5 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -44,11 +44,23 @@ The Guest opens an eligible booking, sees the exact refund and amount due and co
 
 ## UC-09 Move a stay
 
-The Guest selects a new arrival. StayInn retains the original night count and shows the derived checkout, availability, coupon treatment and repriced total. After consent, collect any required additional payment against a temporary hold. If that attempt fails, keep the old dates and the right to try again. If the total falls, confirm the move before initiating the paid difference refund. The completed move remains on the same booking. Covers FR-CHG-01 through FR-CHG-03.
+The Guest selects a new arrival. StayInn retains the original night count and shows the derived checkout, availability, coupon treatment and repriced total. For an unpaid Pay at Hotel booking update the desk balance after consent. For a prepaid stay collect any required additional payment against a temporary hold. If that attempt fails, keep the old dates and the right to try again. If a prepaid total falls, confirm the move before initiating the paid difference refund. The completed move remains on the same booking. Covers FR-CHG-01 through FR-CHG-03.
 
 ## UC-10 Recover a late payment
 
 A payment success reaches the system after the booking hold expired. The system records the receipt and initiates a full refund once. The Guest sees the expired booking and separate refund outcome. Covers FR-PAY-01 and FR-PAY-02.
+
+## UC-11 Receive arrivals
+
+The Partner selects an owned hotel and locates the reservation by name or reference. Review the suggested room numbers and select alternatives if needed. Record full desk settlement where applicable and confirm all assignments together. If any choice is unavailable, leave the stay confirmed and request eligible alternatives. Covers FR-DSK-01 through FR-DSK-03.
+
+## UC-12 Complete departure
+
+The Partner opens the checked-in stay. For an early departure, review the release dates and choose a full unused-night refund or none. For an overdue departure, complete checkout without charging a late fee. Record actual departure and release only eligible nights. Covers FR-DSK-04 and FR-DSK-05.
+
+## UC-13 Process a missed arrival
+
+At the arrival cutoff the system applies the no-show policy to an unarrived confirmed booking. The Guest receives a notification and can see NO_SHOW in My Trips. The Partner sees the remaining desk charge if unpaid. Repeated sweeps have no additional effect. Covers FR-NSH-01.
 
 ## Revision history
 
@@ -58,3 +70,4 @@ A payment success reaches the system after the booking hold expired. The system 
 | 0.2 | 2026-12-29 | Harish R | Round 6 booking and payment hold journeys. |
 | 0.3 | 2026-12-29 | Harish R | Round 7 coupon and zero balance journeys. |
 | 0.4 | 2026-12-29 | Harish R | Round 8 cancellation, moves and late payment recovery. |
+| 0.5 | 2026-12-29 | Harish R | Round 9 arrival, departure and no-show journeys. |

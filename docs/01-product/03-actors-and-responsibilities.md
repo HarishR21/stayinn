@@ -5,7 +5,7 @@
 | **Doc ID** | `PRD-003` |
 | **Title** | Actors and Responsibilities |
 | **Status** | `Draft` |
-| **Version** | `0.7` |
+| **Version** | `0.8` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -50,7 +50,8 @@ Every account has one role and a globally unique email (DEC-025).
 - Configure date-wise price overrides per room type.
 - Block/unblock physical rooms for maintenance (subject to conflict rules).
 - View the 30-day availability calendar (sold vs free per room type per night).
-- Operate the front desk: view today's arrivals and departures, check guests in with physical room assignment, process check-outs (including early check-out refund decision).
+- Search the selected hotel by booking reference or Guest name. Monitor arrivals, departures, current stays, overdue departures and unpaid balances.
+- Collect full desk payment and confirm all room assignments together. Complete checkout manually and select a full unused-night refund or none for early departures.
 - Reporting is limited to the calendar and front desk. Apply the [approved hotel edit restrictions](04-business-requirements.md) to every owned hotel.
 
 ### 2.3 Platform Admin (`ADMIN`)
@@ -65,7 +66,7 @@ Every account has one role and a globally unique email (DEC-025).
 
 ### 2.4 System / Scheduler (`SYSTEM`)
 - Expire `PENDING_PAYMENT` bookings whose 10-minute hold has elapsed → transition to `EXPIRED` and release inventory.
-- Mark `CONFIRMED` bookings past 23:59 (hotel local time) on check-in date as `NO_SHOW`, charge first night, release remaining nights.
+- Mark `CONFIRMED` bookings at 23:59 (hotel local time) on check-in date as `NO_SHOW`, charge the first night, release later nights, refund paid excess or record unpaid debt and notify the Guest.
 - Trigger outbound notifications (email via Mailpit/Gmail SMTP and/or in-app notifications).
 - Record `SYSTEM` as actor in state-change audit logs.
 
@@ -122,3 +123,4 @@ stateDiagram-v2
 | 0.5 | 2026-12-29 | Harish R | Round 6 primary Guest, trip groups and capacity settings. |
 | 0.6 | 2026-12-29 | Harish R | Round 7 coupon management and confirmation responsibilities. |
 | 0.7 | 2026-12-29 | Harish R | Round 8 Guest cancellation and change permissions. |
+| 0.8 | 2026-12-29 | Harish R | Round 9 front desk and scheduler duties. |

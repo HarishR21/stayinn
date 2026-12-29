@@ -25,7 +25,7 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-016` | `2026-12-29` | Payments | Failed payment keeps booking in `PENDING_PAYMENT` for retry until 10-min hold expires; guest may manually cancel `PENDING_PAYMENT` to release rooms immediately (₹0 charge) | Clean retry UX without prematurely dropping inventory | `Locked` |
 | `DEC-017` | `2026-12-29` | Payments | **Pay at Hotel** (≤ 3 nights): allows coupons and same-day bookings; <24h cancel or `NO_SHOW` records 1st-night charge as **`amount_due`**; partner has **"Mark Paid at Desk"** action | Handles unpaid online bookings consistently | `SUPERSEDED by DEC-109` |
 | `DEC-018` | `2026-12-29` | Schedulers | Hold-expiry runs every **30s**; No-show sweep runs every **5 min** (hotel local `23:59` cut-off); include Admin/ops trigger endpoints for reliable testing & demo | Avoids waiting until midnight during demo/tests | `Locked` |
-| `DEC-019` | `2026-12-29` | Operations | Check-in allowed anytime on check-in date (never before); early check-out releases nights strictly after hotel-local checkout date, with partner toggle to refund unused room + tax | Matches front-desk reality and brief | `Locked` |
+| `DEC-019` | `2026-12-29` | Operations | Check-in allowed anytime on check-in date (never before); early check-out releases nights strictly after hotel-local checkout date, with partner toggle to refund unused room + tax | Matches front-desk reality and brief | `SUPERSEDED by DEC-123, DEC-130 and DEC-131` |
 | `DEC-020` | `2026-12-29` | RBAC | **Strict Admin separation:** Admin cannot manage or force-cancel hotel bookings; only approves/rejects/suspends hotels, manages coupons & commission, and views platform reports | Clean separation of duties | `Locked` |
 | `DEC-021` | 2026-12-29 | Ownership | A partner may own multiple hotels. Each hotel has exactly one owner and independent approval. | Supports 10 or more hotels with two seeded partners. Supersedes DEC-004. | `Locked` |
 | `DEC-022` | 2026-12-29 | Web | One responsive English web application with Guest, Partner and Admin portals. | Shared application with role-specific navigation and server authorization. | `Locked` |
@@ -129,6 +129,18 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-120` | 2026-12-29 | Lower price | Commit the new dates and release obsolete capacity atomically before initiating the refund of the paid difference. | Track the refund independently. | `Locked` |
 | `DEC-121` | 2026-12-29 | Pay at Hotel | Keep the original number of nights on every change. | No conversion to online payment triggered by stay length. | `Locked` |
 | `DEC-122` | 2026-12-29 | Coupon rounding | Distribute residual paise by largest fractional remainder, then stay date and stable booking room order. | Completes DEC-102. | `Locked` |
+| `DEC-123` | 2026-12-29 | Arrival | Check in on the scheduled arrival date from 12:00 inclusive to 23:59 exclusive, hotel local time. | With DEC-130 and DEC-131 supersedes DEC-019. | `Locked` |
+| `DEC-124` | 2026-12-29 | Desk | Show arrivals, departures, current stays, overdue departures and pending desk payments. Search by reference or Guest name. | Scope every query to the selected owned hotel. | `Locked` |
+| `DEC-125` | 2026-12-29 | Check-in | Assign all rooms and check in the entire booking atomically. | No partial check-in. | `Locked` |
+| `DEC-126` | 2026-12-29 | Assignment | Suggest provisional numbers. The Partner confirms or chooses eligible alternatives. | Revalidate all assignments together. | `Locked` |
+| `DEC-127` | 2026-12-29 | Transfers | Exclude room transfers after check-in from v1. | Preserve actual assignments. | `Locked` |
+| `DEC-128` | 2026-12-29 | Desk payment | Require full Pay at Hotel settlement at check-in before completing check-in. | No partial payment workflow. | `Locked` |
+| `DEC-129` | 2026-12-29 | Desk repricing | On an unpaid Pay at Hotel move update the outstanding balance to the new total. | Collect at check-in. No online difference payment. | `Locked` |
+| `DEC-130` | 2026-12-29 | Early departure | Through 11:00 release the departure night onward. After 11:00 release from the next night within the original stay. | Replaces the departure rule in DEC-019. | `Locked` |
+| `DEC-131` | 2026-12-29 | Early refund | Partner chooses all or none of the unused nights at locked amounts including GST. | Always release unused inventory. | `Locked` |
+| `DEC-132` | 2026-12-29 | Late departure | Flag overdue stays after 11:00 on the scheduled departure date. No extra fee or automatic checkout. | Prevent assignment while occupied. | `Locked` |
+| `DEC-133` | 2026-12-29 | No-show | At 23:59 apply NO_SHOW to unarrived confirmed stays. Charge first night, refund paid excess, release later nights and notify Guest. | Retain coupon use, audit the system action and block check-in. | `Locked` |
+| `DEC-134` | 2026-12-29 | Housekeeping | No housekeeping state or cleaning approval in v1. | Availability still depends on bookings and maintenance. | `Locked` |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 
@@ -159,7 +171,8 @@ See [pricing and worked example](../02-requirements/02-business-rules.md) and [c
 See [refund and change rules](../02-requirements/02-business-rules.md#cancellation-and-refunds) and [transaction design](../03-architecture/05-state-machines-and-concurrency.md) for DEC-109 through DEC-122. Exactly 24 hours incurs the first-night charge. Preview before whole-booking cancellation. One same-duration move before scheduled check-in retains CONFIRMED and only consumes the change on success. Track refunds separately.
 
 ### 2.5 Check-In, Check-Out & No-Show Flow
-`[Pending]`
+
+See [front desk rules](../02-requirements/02-business-rules.md#front-desk-and-no-shows) for DEC-123 through DEC-134. Update unpaid desk balances on date changes. Collect the full balance and assign all rooms together from noon until the 23:59 cutoff. Process no-shows once. Use the 11:00 boundary for early release regardless of refund. Never automatically check out an overdue stay.
 
 ---
 

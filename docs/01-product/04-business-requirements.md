@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | PRD-004 |
 | Status | Draft |
-| Version | 0.8 |
+| Version | 0.9 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 04](../requirements/hotel-booking-platform.md) |
@@ -70,7 +70,13 @@ A pending booking reserves coupon capacity. Confirmation consumes it, including 
 
 Before whole-booking cancellation, show the exact refund and any unpaid balance. More than 24 hours before hotel-local noon, refund the full amount paid for the stay. At exactly 24 hours or later while still eligible, retain every room's locked first-night total, including allocated discounts and GST. Track Razorpay test refunds separately from booking state.
 
-A confirmed Guest can move a stay once before scheduled check-in, preserving its duration, hotel, room types, quantities and occupants. Pay at Hotel eligibility therefore remains unchanged. Reprice the stay and settle the difference. Failed changes preserve the booking and entitlement. See [cancellation and refund rules](../02-requirements/02-business-rules.md#cancellation-and-refunds).
+A confirmed Guest can move a stay once before scheduled check-in, preserving its duration, hotel, room types, quantities and occupants. Pay at Hotel eligibility therefore remains unchanged. Reprice the stay. Settle the difference for prepaid bookings or replace the unpaid desk balance. Failed changes preserve the booking and entitlement. See [cancellation and refund rules](../02-requirements/02-business-rules.md#cancellation-and-refunds).
+
+## Front desk and no-shows
+
+The Partner confirms the full booking between noon inclusive and 23:59 exclusive on the local arrival date. Require full payment and an eligible room number for every booked room. At 23:59 the system charges an unarrived Guest the first night, releases later nights and notifies the Guest.
+
+Standard checkout is 11:00. Early departure always releases unused nights. The Partner chooses whether to refund all unused nights. Overdue departures require manual checkout without additional fees. See [front desk rules](../02-requirements/02-business-rules.md#front-desk-and-no-shows).
 
 ## Suspension and retention
 
@@ -90,3 +96,4 @@ Guests and Partners may deactivate themselves. Admins can deactivate and reactiv
 | 0.6 | 2026-12-29 | Harish R | Round 6 three occupancy limits and booking ownership. |
 | 0.7 | 2026-12-29 | Harish R | Round 7 coupon usage, commission and price breakdown. |
 | 0.8 | 2026-12-29 | Harish R | Round 8 settlement and same-duration change policy. |
+| 0.9 | 2026-12-29 | Harish R | Round 9 arrival, desk repricing and departure policy. |

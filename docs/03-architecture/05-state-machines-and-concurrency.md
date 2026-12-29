@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | ARC-005 |
 | Status | Draft |
-| Version | 0.3 |
+| Version | 0.4 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 04 and 05](../requirements/hotel-booking-platform.md) |
@@ -20,7 +20,7 @@ stateDiagram-v2
     PENDING_PAYMENT --> EXPIRED : System enforces ten-minute deadline
     PENDING_PAYMENT --> CANCELLED : Guest cancels unpaid hold
     CONFIRMED --> CANCELLED : Guest cancels eligible stay
-    CONFIRMED --> CHECKED_IN : Partner assigns available rooms
+    CONFIRMED --> CHECKED_IN : Partner confirms all rooms after full settlement
     CONFIRMED --> NO_SHOW : System applies hotel-local 23:59 cutoff
     CHECKED_IN --> CHECKED_OUT : Partner completes normal or early checkout
     EXPIRED --> [*]
@@ -75,11 +75,19 @@ For cancellation, lock the booking and affected resources in the shared order. R
 The booking remains CONFIRMED. Track the proposed dates, repriced snapshot, temporary allocation, deadline and any difference payment separately. Preserve the original allocation until the move commits.
 
 1. Serialize competing modifications on the booking. Recheck ownership, eligibility, duration, overlap, coupon terms and inventory under the same ordering as creation. Protect both schedules. Validate the old and proposed continuous assignments as alternatives, without selling shared nights twice.
-2. For an increase, reserve the additional capacity for ten minutes and collect the difference outside the transaction. Prevent other writers from invalidating either feasible outcome. A failed or expired attempt releases only the temporary resources. Never expire the original booking because its change attempt expired.
+2. For an unpaid Pay at Hotel move, update the balance in the switch transaction without a gateway request. For an increase on a prepaid stay, reserve the additional capacity for ten minutes and collect the difference outside the transaction. Prevent other writers from invalidating either feasible outcome. A failed or expired attempt releases only the temporary resources. Never expire the original booking because its change attempt expired.
 3. For timely success or a move requiring no collection, lock and validate the pending change against the current booking again. Atomically replace dates and price snapshots, switch allocation, release obsolete capacity, append history and mark the one change used. If the original booking has since been cancelled or checked in, never overwrite that state.
 4. Persist any refund due as part of the switch and submit it after commit. A repeated callback cannot consume another change or duplicate settlement. Keep historical snapshots so future cancellation uses the latest accepted stay and previous payments are reconcilable.
 
 
+
+## Front desk transitions
+
+Use [BR-DSK-01 through BR-NSH-01](../02-requirements/02-business-rules.md#front-desk-and-no-shows) for local cutoffs. Use current server time after acquiring locks. Keep scheduled dates, actual arrival and departure timestamps and per-night inventory effects distinct.
+
+- **Arrival.** Serialize on the booking and affected room schedules. Validate hotel ownership, CONFIRMED state, time window, full settlement and all actual room numbers together. Revalidate provisional alternatives against existing commitments. Commit assignments, check-in and audit history atomically. Never duplicate a recorded desk receipt on retry.
+- **Departure.** Lock the checked-in booking and assigned rooms. Record actual departure, end physical occupancy and persist the release dates, refund choice, any refund obligation and CHECKED_OUT transition together. Preserve retained room-nights. Retry refund delivery independently of checkout. A late flag alone never releases an occupied room.
+- **No-show.** Every five minutes find still-confirmed stays whose hotel-local arrival cutoff has passed or been reached, including previous local dates. Under lock, recheck the current arrival date, cutoff and state. A completed check-in or cancellation excludes this transition. Persist NO_SHOW, first-night retention, later releases, any refund or debt, audit entry and notification obligation together. Dispatch after commit. Deduplicate processing by booking and transition.
 
 ## Revision history
 
@@ -88,3 +96,4 @@ The booking remains CONFIRMED. Track the proposed dates, repriced snapshot, temp
 | 0.1 | 2026-12-29 | Harish R | Round 6 lifecycle, allocation and concurrency design. |
 | 0.2 | 2026-12-29 | Harish R | Round 7 coupon locking and zero-value confirmation. |
 | 0.3 | 2026-12-29 | Harish R | Round 8 refund and replacement inventory transactions. |
+| 0.4 | 2026-12-29 | Harish R | Round 9 atomic front desk operations and no-show processing. |
