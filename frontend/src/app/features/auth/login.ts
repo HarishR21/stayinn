@@ -1,9 +1,9 @@
-import { Component, ElementRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, signal } from '@angular/core';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { firstValueFrom } from 'rxjs';
-import { AuthService } from '../../api';
+import { AuthService, LoginChallenge } from '../../api';
 
 @Component({
   imports: [RouterLink, ReactiveFormsModule, MatButton],
@@ -25,17 +25,67 @@ export default class Login {
     setTimeout(() => this.host.nativeElement.querySelector(selector)?.focus());
   }
 
-  async submit() {
+  readonly otp = signal(false);
+  readonly challenge = signal<LoginChallenge | null>(null);
+  readonly code = new FormControl('',{nonNullable:true,validators:[Validators.required,Validators.pattern(/^[0-9]{6}$/)]});
+  readonly remaining = signal(0);
+  readonly cooldown = signal(0);
+
+  constructor() {
+    const timer = setInterval(() => this.tick(),1000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  tick() {
+    const request = this.challenge();
+    if (!request) return;
+    const seconds = (end:string) => Math.max(0,Math.ceil((Date.parse(end)-Date.now())/1000));
+    this.remaining.set(seconds(request.expiresAt!));
+    this.cooldown.set(seconds(request.resendAt!));
+  }
+
+  select(useOtp:boolean) {
+    if (this.busy() || this.otp() === useOtp) return;
+    this.otp.set(useOtp);
+    this.password.reset();
+    this.visible.set(false);
+    this.resetCode();
+    this.focus(useOtp ? '#otp-tab' : '#password-tab');
+  }
+
+  resetCode() {
+    this.error.set('');
+    this.challenge.set(null);
+    this.code.reset();
+  }
+
+  async submit(resend = false) {
     if (this.busy()) return;
     this.error.set('');
     this.email.markAsTouched();
     if (this.email.invalid) return this.focus('#email');
-    this.password.markAsTouched();
-    if (this.password.invalid) return this.focus('#password');
+    const current = this.challenge();
+    if (!this.otp()) {
+      this.password.markAsTouched();
+      if (this.password.invalid) return this.focus('#password');
+    } else if (resend && this.cooldown()) return;
+    else if (current && !resend && (this.code.invalid || !this.remaining())) return this.focus('#code');
     this.busy.set(true);
     try {
       await firstValueFrom(this.api.csrf());
-      await firstValueFrom(this.api.signIn({email:this.email.value, password:this.password.value}));
+      if (this.otp()) {
+        if (!current || resend) {
+          this.challenge.set(await firstValueFrom(this.api.requestLoginCode({email:this.email.value})));
+          this.code.reset();
+          this.tick();
+          this.focus('#code');
+          return;
+        }
+        await firstValueFrom(this.api.verifyLoginCode(current.challengeId!, {code:this.code.value}));
+        this.code.reset();
+      } else {
+        await firstValueFrom(this.api.signIn({email:this.email.value, password:this.password.value}));
+      }
       this.password.reset();
       this.api.csrf().subscribe({error:()=>{}});
       await this.router.navigateByUrl('/profile',{replaceUrl:true});
