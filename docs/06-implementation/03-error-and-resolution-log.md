@@ -72,3 +72,11 @@ Records errors, bugs, build/migration failures, concurrency surprises, and deplo
 ### ERR-013 — Reset returned a different signed-in account to its profile without explanation
 
 2026-12-29 · Harish R · The login guard restored the caller’s valid session after a successful reset for another account. Refresh the session in recovery.ts before redirecting. Show completion and a profile link if the caller remains signed in. Verified by resetOnlyRevokesTargetAndAuditsSignedInCaller and recovery.spec.ts.
+
+### ERR-014 — Account test left the verification page too early
+
+2026-12-29 · Harish R · In frontend/e2e/administration.spec.ts the email appeared on the verification page and the profile. Wait for /profile and the persisted mobile before testing the Guest redirect from /admin/accounts.
+
+### ERR-015 — Escape could not dismiss the account dialogs
+
+2026-12-29 · Harish R · Angular prevents the default browser action when a template listener returns false. The previous cancel expression returned false while idle. In accounts.html and deactivate.ts allow native cancellation when idle and suppress it only during submission. TC-US02-04 checks dismissal and reopening of both dialogs.

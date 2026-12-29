@@ -23,11 +23,11 @@ Updated 2026-12-29 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | Registration, sign-in and recovery verified locally | Account administration, other features, seed and hosting pending. |
+| Business modules, portals, seed and hosting | Identity and account administration verified locally | Partner onboarding, other features, seed and hosting pending. |
 
 ## Implementation queue
 
-**Next for discussion** is [US02-04 Account administration](../05-delivery/epics/02-identity-and-sessions.md#us02-04-account-administration). Continue on `feature/ep02-identity-and-session` from the merged scaffold b7ea5fc. EP-01 remains partially complete under DEC-224.
+**Next for discussion** is [US03-01 Partner approval](../05-delivery/epics/03-partner-and-hotel-onboarding.md#us03-01-partner-approval). Harish R merges EP-02 into `development` and creates the EP-03 branch from updated `development`. EP-01 remains partially complete under DEC-224.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -35,11 +35,12 @@ Updated 2026-12-29 | Planning baseline v1.0 approved | Application delivery due 
 | US02-01 | Done | TC-US02-01 passed locally. See SES-021. |
 | US02-02 | Done | TC-US02-02 passed locally. See SES-022. |
 | US02-03 | Done | TC-US02-03 passed locally. See SES-023. |
-| US02-04 through US10-02 | Planned | Follow the backlog in order. |
+| US02-04 | Done | TC-US02-04 passed locally. Shared AC-AUT-04 scenarios continue in US03-04 and US06-02. See SES-025. |
+| US03-01 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
-**Schedule risk RSK-01** is high. Twenty-six unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
+**Schedule risk RSK-01** is high. Twenty-five unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
 
 ## US01-01 verification · Harish R · 2026-12-29
 
@@ -94,3 +95,11 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - Backend `mvnw.cmd -B -ntp verify "-Djacoco.append=false"` passed 38/38. The 16 RecoveryTests include resetOnlyRevokesTargetAndAuditsSignedInCaller, anonymousRequestTargetsAccountWithoutImpersonatingIt, failedMailLeavesNoUsableReset and resetIpLimitRecoversAtFifteenMinutesAcrossAddresses. Guest, Partner and Admin fixtures passed both credential change paths and session revocation. scripts/Measure-BackendCoverage.ps1 measured 462/485 (95.26%) overall and 325/335 (97.01%) business logic.
 - Angular `npm test -- --watch=false --coverage` passed 21/21 including recovery.spec.ts. Lines 447/453 (98.67%), functions 69/93 (74.19%). `npm run api:check` passed.
 - Chromium `npx playwright test e2e --workers=1` with STAYINN_RESTART_CHECK=1 passed 5/5. frontend/e2e/registration.spec.ts checked keyboard operation and horizontal fit at 360/768/1440 px for edit, change, request and reset forms, then signed in with the new password and checked the saved name and mobile after restarting the local backend. Guest browser journey only. Five healthy services, four HTTPS smoke checks passed and no selected sensitive markers in backend logs. Hosted and other browser checks remain pending.
+
+## US02-04 and EP-02 verification · Harish R · 2026-12-29
+
+- `feature/ep02-identity-and-session` from 31151e7. T01–T11 span 398b24e through 9c11cf5. T12 records verification. FR-AUT-01, FR-AUT-06, FR-AUT-08, FR-AUT-09 and FR-AUT-13 cover API-AUT-12/13 and API-USR-04/05/06. See DEC-231 through DEC-233 and ERR-014/015.
+- `./mvnw.cmd -B -ntp verify "-Djacoco.append=false"` from backend passed 46/46 with PostgreSQL. AdministrationTests passed eight cases including invitationExpiresIsReplacedAndActivatesExactlyOnce, rejectAt24HoursAndCleanUp, invitationCannotPromoteAnAccountCreatedInTheMeantime, failedDeliveryRevokesLinkAndAllowsLimitedRetry, filteringOwnershipAndDecisionAudit, accountActionsCannotApproveApplicants and selfDeactivationRequiresPasswordAndOnlyAdminCanRestore for Guest and Partner. GuestRegistrationTests.rejectRoleAndUntrustedOrigin rejects public Admin creation. scripts/Measure-BackendCoverage.ps1 reported overall 586/624 (93.91%) and business logic 425/435 (97.70%).
+- Frontend `npm run api:generate`, `npm run api:check` and `npm test -- --watch=false --coverage` passed. Angular 26/26 including administration.spec.ts, 603/613 business lines (98.36%), 80/111 functions (72.07%). Production images built in Compose. Five healthy services, no selected sensitive markers found in backend logs and all four local HTTPS checks in infrastructure/deploy.ps1 -SmokeOnly passed.
+- `npx playwright test e2e --workers=1` with the external development Admin passed 6/6 in Chromium. frontend/e2e/administration.spec.ts verified activation via Mailpit, replay denial, Guest redirect and deactivation, Admin decisions, restored login, Escape and directory fit at 360/768/1440 px. registration.spec.ts and scaffold.spec.ts passed earlier journeys on the combined build. Partner accounts used backend fixtures. Other browsers and hosting remain pending.
+- TC-US02-04 and current AC-AUT-04 scenarios passed. Live hotel and reservation safeguards cannot run yet. US03-04 must suspend only approved hotels, block approval and hotel reactivation for inactive owners, and leave hotels suspended on account restoration. US06-02 must block both self and Admin deactivation for PENDING_PAYMENT, CONFIRMED and CHECKED_IN stays of Guests or Partner hotels, including concurrent bookings. Extend the locked transition in AccountService.change and verify with real records.
