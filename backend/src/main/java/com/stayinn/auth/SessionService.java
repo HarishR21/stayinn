@@ -77,7 +77,7 @@ public class SessionService {
         return user.info(end);
     }
 
-    SessionInfo current(HttpSession session, Authentication authentication) {
+    public SessionInfo current(HttpSession session, Authentication authentication) {
         UUID id;
         try {
             id = UUID.fromString(authentication.getName());
