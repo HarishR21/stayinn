@@ -68,3 +68,10 @@ Short chronological log so each new Codex conversation knows where the previous 
 - Use pessimistic locks, Guest-scoped creation keys and private provisional allocations. At the ten-minute deadline payment is too late even between sweeps.
 - Documentation checks cover occupancy examples, bounds, state and decision coverage, local links and Git diff. No application or database race tests run.
 - Next discuss Round 7 nightly pricing, GST, coupon usage and rounding before editing. See 01-implementation-status.md for remaining issues.
+
+### SES-008 - 2026-12-29 - Round 7 pricing and coupons
+
+- Updated PRD-001, PRD-003, PRD-004, REQ-001, REQ-002, REQ-005, REQ-006 and ARC-005. See DEC-098 through DEC-108 and the worked weekend example in docs/02-requirements/02-business-rules.md.
+- Charge GST per discounted room-night. Reserve usage on pending payment and consume on confirmation. For zero due, record pending and successful confirmation atomically without gateway interaction.
+- Documentation checks cover pricing arithmetic, local references, decisions and staged changes. No application or database race tests run.
+- Next discuss Round 8 payments, the exact 24-hour boundary, refunds and date changes. See 01-implementation-status.md for the proposed paise tie-break and remaining issues.

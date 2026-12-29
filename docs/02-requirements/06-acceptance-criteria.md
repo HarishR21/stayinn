@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-006 |
 | Status | Draft |
-| Version | 0.2 |
+| Version | 0.3 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -46,9 +46,26 @@ Use an independent database transaction per concurrent request and a controlled 
 | AC-BKG-10 | FR-BKG-07 | Exercise every state in My Trips. Each owned booking appears in exactly one mapped tab. Other Guests' references and details never appear. |
 | AC-BKG-11 | FR-BKG-05 | With enough rooms, race two eligible Guests for one remaining coupon use. At most one redemption succeeds. A rejected transaction leaves no partial inventory or history. |
 
+## Pricing and coupon scenarios
+
+| ID | Requirement | Expected result |
+|---|---|---|
+| AC-PRC-01 | FR-PRC-01 | With ten active, two blocked, six sold and one held, the pricing ratio is 6/8. No high-occupancy charge applies to the next booking. With zero sellable, return unavailable. |
+| AC-PRC-02 | FR-PRC-01 | At 80% sold skip the surcharge. At 90% apply it after any weekend increase. At 50% skip the discount. At 40% apply it for arrivals zero, one or two local days ahead but skip it at three days. |
+| AC-PRC-03 | FR-PRC-02 | Reproduce the three-night REQ-002 example. Verify INR 1,044 discount, 19,836 net, 2,852.28 GST and 22,688.28 total. Replay after a rate change and verify the stored booking is unchanged. |
+| AC-PRC-04 | FR-PRC-02 | A net of INR 7,499.99 uses 12%. INR 7,500 uses 18%. An INR 8,000 night discounted by 1,000 incurs INR 840 GST. An unrounded net of 7,499.995 rounds to 7,500.00 before band selection. |
+| AC-CPN-01 | FR-CPN-01 | Match code case-insensitively. Reject two codes, inactive or expired codes and failed minima. Two rooms for one night fail a two-night minimum. A 20% coupon capped at INR 500 on INR 4,000 discounts only INR 500. |
+| AC-CPN-02 | FR-PRC-02 | Allocate INR 1,000 across adjusted amounts 2,000, 3,000 and 5,000 as 200, 300 and 500. Across three equal room-nights, allocate one paise exactly once with a repeatable result. |
+| AC-CPN-03 | FR-CPN-02 | Run AC-BKG-11 with sufficient stock and valid prices. Exactly one request gets the last use. Repeat for one Guest with distinct creation keys and nonoverlapping dates at the per-Guest limit of one. Neither race exceeds its limit. |
+| AC-CPN-04 | FR-CPN-02 | Preview uses nothing. Failure preserves one pending reservation. Race expiry and pending cancellation, then verify one release. Confirming consumes once. Later cancellation, no-show or checkout never restores a consumed use. |
+| AC-CPN-05 | FR-CPN-03 | After the first reservation, refuse changes to the discount amount. Deactivate the code, reject new use and preserve the existing locked price. |
+| AC-CPN-06 | FR-CPN-04 | A flat coupon above the subtotal of a four-night stay reduces it to zero. Verify confirmation, zero GST, one zero payment outcome, no gateway call, no outstanding hold and one coupon use even after replay. |
+| AC-COM-01 | FR-COM-01 | For INR 10,000 less a 1,000 coupon, verify default commission of 1,350 and payout of 7,650. At a hotel rate of 10% expect 900 and 8,100. |
+
 ## Revision history
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 5 search and quote scenarios. |
 | 0.2 | 2026-12-29 | Harish R | Round 6 capacity, booking and concurrency checks. |
+| 0.3 | 2026-12-29 | Harish R | Round 7 pricing and coupon boundary and concurrency scenarios. |

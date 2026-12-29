@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-002 |
 | Status | Draft |
-| Version | 0.3 |
+| Version | 0.4 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01, 02 A-C/E/F, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -12,7 +12,7 @@
 
 ## Scope
 
-Rounds 4 through 6 cover catalog, inventory, search and booking. Later rounds will extend pricing, coupons, refunds and other rules. Enforce every rule on the server, including ownership checks. Use hotel-local stay dates and store event timestamps in UTC.
+Rounds 4 through 7 cover catalog, inventory, search, booking, pricing, GST and coupons. Later rounds will extend refunds and settlement. Enforce every rule on the server, including ownership checks. Use hotel-local stay dates and store event timestamps in UTC.
 
 ## Catalog and uploads
 
@@ -108,6 +108,60 @@ For example, assume three weekday nights at INR 2,000 for Standard and INR 3,000
 
 **BR-BKG-05 (DEC-096, DEC-097).** Persist an immutable history entry for creation and each state change, including booking, prior and new state, UTC timestamp, actor type, actor ID where applicable and trigger. Keep the history consistent with My Trips and the inventory transaction. See [state diagram and concurrency](../03-architecture/05-state-machines-and-concurrency.md).
 
+## Pricing, GST and commission
+
+**BR-PRC-02 (DEC-098, DEC-099).** For each room type and hotel-local night use the BR-INV-01 counts before including any room in the request. Divide sold by sellable. Pending holds reduce free inventory but do not count as sold. If sellable is zero, the night is unavailable. Compare counts directly to avoid rounding percentages at the boundaries.
+
+**BR-PRC-03 (DEC-100).** Use the date override when present, otherwise the base rate. Apply the following multipliers in order to the running amount for each room-night.
+
+| Step | Condition | Multiplier |
+|---|---|---|
+| Weekend | Friday or Saturday in hotel time | 1.20 |
+| High occupancy | Sold exceeds 80% of sellable on that night | 1.15 |
+| Last minute | Arrival is today, tomorrow or two local dates ahead and that night is below 50% sold | 0.90 |
+
+Determine the arrival condition once per stay. Test occupancy separately on every night, including later nights outside the two-day arrival window. At exactly 80% or 50% the corresponding adjustment does not apply.
+
+**BR-PRC-04 (DEC-101 to DEC-103).** Use exact decimal arithmetic with BigDecimal. Preserve precision through adjustments. Subtract the allocated coupon before tax. Round each final room-night net to two decimals using HALF_UP. Apply 12% GST below INR 7,500.00 or 18% from INR 7,500.00 to that net, rounding each tax amount HALF_UP to two decimals. Sum the line nets and taxes for the booking. Store the inputs, adjustments, discount shares, nets, rates and taxes at creation. Subsequent rate or occupancy changes cannot reprice an existing booking. A permitted date change requires a new quote.
+
+**BR-COM-01 (DEC-108).** Apply the hotel's commission percentage, default 15%, to the sum of discounted room amounts before GST. Subtract commission from that base for the Partner payout. Do not include taxes in either amount. Settlement adjustments after cancellations, no-shows and early departures remain for later rounds.
+
+## Coupon rules
+
+**BR-CPN-01 (DEC-104).** Accept one case-insensitive code per booking. Validate active status, validity window and available global and per-Guest usage at creation. Check minimum value against the sum of adjusted room amounts before coupon and tax. Minimum nights uses checkout minus check-in, independent of the room count. A percentage coupon is limited by its maximum discount. A flat coupon deducts its stated amount. Neither can exceed the eligible subtotal.
+
+**BR-CPN-02 (DEC-102).** Allocate the booking discount in proportion to each adjusted room-night's share of the eligible subtotal, across all booked rooms. For a zero subtotal allocate zero. Preserve the full booking discount, prevent negative lines and reconcile any residual paise deterministically.
+
+Proposed reconciliation convention for implementation review: express the discount in whole paise with HALF_UP. Allocate whole paise by rounding each proportional share down, then give remaining paise to the largest fractional remainders first. Break ties by stay date and then stable booking room order. Respect each line's available amount. A fully covered subtotal leaves every net and tax at zero.
+
+**BR-CPN-03 (DEC-105).** Count each reservation or redemption once per booking against both usage limits. A preview guarantees no usage slot. See [transaction controls](../03-architecture/05-state-machines-and-concurrency.md).
+
+| Event | Usage effect |
+|---|---|
+| Preview, invalid submission or rolled-back creation | None |
+| PENDING_PAYMENT | Reserve one use |
+| Payment failure while still pending | Keep the same reservation until the original deadline |
+| Confirmation | Convert reserved to consumed once, or consume directly for immediate confirmation |
+| EXPIRED or cancellation while pending | Release the reservation once |
+| Cancellation after confirmation, NO_SHOW or CHECKED_OUT | Retain the consumed use, even on a full refund |
+
+**BR-CPN-04 (DEC-106).** Admin can create, activate and deactivate coupons. Restrict changes to financial terms once any reservation or redemption has occurred. Deactivation prevents new applications. Preserve accepted terms and price snapshots for existing bookings.
+
+**BR-CPN-05 (DEC-107).** When a coupon covers the entire booking, immediately record successful zero-value payment and confirm without an external gateway call. Consume the coupon and sell the inventory once. No payment action remains for the Guest. This is independent of Pay at Hotel eligibility.
+
+## Worked example for the Stage 2 plan
+
+One room booked on Wednesday 6 January 2027 for Friday 8 January through Monday 11 January, hotel-local dates. Each night starts at INR 6,000 with no override. Ten rooms are sellable each night. The stay starts two days ahead. The Guest applies an eligible 5% coupon capped at INR 1,500. All amounts below are INR.
+
+| Night | Sold | Ordered calculation | Adjusted | Coupon | Net | GST | Total |
+|---|---:|---|---:|---:|---:|---:|---:|
+| Fri 8 Jan | 9/10 | 6,000 x 1.20 x 1.15 | 8,280.00 | 414.00 | 7,866.00 | 18% = 1,415.88 | 9,281.88 |
+| Sat 9 Jan | 8/10 | 6,000 x 1.20 | 7,200.00 | 360.00 | 6,840.00 | 12% = 820.80 | 7,660.80 |
+| Sun 10 Jan | 4/10 | 6,000 x 0.90 | 5,400.00 | 270.00 | 5,130.00 | 12% = 615.60 | 5,745.60 |
+| **Stay** | | | **20,880.00** | **1,044.00** | **19,836.00** | **2,852.28** | **22,688.28** |
+
+Saturday is exactly 80% sold. Sunday qualifies for the last-minute discount because the arrival date qualifies and Sunday's occupancy is below 50%. At 15%, commission is INR 2,975.40 and payout is INR 16,860.60.
+
 ## Verification scenarios
 
 | Check | Expected outcome |
@@ -127,3 +181,4 @@ For example, assume three weekday nights at INR 2,000 for Standard and INR 3,000
 | 0.1 | 2026-12-29 | Harish R | Round 4 catalog, inventory, maintenance, rate overrides and continuity. |
 | 0.2 | 2026-12-29 | Harish R | Round 5 occupancy, discovery and quote rules. |
 | 0.3 | 2026-12-29 | Harish R | Round 6 occupancy, booking rules and holds. |
+| 0.4 | 2026-12-29 | Harish R | Round 7 pricing, GST, coupon lifecycle, commission and worked weekend example. |

@@ -104,6 +104,17 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-095` | 2026-12-29 | Hold deadline | Accept payment only before the ten-minute deadline. Enforce expiry in payment and inventory operations and sweep every 30 seconds. | Release once despite races or retries. | `Locked` |
 | `DEC-096` | 2026-12-29 | My Trips | Group owned bookings under Pending Payment, Upcoming, Active Stay, Past and Cancelled & Others. | Use booking state for membership. | `Locked` |
 | `DEC-097` | 2026-12-29 | Concurrency | Use pessimistic database locking and atomic writes for booking, inventory, allocations, coupon usage and history. | Consistent lock order. External payment and email calls outside the transaction. | `Locked` |
+| `DEC-098` | 2026-12-29 | Pricing occupancy | Sold divided by sellable for each type and night. | Exclude holds from sold and maintenance from sellable. | `Locked` |
+| `DEC-099` | 2026-12-29 | Pricing snapshot | Measure sales before adding the current request. | All rooms of the same type on that night share the snapshot. | `Locked` |
+| `DEC-100` | 2026-12-29 | Last minute | Check-in today, tomorrow or two hotel-local dates ahead qualifies. | Only nights below 50% sold receive 10% off. | `Locked` |
+| `DEC-101` | 2026-12-29 | Rounding | Use BigDecimal with full intermediate precision and HALF_UP to paise for final room-night net and GST. | Do not round after individual adjustments. | `Locked` |
+| `DEC-102` | 2026-12-29 | Allocation | Allocate one discount proportionally across adjusted room-night amounts. | Reconcile residual paise deterministically. | `Locked` |
+| `DEC-103` | 2026-12-29 | GST | Choose the GST band on each discounted room-night net. | 12% below INR 7,500 and 18% at or above. | `Locked` |
+| `DEC-104` | 2026-12-29 | Eligibility | One case-insensitive code. Validate at creation against adjusted pre-coupon subtotal, stay length and validity. | Cap discount at eligible subtotal. | `Locked` |
+| `DEC-105` | 2026-12-29 | Coupon usage | Reserve while pending, consume on confirmation and release on expiry or pending cancellation. | Confirmed cancellations, no-shows and checkout retain usage. | `Locked` |
+| `DEC-106` | 2026-12-29 | Administration | Admin manages activation. Restrict financial edits after the first reservation or redemption. | Preserve snapshots. | `Locked` |
+| `DEC-107` | 2026-12-29 | Zero balance | Immediately confirm a fully discounted stay with a recorded zero-value payment outcome. | No external gateway call. | `Locked` |
+| `DEC-108` | 2026-12-29 | Commission | Apply the per-hotel rate, default 15%, to discounted room revenue before GST. | Payout equals that revenue less commission. | `Locked` |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 
@@ -126,7 +137,8 @@ See [search requirements](../02-requirements/01-srs.md) for DEC-067 through DEC-
 Lock the affected inventory, check nightly counts and whole-stay feasibility together, then reserve all requested rooms or none. On confirmation convert held to sold once. Recheck feasibility when blocking rooms, changing inventory or assigning physical rooms at check-in. See [booking lifecycle and locking](../03-architecture/05-state-machines-and-concurrency.md) and [booking requirements](../02-requirements/01-srs.md) for DEC-088 through DEC-097. Each room must meet total, adult and child limits. Provisional allocations stay internal until the Partner assigns actual numbers.
 
 ### 2.3 Pricing, Coupon & GST Calculation Flow
-`[Pending]`
+
+See [pricing and worked example](../02-requirements/02-business-rules.md) and [coupon locking](../03-architecture/05-state-machines-and-concurrency.md) for DEC-098 through DEC-108. Apply adjustments per room-night using pre-request sales, allocate the coupon, then calculate GST. Reserve coupon capacity during holds, consume on confirmation and release only for unconfirmed expiry or cancellation. Fully discounted stays confirm immediately. Commission excludes GST and uses the discounted amount.
 
 ### 2.4 Cancellation, Refund & Date Change Flow
 `[Pending]`

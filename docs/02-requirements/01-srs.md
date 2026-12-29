@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-001 |
 | Status | Draft |
-| Version | 0.2 |
+| Version | 0.3 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -12,7 +12,7 @@
 
 ## Scope
 
-This draft covers public discovery through booking creation, holds and My Trips. See [the decision register](../06-implementation/02-decisions-and-flows-log.md) for DEC-067 through DEC-097. Later rounds will extend the SRS.
+This draft covers public discovery through booking creation, holds, My Trips, pricing and coupons. See [the decision register](../06-implementation/02-decisions-and-flows-log.md) for DEC-067 through DEC-108. Later rounds will extend the SRS.
 
 ## Search and discovery
 
@@ -39,7 +39,7 @@ This draft covers public discovery through booking creation, holds and My Trips.
 | FR-BKG-03 | Validate the hotel, dates, room types, room quantities and overlapping stays again at submission. Never create a partial multi-room booking. | BR-BKG-01, BR-BKG-02 |
 | FR-BKG-04 | Return one stable, random, human-readable public booking reference, for example STY-7K4M9Q2X. Keep the internal ID separate. Check ownership or authorized hotel access even when the reference is known. Protect creation retries with an idempotency key. | BR-BKG-03 |
 | FR-BKG-05 | Recheck the accepted quote, coupon, nightly counts and continuous room allocation together. Save provisional allocations internally. Return a clear sold-out error on lost inventory. Only the Partner assigns physical rooms at check-in. | BR-SRC-05, BR-INV-02, BR-INV-03 |
-| FR-BKG-06 | Online creation returns PENDING_PAYMENT and the server deadline. Allow payment retry or cancellation while pending. Pay at Hotel confirms immediately for eligible stays. Record the initial state and every transition. | BR-BKG-04, BR-BKG-05 |
+| FR-BKG-06 | Online creation with a positive balance returns PENDING_PAYMENT and the server deadline. Allow payment retry or cancellation while pending. Pay at Hotel confirms immediately for eligible stays. Record the initial state and every transition. | BR-BKG-04, BR-BKG-05 |
 | FR-BKG-07 | Show only the signed-in Guest's bookings in My Trips, grouped by state as below. Move a booking to its new group when its state changes. | BR-BKG-05 |
 
 | My Trips tab | States |
@@ -52,9 +52,22 @@ This draft covers public discovery through booking creation, holds and My Trips.
 
 See [booking state machine and concurrency](../03-architecture/05-state-machines-and-concurrency.md) for transition triggers and transaction boundaries.
 
+## Pricing and coupon management
+
+| ID | Required behavior | Rules |
+|---|---|---|
+| FR-PRC-01 | Use one server pricing calculation for discovery, details, review and creation. Use the pre-request occupancy of each type and night. Never count pending holds as sales. | BR-PRC-01 to BR-PRC-03 |
+| FR-PRC-02 | Show the adjusted subtotal, apportioned coupon, post-discount net, GST rate, tax and total per room-night. Reconcile to the booking total and persist the accepted breakdown at creation. | BR-PRC-04, BR-CPN-02 |
+| FR-CPN-01 | Let the Guest preview one percentage or flat code. Explain rejection, preserve the selection and recheck eligibility at creation. Preview alone reserves nothing. | BR-CPN-01 |
+| FR-CPN-02 | Protect total and per-Guest usage under concurrency, including pending reservations, immediate confirmations, retries and expiry. | BR-CPN-03 |
+| FR-CPN-03 | Admin can configure the code, discount type and value, percentage cap, minimum value and nights, validity, global and per-Guest limits and active status. Enforce financial edit restrictions on the server. | BR-CPN-04 |
+| FR-CPN-04 | For a fully discounted stay, show immediate confirmation with zero due. Record a zero-value payment outcome without opening checkout. | BR-CPN-05 |
+| FR-COM-01 | Calculate commission and payout from discounted pre-tax room revenue at the configured hotel rate. | BR-COM-01 |
+
 ## Revision history
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 5 search and hotel details. |
 | 0.2 | 2026-12-29 | Harish R | Round 6 booking and trip requirements. |
+| 0.3 | 2026-12-29 | Harish R | Round 7 pricing, coupons and commission. |

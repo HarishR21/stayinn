@@ -10,12 +10,14 @@ Updated 2026-12-29 | Planning | Submission due 31 December 2026 evening
 | Round 4 catalog and inventory | Decisions recorded | [REQ-002](../02-requirements/02-business-rules.md), DEC-051 through DEC-066 |
 | Round 5 search and discovery | Decisions recorded | [REQ-001](../02-requirements/01-srs.md), REQ-002, REQ-005 and REQ-006, DEC-067 through DEC-087 |
 | Round 6 booking and inventory | Decisions recorded | [ARC-005](../03-architecture/05-state-machines-and-concurrency.md), DEC-088 through DEC-097 |
-| Round 7 pricing, GST and coupons | Awaiting discussion | Resolve occupancy basis, allocation, rounding and coupon usage |
+| Round 7 pricing, GST and coupons | Decisions recorded | [REQ-002](../02-requirements/02-business-rules.md), DEC-098 through DEC-108 |
+| Round 8 payments and refunds | Awaiting discussion | Cancellation cutoff, refunds and date changes |
 | Requirements, architecture, modules and delivery | Planned in [index](../README.md) | Specify in subsequent rounds |
 | Backend, API, web portals, tests, seed data and hosting | No implementation verified | Track by module and test as work proceeds |
 
 ## Pending review before implementation
 
+- DEC-102. BR-CPN-02 proposes largest fractional remainder first, then date and room order, for residual paise. Confirm the tie-break convention before implementation.
 - DEC-054. Select local MinIO or a free cloud object store and define hosted persistence and upload limits in architecture planning.
 - DEC-066. Design and test whole-stay feasibility under concurrent inventory updates, including front-desk choices.
 - DEC-089 retains checkout by day 180. BR-BKG-01 interprets the 22:00 hotel-local cutoff as exclusive for same-day creation.

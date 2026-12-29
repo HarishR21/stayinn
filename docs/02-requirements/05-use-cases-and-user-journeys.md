@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-005 |
 | Status | Draft |
-| Version | 0.2 |
+| Version | 0.3 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -24,11 +24,19 @@ An authenticated Guest proceeds to review. A visitor signs in or completes regis
 
 ## UC-04 Create a booking
 
-The authenticated Guest checks the proposed dates, room occupants and price, supplies primary guest details and selects a payment method. The server checks the full request under lock. A successful online booking appears under Pending Payment with a reference and deadline. Eligible Pay at Hotel bookings appear under Upcoming immediately. Repeating a successful request after a lost response recovers the original booking. An overlapping stay, unavailable room or unaccepted price change creates no new booking. Covers FR-BKG-01 through FR-BKG-06.
+The authenticated Guest checks the proposed dates, room occupants and price, supplies primary guest details and selects a payment method. The server checks the full request under lock. An online booking with a positive balance appears under Pending Payment with a reference and deadline. Eligible Pay at Hotel bookings appear under Upcoming immediately. Repeating a successful request after a lost response recovers the original booking. An overlapping stay, unavailable room or unaccepted price change creates no new booking. Covers FR-BKG-01 through FR-BKG-06.
 
 ## UC-05 Manage a payment hold
 
 The Guest opens their pending booking in My Trips. A failed payment leaves the original time remaining. Success before the deadline moves the booking to Upcoming. Cancelling while pending releases the rooms without charge. If the deadline passes first, the system expires the booking and releases the hold once. Both cancelled and expired bookings appear under Cancelled & Others with their distinct states. Covers FR-BKG-06 and FR-BKG-07.
+
+## UC-06 Apply a coupon
+
+The Guest previews a code during review. Display the discount and updated tax per room-night. Preview makes no reservation. If another Guest takes the last use before submission, reject the attempt without a booking or hold. Allow the Guest to review a new quote. If the discount covers the full subtotal, return a confirmed stay with zero due and no gateway interaction. Otherwise follow UC-04 and UC-05. Covers FR-PRC-01, FR-PRC-02, FR-CPN-01, FR-CPN-02 and FR-CPN-04.
+
+## UC-07 Manage a coupon
+
+Admin creates and activates a capped percentage or flat coupon with eligibility and usage limits. After a reservation or redemption the financial terms are protected. Deactivation stops new uses without altering existing bookings. Covers FR-CPN-03.
 
 ## Revision history
 
@@ -36,3 +44,4 @@ The Guest opens their pending booking in My Trips. A failed payment leaves the o
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 5 discovery journeys. |
 | 0.2 | 2026-12-29 | Harish R | Round 6 booking and payment hold journeys. |
+| 0.3 | 2026-12-29 | Harish R | Round 7 coupon and zero balance journeys. |

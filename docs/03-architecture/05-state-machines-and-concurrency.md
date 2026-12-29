@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | ARC-005 |
 | Status | Draft |
-| Version | 0.1 |
+| Version | 0.2 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 04 and 05](../requirements/hotel-booking-platform.md) |
@@ -14,9 +14,9 @@
 
 ```mermaid
 stateDiagram-v2
-    [*] --> PENDING_PAYMENT : Guest creates online booking
+    [*] --> PENDING_PAYMENT : Guest submits online or fully discounted booking
     [*] --> CONFIRMED : Guest chooses eligible Pay at Hotel
-    PENDING_PAYMENT --> CONFIRMED : Payment succeeds before expiry
+    PENDING_PAYMENT --> CONFIRMED : Payment succeeds before expiry or zero balance settles immediately
     PENDING_PAYMENT --> EXPIRED : System enforces ten-minute deadline
     PENDING_PAYMENT --> CANCELLED : Guest cancels unpaid hold
     CONFIRMED --> CANCELLED : Guest cancels eligible stay
@@ -44,6 +44,14 @@ DEC-093 through DEC-097 require pessimistic database locking. The following is a
 
 All competing writers must follow a common lock order. Within a resource class use stable identifiers and ascending stay dates. Include booking state locks for transitions. An expired hold encountered by inventory operations must be reconciled once under the same protections. If this requires additional earlier locks, restart with the required resources in order. Never wait for a user or an external provider while holding the locks.
 
+## Coupon and inventory atomicity
+
+Use the same transaction for booking, inventory and coupon effects. Lock the coupon before reading its global and Guest counts. Every writer for that coupon must take this lock, including the first use by a Guest without an existing counter. Reconcile expired reservations before checking capacity. Count live reservations plus consumed uses against each configured limit. If either is exhausted, reject the attempt and roll back all new effects. A second transaction must observe the first committed reservation before deciding whether capacity remains.
+
+Associate the coupon use with the booking. Under the shared lock order, transition a reservation to consumed on confirmation or released on pending cancellation or expiry. Check the current state before changing counters. Payment retries, duplicate callbacks and repeated sweeps must have no further effect. Pay at Hotel consumes one use immediately. A confirmed cancellation, no-show or checkout retains the use.
+
+For a fully discounted booking, create the pending state and immediately record successful zero-value payment and confirmation within the same transaction. Audit both transitions. Convert the reservation to consumed and held inventory to sold exactly once. Commit only the confirmed result, without an external payment request or outstanding hold. This also works for stays longer than three nights because no payment at the hotel is requested.
+
 ## Provisional and actual assignments
 
 Keep a private provisional allocation for each reserved room over the entire half-open stay. It proves the booking fits without promising a room number. For each type, preserve checked-in assignments, exclude blocked rooms and find a simultaneous allocation of unassigned stays. Reconsider provisional choices if a different arrangement can satisfy all stays. A greedy failure alone cannot establish that a hotel is sold out.
@@ -61,3 +69,4 @@ Verify with AC-BKG-04 through AC-BKG-11. Database race tests are planned and hav
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 6 lifecycle, allocation and concurrency design. |
+| 0.2 | 2026-12-29 | Harish R | Round 7 coupon locking and zero-value confirmation. |

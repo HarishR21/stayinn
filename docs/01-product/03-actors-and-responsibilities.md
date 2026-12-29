@@ -5,7 +5,7 @@
 | **Doc ID** | `PRD-003` |
 | **Title** | Actors and Responsibilities |
 | **Status** | `Draft` |
-| **Version** | `0.5` |
+| **Version** | `0.6` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -37,7 +37,7 @@ Every account has one role and a globally unique email (DEC-025).
 - Search approved, active hotels by city, dates, rooms, and guest counts; filter and sort results.
 - View hotel details, amenities, ratings, and per-night price/tax breakdowns.
 - Book as the primary guest (Pay Online via Razorpay mock/test mode or Pay at Hotel where eligible).
-- Apply a single valid coupon code prior to booking/payment.
+- Preview and apply one valid code before booking. Fully discounted stays confirm immediately.
 - View refund previews and cancel eligible bookings.
 - Change booking dates once (subject to availability & re-pricing).
 - View "My Trips" (Pending Payment, Upcoming, Active Stay, Past, Cancelled & Others).
@@ -58,7 +58,7 @@ Every account has one role and a globally unique email (DEC-025).
 - Approve partner accounts and manage city and amenity lists.
 - Review `PENDING_APPROVAL` hotels and **Approve** or **Reject** (rejection **requires a reason**).
 - **Suspend / Deactivate** an already `APPROVED` hotel (hides it from new searches without affecting existing bookings) and optionally reactivate it.
-- Create, update, activate/deactivate coupons (rules, windows, total & per-user limits).
+- Create, activate and deactivate coupons. Restrict financial edits after the first reservation or redemption.
 - Set and update per-hotel commission percentage (default `15%`).
 - View platform-wide reports: occupancy %, ADR, RevPAR, cancellation & no-show rates, revenue & commission per city.
 - **Explicit boundary:** Admin does **not** manage or force-cancel individual hotel bookings or perform front-desk operations (strictly separated to the Hotel Partner).
@@ -120,3 +120,4 @@ stateDiagram-v2
 | 0.3 | 2026-12-29 | Harish R | Round 2 access, onboarding and hotel operations (DEC-024 to DEC-032) |
 | 0.4 | 2026-12-29 | Harish R | Round 3 account and access rules |
 | 0.5 | 2026-12-29 | Harish R | Round 6 primary Guest, trip groups and capacity settings. |
+| 0.6 | 2026-12-29 | Harish R | Round 7 coupon management and confirmation responsibilities. |

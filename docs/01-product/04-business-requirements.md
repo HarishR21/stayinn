@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | PRD-004 |
 | Status | Draft |
-| Version | 0.6 |
+| Version | 0.7 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 04](../requirements/hotel-booking-platform.md) |
@@ -12,7 +12,7 @@
 
 ## Marketplace objective
 
-Guests must be able to discover and book available rooms at approved hotels. Partners manage only their own hotels. The platform earns a per-hotel commission of 15% by default on the pre-tax room amount. Partner payout equals the room amount less commission. Later rounds will specify settlement, pricing and booking flows.
+Guests must be able to discover and book available rooms at approved hotels. Partners manage only their own hotels. The platform earns a per-hotel commission of 15% by default on the discounted pre-tax room amount. Partner payout equals that amount less commission. Later rounds will specify settlement adjustments.
 
 ## Access and onboarding
 
@@ -60,6 +60,12 @@ See [REQ-001](../02-requirements/01-srs.md) for search controls, result cards an
 
 The signed-in Guest is the primary guest. Booking creation protects every requested night, applicable coupon limits and a continuous provisional allocation together. Identical retries return the same booking. Partners assign actual room numbers at check-in. See [booking lifecycle](../03-architecture/05-state-machines-and-concurrency.md).
 
+## Pricing and coupons
+
+Apply the room type's nightly starting price, weekend premium, high occupancy premium and last-minute reduction in that order. Calculate occupancy from sold rooms before the request divided by sellable rooms. Allocate one eligible coupon proportionally before determining GST for each room-night. Show and lock the accepted breakdown at creation. See the [three-night example](../02-requirements/02-business-rules.md#worked-example-for-the-stage-2-plan).
+
+A pending booking reserves coupon capacity. Confirmation consumes it, including for Pay at Hotel or a fully discounted stay. Pending cancellation and expiry restore capacity. A cancellation after confirmation keeps the use consumed.
+
 ## Suspension and retention
 
 An existing pending booking can still be paid within its original ten minutes. A confirmed guest may change dates once under the normal availability, repricing and difference settlement rules. Suspension does not extend deadlines or grant additional permissions. Preserve check-in, check-out and eligible post-stay reviews. Historical reports remain available to Admin.
@@ -76,3 +82,4 @@ Guests and Partners may deactivate themselves. Admins can deactivate and reactiv
 | 0.4 | 2026-12-29 | Harish R | Link catalog, maintenance and availability to REQ-002. |
 | 0.5 | 2026-12-29 | Harish R | Round 5 guest allocation and comparison pricing. |
 | 0.6 | 2026-12-29 | Harish R | Round 6 three occupancy limits and booking ownership. |
+| 0.7 | 2026-12-29 | Harish R | Round 7 coupon usage, commission and price breakdown. |
