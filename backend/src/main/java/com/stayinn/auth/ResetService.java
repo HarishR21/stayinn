@@ -22,6 +22,29 @@ public class ResetService {
     private final ResetMail delivery;
     private final SecureRandom random = new SecureRandom();
 
+    public UUID complete(String token, String next) {
+        byte[] hash = digest(token);
+        AuthFailure invalid = new AuthFailure(400,"RESET_INVALID");
+        // Lock the account first, then recheck the token under lock after any concurrent rotation.
+        record Result(UUID id, AuthFailure failure) {}
+        Result result = tx.execute(status -> {
+            UUID id = db.sql("""
+                select a.id from account a join password_reset r on r.account_id=a.id
+                where r.token_hash=? and a.status<>'DEACTIVATED' for update of a
+                """).param(hash).query(UUID.class).optional().orElse(null);
+            if (id == null || !db.sql("""
+                select account_id from password_reset where account_id=? and token_hash=?
+                and expires_at>? for update
+                """).params(id,hash,Timestamp.from(clock.instant())).query(UUID.class).optional().isPresent()) {
+                history.audit(id,"PASSWORD_RESET","FAILURE");
+                return new Result(id,invalid);
+            }
+            return new Result(id,passwords.replace(id,passwords.lockAccount(id),next,"PASSWORD_RESET"));
+        });
+        if (result.failure()!=null) throw result.failure();
+        return result.id();
+    }
+
     private byte[] digest(String token) {
         try {
             return MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.US_ASCII));

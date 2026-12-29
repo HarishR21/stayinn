@@ -49,6 +49,20 @@ public class RecoveryController {
         clear(request,response);
     }
 
+    public record ResetCompletion(@NotNull @Pattern(regexp="[A-Za-z0-9_-]{43}") String token,
+                                  @Valid @NotNull NewPassword next) {
+        @Override public String toString() { return "ResetCompletion[redacted]"; }
+    }
+
+    @PostMapping("/password-resets/complete")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void completePasswordReset(@Valid @RequestBody ResetCompletion body,
+                                      HttpServletRequest request, HttpServletResponse response) {
+        var id = resets.complete(body.token(),body.next().password());
+        var principal = request.getUserPrincipal();
+        if (principal != null && id.toString().equals(principal.getName())) clear(request,response);
+    }
+
     private void clear(HttpServletRequest request, HttpServletResponse response) {
         if (request.getSession(false) != null) request.getSession().invalidate();
         SecurityContextHolder.clearContext();
