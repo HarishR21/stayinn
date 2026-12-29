@@ -32,6 +32,28 @@ class BackendApplicationTests {
         }
     }
 
+    @Autowired org.springframework.session.SessionRepository<?> sessions;
+    @Autowired org.flywaydb.core.Flyway flyway;
+
+    @Test
+    void migrationRerunPreservesJdbcSession() {
+        verifyPersistence(sessions);
+    }
+
+    private <S extends org.springframework.session.Session> void verifyPersistence(
+            org.springframework.session.SessionRepository<S> sessions) {
+        var session = sessions.createSession();
+        session.setAttribute("marker", "persisted");
+        sessions.save(session);
+        try {
+            org.junit.jupiter.api.Assertions.assertEquals(0, flyway.migrate().migrationsExecuted);
+            String marker = sessions.findById(session.getId()).getAttribute("marker");
+            org.junit.jupiter.api.Assertions.assertEquals("persisted", marker);
+        } finally {
+            sessions.deleteById(session.getId());
+        }
+    }
+
     @Test
     void exportContract() throws Exception {
         var bytes = mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
