@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | PRD-004 |
 | Status | Draft |
-| Version | 0.7 |
+| Version | 0.8 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 04](../requirements/hotel-booking-platform.md) |
@@ -66,9 +66,15 @@ Apply the room type's nightly starting price, weekend premium, high occupancy pr
 
 A pending booking reserves coupon capacity. Confirmation consumes it, including for Pay at Hotel or a fully discounted stay. Pending cancellation and expiry restore capacity. A cancellation after confirmation keeps the use consumed.
 
+## Cancellation and date changes
+
+Before whole-booking cancellation, show the exact refund and any unpaid balance. More than 24 hours before hotel-local noon, refund the full amount paid for the stay. At exactly 24 hours or later while still eligible, retain every room's locked first-night total, including allocated discounts and GST. Track Razorpay test refunds separately from booking state.
+
+A confirmed Guest can move a stay once before scheduled check-in, preserving its duration, hotel, room types, quantities and occupants. Pay at Hotel eligibility therefore remains unchanged. Reprice the stay and settle the difference. Failed changes preserve the booking and entitlement. See [cancellation and refund rules](../02-requirements/02-business-rules.md#cancellation-and-refunds).
+
 ## Suspension and retention
 
-An existing pending booking can still be paid within its original ten minutes. A confirmed guest may change dates once under the normal availability, repricing and difference settlement rules. Suspension does not extend deadlines or grant additional permissions. Preserve check-in, check-out and eligible post-stay reviews. Historical reports remain available to Admin.
+An existing pending booking can still be paid within its original ten minutes. A confirmed guest may move the stay once for the same duration under the normal availability, repricing and difference settlement rules. Suspension does not extend deadlines or grant additional permissions. Preserve check-in, check-out and eligible post-stay reviews. Historical reports remain available to Admin.
 
 Guests and Partners may deactivate themselves. Admins can deactivate and reactivate eligible Guest and Partner accounts. Active bookings prevent deactivation. Suspend only APPROVED hotels before deactivation. PENDING_APPROVAL, REJECTED and SUSPENDED hotels do not block it. Deny hotel approval or reactivation while the owner is deactivated. See [account controls](../02-requirements/03-auth-and-rbac-matrix.md).
 
@@ -83,3 +89,4 @@ Guests and Partners may deactivate themselves. Admins can deactivate and reactiv
 | 0.5 | 2026-12-29 | Harish R | Round 5 guest allocation and comparison pricing. |
 | 0.6 | 2026-12-29 | Harish R | Round 6 three occupancy limits and booking ownership. |
 | 0.7 | 2026-12-29 | Harish R | Round 7 coupon usage, commission and price breakdown. |
+| 0.8 | 2026-12-29 | Harish R | Round 8 settlement and same-duration change policy. |

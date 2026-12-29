@@ -5,7 +5,7 @@
 | **Doc ID** | `PRD-003` |
 | **Title** | Actors and Responsibilities |
 | **Status** | `Draft` |
-| **Version** | `0.6` |
+| **Version** | `0.7` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -38,8 +38,8 @@ Every account has one role and a globally unique email (DEC-025).
 - View hotel details, amenities, ratings, and per-night price/tax breakdowns.
 - Book as the primary guest (Pay Online via Razorpay mock/test mode or Pay at Hotel where eligible).
 - Preview and apply one valid code before booking. Fully discounted stays confirm immediately.
-- View refund previews and cancel eligible bookings.
-- Change booking dates once (subject to availability & re-pricing).
+- Review exact refunds and charges before cancelling an entire eligible booking.
+- Move a confirmed stay once before scheduled check-in, keeping the same duration, rooms and occupants, subject to availability and repricing.
 - View "My Trips" (Pending Payment, Upcoming, Active Stay, Past, Cancelled & Others).
 - Submit one rating & review per booking after `CHECKED_OUT`.
 
@@ -121,3 +121,4 @@ stateDiagram-v2
 | 0.4 | 2026-12-29 | Harish R | Round 3 account and access rules |
 | 0.5 | 2026-12-29 | Harish R | Round 6 primary Guest, trip groups and capacity settings. |
 | 0.6 | 2026-12-29 | Harish R | Round 7 coupon management and confirmation responsibilities. |
+| 0.7 | 2026-12-29 | Harish R | Round 8 Guest cancellation and change permissions. |

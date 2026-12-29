@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | ARC-005 |
 | Status | Draft |
-| Version | 0.2 |
+| Version | 0.3 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 04 and 05](../requirements/hotel-booking-platform.md) |
@@ -29,7 +29,7 @@ stateDiagram-v2
     CHECKED_OUT --> [*]
 ```
 
-The initial and final markers are diagram notation. Persist the seven named states. Failed payment leaves a live hold pending. An eligible one-time date change retains CONFIRMED and records a modification. Round 8 will specify settlement of the difference. Record each actual transition in the same transaction as its effects under BR-BKG-05. Repeated processing cannot add a second transition.
+The initial and final markers are diagram notation. Persist the seven named states. Failed payment leaves a live hold pending. An eligible one-time date change retains CONFIRMED and records a modification. Keep the night count fixed and settle the difference under BR-CHG-03. Record each actual transition in the same transaction as its effects under BR-BKG-05. Repeated processing cannot add a second transition.
 
 ## Booking transaction
 
@@ -64,9 +64,27 @@ After locking, evaluate the current state and fresh server time. Only an unexpir
 
 Verify with AC-BKG-04 through AC-BKG-11. Database race tests are planned and have not run.
 
+## Settlement and cancellation
+
+Keep booking, payment and refund states separate per [BR-PAY-01](../02-requirements/02-business-rules.md). Match each incoming result to its original attempt. Serialize repeat results on the same transaction record. If a successful online receipt arrives after expiry, retain the receipt and create one full refund obligation. Never reopen the booking.
+
+For cancellation, lock the booking and affected resources in the shared order. Recalculate the preview from the current locked version and server time. A changed charge requires new consent. Cancellation, check-in and no-show processing compete for one eligible state transition. Commit the terminal transition, release capacity, record any desk debt and persist any refund obligation together. Initiate eligible Razorpay test refunds outside the transaction. A failed or duplicated gateway event must not repeat an inventory release or over-refund a payment.
+
+## Moving a confirmed stay
+
+The booking remains CONFIRMED. Track the proposed dates, repriced snapshot, temporary allocation, deadline and any difference payment separately. Preserve the original allocation until the move commits.
+
+1. Serialize competing modifications on the booking. Recheck ownership, eligibility, duration, overlap, coupon terms and inventory under the same ordering as creation. Protect both schedules. Validate the old and proposed continuous assignments as alternatives, without selling shared nights twice.
+2. For an increase, reserve the additional capacity for ten minutes and collect the difference outside the transaction. Prevent other writers from invalidating either feasible outcome. A failed or expired attempt releases only the temporary resources. Never expire the original booking because its change attempt expired.
+3. For timely success or a move requiring no collection, lock and validate the pending change against the current booking again. Atomically replace dates and price snapshots, switch allocation, release obsolete capacity, append history and mark the one change used. If the original booking has since been cancelled or checked in, never overwrite that state.
+4. Persist any refund due as part of the switch and submit it after commit. A repeated callback cannot consume another change or duplicate settlement. Keep historical snapshots so future cancellation uses the latest accepted stay and previous payments are reconcilable.
+
+
+
 ## Revision history
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 6 lifecycle, allocation and concurrency design. |
 | 0.2 | 2026-12-29 | Harish R | Round 7 coupon locking and zero-value confirmation. |
+| 0.3 | 2026-12-29 | Harish R | Round 8 refund and replacement inventory transactions. |

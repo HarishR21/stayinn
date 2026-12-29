@@ -75,3 +75,10 @@ Short chronological log so each new Codex conversation knows where the previous 
 - Charge GST per discounted room-night. Reserve usage on pending payment and consume on confirmation. For zero due, record pending and successful confirmation atomically without gateway interaction.
 - Documentation checks cover pricing arithmetic, local references, decisions and staged changes. No application or database race tests run.
 - Next discuss Round 8 payments, the exact 24-hour boundary, refunds and date changes. See 01-implementation-status.md for the proposed paise tie-break and remaining issues.
+
+### SES-009 - 2026-12-29 - Round 8 payments, cancellations and date changes
+
+- Updated PRD-001, PRD-003, PRD-004, REQ-001, REQ-002, REQ-005, REQ-006 and ARC-005. DEC-109 supersedes DEC-017. DEC-122 confirms largest remainder allocation with date and room tie-breaks.
+- Retain the first night at exactly 24 hours. See the worked refund example in docs/02-requirements/02-business-rules.md. One successful same-duration move only. Preserve the original stay during additional payment.
+- Documentation checks cover references, decision IDs, time boundaries, refund arithmetic and overlapping dates. No gateway integration or database tests run.
+- Next discuss Round 9 front desk and no-shows. Include the unpaid desk price adjustment question from 01-implementation-status.md. Keep the master unchanged.

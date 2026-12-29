@@ -23,7 +23,7 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-014` | `2026-12-29` | Booking | Booking window: **`checkOut <= today + 180 days`** (hotel local date); **same-day check-in allowed until `22:00`** hotel local time | Prevents stays extending past 180 days and late-night same-day ambiguity | `Locked` |
 | `DEC-015` | `2026-12-29` | Booking | Anti-overlap check applies to active holding states (`PENDING_PAYMENT`, `CONFIRMED`, `CHECKED_IN`) using half-open `[checkIn, checkOut)` intervals (back-to-back allowed) | Allows checkout Jan 5 + checkin Jan 5 at same hotel | `Locked` |
 | `DEC-016` | `2026-12-29` | Payments | Failed payment keeps booking in `PENDING_PAYMENT` for retry until 10-min hold expires; guest may manually cancel `PENDING_PAYMENT` to release rooms immediately (₹0 charge) | Clean retry UX without prematurely dropping inventory | `Locked` |
-| `DEC-017` | `2026-12-29` | Payments | **Pay at Hotel** (≤ 3 nights): allows coupons and same-day bookings; <24h cancel or `NO_SHOW` records 1st-night charge as **`amount_due`**; partner has **"Mark Paid at Desk"** action | Handles unpaid online bookings consistently | `Locked` |
+| `DEC-017` | `2026-12-29` | Payments | **Pay at Hotel** (≤ 3 nights): allows coupons and same-day bookings; <24h cancel or `NO_SHOW` records 1st-night charge as **`amount_due`**; partner has **"Mark Paid at Desk"** action | Handles unpaid online bookings consistently | `SUPERSEDED by DEC-109` |
 | `DEC-018` | `2026-12-29` | Schedulers | Hold-expiry runs every **30s**; No-show sweep runs every **5 min** (hotel local `23:59` cut-off); include Admin/ops trigger endpoints for reliable testing & demo | Avoids waiting until midnight during demo/tests | `Locked` |
 | `DEC-019` | `2026-12-29` | Operations | Check-in allowed anytime on check-in date (never before); early check-out releases nights strictly after hotel-local checkout date, with partner toggle to refund unused room + tax | Matches front-desk reality and brief | `Locked` |
 | `DEC-020` | `2026-12-29` | RBAC | **Strict Admin separation:** Admin cannot manage or force-cancel hotel bookings; only approves/rejects/suspends hotels, manages coupons & commission, and views platform reports | Clean separation of duties | `Locked` |
@@ -115,6 +115,20 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-106` | 2026-12-29 | Administration | Admin manages activation. Restrict financial edits after the first reservation or redemption. | Preserve snapshots. | `Locked` |
 | `DEC-107` | 2026-12-29 | Zero balance | Immediately confirm a fully discounted stay with a recorded zero-value payment outcome. | No external gateway call. | `Locked` |
 | `DEC-108` | 2026-12-29 | Commission | Apply the per-hotel rate, default 15%, to discounted room revenue before GST. | Payout equals that revenue less commission. | `Locked` |
+| `DEC-109` | 2026-12-29 | Cancellation | More than 24 hours before local noon gives a full refund. At 24 hours or less retain the first night. Pay at Hotel remains available for up to three nights including same-day stays and coupons. | Supersedes DEC-017. Record unpaid late cancellation or no-show charges as amount_due. Partner retains Mark Paid at Desk. | `Locked` |
+| `DEC-110` | 2026-12-29 | First night | Use every room on the first night, including locked adjustments, allocated coupon and GST. | Do not reprice cancellations. | `Locked` |
+| `DEC-111` | 2026-12-29 | Eligibility | A Guest may cancel a confirmed stay before actual check-in and before the hotel-local no-show cutoff. | Enforce the earlier event even between sweeps. | `Locked` |
+| `DEC-112` | 2026-12-29 | Scope | Cancel the whole booking only. | No partial room cancellation. | `Locked` |
+| `DEC-113` | 2026-12-29 | Refunds | Use Razorpay Test Mode refunds for eligible gateway payments with internal tracking. | No refund of unpaid or zero amounts. | `Locked` |
+| `DEC-114` | 2026-12-29 | Transactions | Store payment attempts and refunds separately from the booking and each other. | Keep distinct status histories and transaction references. | `Locked` |
+| `DEC-115` | 2026-12-29 | Late success | Record successful payment after expiry and automatically initiate a full refund. | Never restore expired inventory or booking. | `Locked` |
+| `DEC-116` | 2026-12-29 | Date changes | Move the entire stay once without changing duration, hotel, room types, quantities or occupants. | Reprice at current rates. | `Locked` |
+| `DEC-117` | 2026-12-29 | Change window | Only confirmed stays before scheduled check-in qualify. Only a completed change consumes the entitlement. | Failure preserves the original booking. | `Locked` |
+| `DEC-118` | 2026-12-29 | Coupon on move | Re-evaluate the original saved coupon terms for the new stay. Keep the discount if eligible and remove it otherwise. | No second redemption or replacement coupon. | `Locked` |
+| `DEC-119` | 2026-12-29 | Higher price | Protect the original booking and hold replacement capacity for ten minutes while collecting the difference. | Switch atomically on success. Release incremental holds on failure or expiry. | `Locked` |
+| `DEC-120` | 2026-12-29 | Lower price | Commit the new dates and release obsolete capacity atomically before initiating the refund of the paid difference. | Track the refund independently. | `Locked` |
+| `DEC-121` | 2026-12-29 | Pay at Hotel | Keep the original number of nights on every change. | No conversion to online payment triggered by stay length. | `Locked` |
+| `DEC-122` | 2026-12-29 | Coupon rounding | Distribute residual paise by largest fractional remainder, then stay date and stable booking room order. | Completes DEC-102. | `Locked` |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 
@@ -141,7 +155,8 @@ Lock the affected inventory, check nightly counts and whole-stay feasibility tog
 See [pricing and worked example](../02-requirements/02-business-rules.md) and [coupon locking](../03-architecture/05-state-machines-and-concurrency.md) for DEC-098 through DEC-108. Apply adjustments per room-night using pre-request sales, allocate the coupon, then calculate GST. Reserve coupon capacity during holds, consume on confirmation and release only for unconfirmed expiry or cancellation. Fully discounted stays confirm immediately. Commission excludes GST and uses the discounted amount.
 
 ### 2.4 Cancellation, Refund & Date Change Flow
-`[Pending]`
+
+See [refund and change rules](../02-requirements/02-business-rules.md#cancellation-and-refunds) and [transaction design](../03-architecture/05-state-machines-and-concurrency.md) for DEC-109 through DEC-122. Exactly 24 hours incurs the first-night charge. Preview before whole-booking cancellation. One same-duration move before scheduled check-in retains CONFIRMED and only consumes the change on success. Track refunds separately.
 
 ### 2.5 Check-In, Check-Out & No-Show Flow
 `[Pending]`

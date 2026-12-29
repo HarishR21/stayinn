@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-005 |
 | Status | Draft |
-| Version | 0.3 |
+| Version | 0.4 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -38,6 +38,18 @@ The Guest previews a code during review. Display the discount and updated tax pe
 
 Admin creates and activates a capped percentage or flat coupon with eligibility and usage limits. After a reservation or redemption the financial terms are protected. Deactivation stops new uses without altering existing bookings. Covers FR-CPN-03.
 
+## UC-08 Cancel a stay
+
+The Guest opens an eligible booking, sees the exact refund and amount due and confirms cancellation of all rooms. If the charge changes between preview and confirmation, show the new preview before proceeding. If check-in or the no-show cutoff intervenes, refuse cancellation. The Guest sees the cancellation and separate refund status. Covers FR-CAN-01, FR-CAN-02 and FR-PAY-01.
+
+## UC-09 Move a stay
+
+The Guest selects a new arrival. StayInn retains the original night count and shows the derived checkout, availability, coupon treatment and repriced total. After consent, collect any required additional payment against a temporary hold. If that attempt fails, keep the old dates and the right to try again. If the total falls, confirm the move before initiating the paid difference refund. The completed move remains on the same booking. Covers FR-CHG-01 through FR-CHG-03.
+
+## UC-10 Recover a late payment
+
+A payment success reaches the system after the booking hold expired. The system records the receipt and initiates a full refund once. The Guest sees the expired booking and separate refund outcome. Covers FR-PAY-01 and FR-PAY-02.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -45,3 +57,4 @@ Admin creates and activates a capped percentage or flat coupon with eligibility 
 | 0.1 | 2026-12-29 | Harish R | Round 5 discovery journeys. |
 | 0.2 | 2026-12-29 | Harish R | Round 6 booking and payment hold journeys. |
 | 0.3 | 2026-12-29 | Harish R | Round 7 coupon and zero balance journeys. |
+| 0.4 | 2026-12-29 | Harish R | Round 8 cancellation, moves and late payment recovery. |

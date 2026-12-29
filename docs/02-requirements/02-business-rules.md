@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-002 |
 | Status | Draft |
-| Version | 0.4 |
+| Version | 0.5 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01, 02 A-C/E/F, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -12,7 +12,7 @@
 
 ## Scope
 
-Rounds 4 through 7 cover catalog, inventory, search, booking, pricing, GST and coupons. Later rounds will extend refunds and settlement. Enforce every rule on the server, including ownership checks. Use hotel-local stay dates and store event timestamps in UTC.
+Rounds 4 through 8 cover catalog, inventory, search, booking, pricing, coupons, payments, cancellations and date changes. Enforce every rule on the server, including ownership checks. Use hotel-local stay dates and store event timestamps in UTC.
 
 ## Catalog and uploads
 
@@ -132,7 +132,7 @@ Determine the arrival condition once per stay. Test occupancy separately on ever
 
 **BR-CPN-02 (DEC-102).** Allocate the booking discount in proportion to each adjusted room-night's share of the eligible subtotal, across all booked rooms. For a zero subtotal allocate zero. Preserve the full booking discount, prevent negative lines and reconcile any residual paise deterministically.
 
-Proposed reconciliation convention for implementation review: express the discount in whole paise with HALF_UP. Allocate whole paise by rounding each proportional share down, then give remaining paise to the largest fractional remainders first. Break ties by stay date and then stable booking room order. Respect each line's available amount. A fully covered subtotal leaves every net and tax at zero.
+**Reconciliation (DEC-122).** Express the discount in whole paise with HALF_UP. Allocate whole paise by rounding each proportional share down, then give remaining paise to the largest fractional remainders first. Break ties by stay date and then stable booking room order. Respect each line's available amount. A fully covered subtotal leaves every net and tax at zero.
 
 **BR-CPN-03 (DEC-105).** Count each reservation or redemption once per booking against both usage limits. A preview guarantees no usage slot. See [transaction controls](../03-architecture/05-state-machines-and-concurrency.md).
 
@@ -162,6 +162,60 @@ One room booked on Wednesday 6 January 2027 for Friday 8 January through Monday 
 
 Saturday is exactly 80% sold. Sunday qualifies for the last-minute discount because the arrival date qualifies and Sunday's occupancy is below 50%. At 15%, commission is INR 2,975.40 and payout is INR 16,860.60.
 
+## Cancellation and refunds
+
+**BR-CAN-01 (DEC-109 to DEC-112).** The owning Guest can cancel a whole CONFIRMED booking until the earlier of actual check-in and 23:59 on the arrival date in hotel time. Reject a cancellation at the cutoff even if the no-show job has not run. For an unpaid pending hold use BR-BKG-04 instead.
+
+Measure the exact time remaining until 12:00 on the currently confirmed arrival date in the hotel's time zone. Convert the scheduled time to an instant before comparing with server time. Never round to hours or calendar days.
+
+| Time at cancellation | Charge retained |
+|---|---|
+| More than 24 hours before scheduled check-in | Zero |
+| Exactly 24 hours before or later while still eligible | Sum of all first-night room totals, including GST |
+
+Use the latest accepted booking snapshot, including nightly adjustments and allocated coupon shares. Do not apply current prices. The first-night charge for a one-night stay is the whole amount. Use the revised snapshot after a successful date change.
+
+**BR-REF-01.** Before confirmation, show the exact refund, retained charge and any outstanding amount. Compare the retained charge with payments collected for this stay, accounting for previous and already committed refunds. Refund only the positive excess. Record a shortfall as amount_due. For an unpaid Pay at Hotel stay this means zero refund and either no debt or the first-night charge. The same first-night charge applies to a Pay at Hotel no-show. The Partner can mark desk payment received. A fully discounted stay has no refundable payment.
+
+Recheck eligibility and the preview under lock on confirmation. If the cutoff, booking version or payment balance changes the amounts, require a fresh preview and consent. Refuse an ineligible cancellation. On success cancel once, release inventory, retain consumed coupon usage, record history and initiate any refund due.
+
+### Worked cancellation example
+
+Use the fully paid three-night example above. Scheduled check-in is Friday 8 January 2027 at 12:00 local time. The locked Friday total is INR 9,281.88 including GST.
+
+| Cancellation in hotel time | Charge (INR) | Refund (INR) |
+|---|---:|---:|
+| Thursday 7 January, 11:59:59 | 0.00 | 22,688.28 |
+| Thursday 7 January, 12:00:00 | 9,281.88 | 13,406.40 |
+| Friday 8 January, 14:00, still confirmed and awaiting arrival | 9,281.88 | 13,406.40 |
+
+**BR-PAY-01 (DEC-113 to DEC-115).** Store each payment attempt and refund separately. Link each refund to its payment and booking. Track exact amount, method, internal and gateway references where applicable, timestamps, status history and failure details. Use Razorpay Test Mode for eligible gateway refunds. A refund request is not evidence of completion. Prevent duplicate refunds and never refund more than collected.
+
+| Record | Supported statuses |
+|---|---|
+| Payment | CREATED, PENDING, SUCCESS, FAILED, CANCELLED |
+| Refund | PENDING, PROCESSING, SUCCESS, FAILED |
+
+When successful payment is reported after the original hold deadline, record the payment, enforce EXPIRED and initiate a full refund automatically. Never confirm the expired booking or reacquire its inventory. Repeated delivery of the same result cannot start another refund.
+
+## One-time date change
+
+**BR-CHG-01 (DEC-116, DEC-117, DEC-121).** The owning Guest may move a CONFIRMED booking once before its scheduled check-in. Interpret the master's date change as moving an existing stay of the same duration. Preserve hotel, room types, room counts and occupants. Derive the new checkout from the requested arrival and original night count. Reject any duration change, including a two-night to five-night Pay at Hotel request. Pay at Hotel stays therefore remain within the three-night limit.
+
+**BR-CHG-02 (DEC-118).** Recheck date boundaries, guest overlap, per-room capacity, nightly counts and continuous feasibility. Exclude the original commitment from its own availability and sales calculations. Reprice all replacement room-nights at current rates. Re-evaluate the original coupon using its saved terms. If eligible, recalculate its discount on the new stay without another redemption. Otherwise remove the discount and show the revised total. Do not restore or double-count the original consumed use. Apply BR-CPN-02 and BR-PRC-04 to the replacement quote.
+
+**BR-CHG-03 (DEC-119, DEC-120).** Show the old and new totals, discount changes and settlement difference before consent. For a fully paid stay the difference equals the new total less the current locked total.
+
+| Result | Action |
+|---|---|
+| Higher | Preserve the original confirmation. Hold the replacement for ten minutes without double-counting shared nights. Collect the difference. Apply the move atomically on timely success. |
+| Equal | Apply the move atomically without payment or refund. |
+| Lower | Apply the move atomically and release obsolete inventory. Initiate the refundable difference after commit. |
+
+A move from INR 5,000 paid to INR 6,500 requires INR 1,500. Moving from INR 6,500 paid to INR 5,000 initiates an INR 1,500 refund. Never refund an uncollected desk balance. For unpaid Pay at Hotel bookings, the timing of any additional collection remains open for confirmation.
+
+Only a successful move consumes the entitlement. Keep the booking CONFIRMED, store the new snapshot and preserve the previous dates, prices and change history. Payment failure or expiry releases only the replacement hold. A failed refund after a committed move does not undo that move. See [transaction controls](../03-architecture/05-state-machines-and-concurrency.md).
+
 ## Verification scenarios
 
 | Check | Expected outcome |
@@ -182,3 +236,4 @@ Saturday is exactly 80% sold. Sunday qualifies for the last-minute discount beca
 | 0.2 | 2026-12-29 | Harish R | Round 5 occupancy, discovery and quote rules. |
 | 0.3 | 2026-12-29 | Harish R | Round 6 occupancy, booking rules and holds. |
 | 0.4 | 2026-12-29 | Harish R | Round 7 pricing, GST, coupon lifecycle, commission and worked weekend example. |
+| 0.5 | 2026-12-29 | Harish R | Round 8 payment, cancellation and same-duration changes. Confirm coupon rounding. |

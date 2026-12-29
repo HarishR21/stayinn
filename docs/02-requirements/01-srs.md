@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-001 |
 | Status | Draft |
-| Version | 0.3 |
+| Version | 0.4 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -12,7 +12,7 @@
 
 ## Scope
 
-This draft covers public discovery through booking creation, holds, My Trips, pricing and coupons. See [the decision register](../06-implementation/02-decisions-and-flows-log.md) for DEC-067 through DEC-108. Later rounds will extend the SRS.
+This draft covers public discovery through booking creation, holds, My Trips, pricing, coupons, payments, refunds and date changes. See [the decision register](../06-implementation/02-decisions-and-flows-log.md) for DEC-067 through DEC-122. Later rounds will extend the SRS.
 
 ## Search and discovery
 
@@ -64,6 +64,18 @@ See [booking state machine and concurrency](../03-architecture/05-state-machines
 | FR-CPN-04 | For a fully discounted stay, show immediate confirmation with zero due. Record a zero-value payment outcome without opening checkout. | BR-CPN-05 |
 | FR-COM-01 | Calculate commission and payout from discounted pre-tax room revenue at the configured hotel rate. | BR-COM-01 |
 
+## Payments, refunds and date changes
+
+| ID | Required behavior | Rules |
+|---|---|---|
+| FR-PAY-01 | Track each attempt and refund with separate statuses, amounts, references, timestamps and failures. Initiate Razorpay test refunds for eligible payments. Deduplicate repeat results. | BR-PAY-01 |
+| FR-PAY-02 | Handle late success automatically. Show the expired booking and refund status without restoring inventory. | BR-PAY-01 |
+| FR-CAN-01 | In My Trips, show the owning Guest a full-booking preview with the locked first-night calculation, exact refund and remaining amount due. Revalidate before accepting confirmation. | BR-CAN-01, BR-REF-01 |
+| FR-CAN-02 | Cancel and release inventory once. Track any refund to completion separately. Preserve the desk charge for an unpaid late cancellation. | BR-REF-01 |
+| FR-CHG-01 | Offer one date move before scheduled check-in for an eligible confirmed booking. Keep duration fixed in the UI and enforce it again on the server for both payment methods. | BR-CHG-01 |
+| FR-CHG-02 | Display replacement dates, current nightly prices, original coupon eligibility, revised GST, new total and settlement difference. Require consent to the revised quote. | BR-CHG-02 |
+| FR-CHG-03 | Preserve the original stay during additional payment. Commit the new stay and consume the entitlement only on success. Release obsolete capacity and initiate any paid excess refund. | BR-CHG-03 |
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -71,3 +83,4 @@ See [booking state machine and concurrency](../03-architecture/05-state-machines
 | 0.1 | 2026-12-29 | Harish R | Round 5 search and hotel details. |
 | 0.2 | 2026-12-29 | Harish R | Round 6 booking and trip requirements. |
 | 0.3 | 2026-12-29 | Harish R | Round 7 pricing, coupons and commission. |
+| 0.4 | 2026-12-29 | Harish R | Round 8 payment, refund and date move requirements. |
