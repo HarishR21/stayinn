@@ -1,0 +1,19 @@
+<a class="skip" href="#content">Skip to content</a>
+<header class="flex items-center justify-between">
+  <a routerLink="/" aria-label="StayInn home"><img src="/stayinn.png" alt="StayInn" /></a>
+  <nav class="flex gap-6" aria-label="Main">
+    <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{exact: true}">Home</a>
+    <a routerLink="/about" routerLinkActive="active" ariaCurrentWhenActive="page">About</a>
+  </nav>
+</header>
+@if (errors.message()) {
+  <div role="alert" class="px-8 py-3">
+    {{ errors.message() }}
+    <button class="underline" (click)="errors.message.set('')">Dismiss</button>
+  </div>
+}
+<main id="content" tabindex="-1"><router-outlet /></main>
+<footer class="flex flex-wrap justify-between gap-4">
+  <span>© StayInn</span>
+  <a href="/swagger-ui.html">API documentation <span aria-hidden="true">↗</span></a>
+</footer>

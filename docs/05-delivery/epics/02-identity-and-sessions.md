@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | EP-02 |
 | Status | Approved |
-| Version | 1.0 |
+| Version | 1.1 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 05](../../requirements/hotel-booking-platform.md) |
@@ -24,7 +24,7 @@ Apply the [definition of done](../06-definition-of-done.md) to each story separa
 
 As a Guest, I can create a verified account and sign out safely.
 
-- **Start after** US01-02.
+- **Start after** Harish R merges the verified US01-01 scaffold into `development` and creates the EP-02 branch from it (DEC-224).
 - **Technical tasks** — Implement the Guest form, temporary registration, OTP delivery to local Mailpit, verification, scoped session, profile landing and logout. Include challenge cleanup and throttling.
 - **Contracts** — API-AUT-01, API-AUT-02, API-AUT-03, API-AUT-04, API-AUT-08, API-AUT-09.
 - **Acceptance criteria** — AC-AUT-01, AC-NFR-03.
@@ -66,3 +66,4 @@ As an Admin, I can invite another Admin and control eligible accounts.
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 15 story objectives, tasks, acceptance and verification. |
 | 1.0 | 2026-12-29 | Harish R | Approve the epic and use a shared branch for all its stories under DEC-220. |
+| 1.1 | 2026-12-29 | Harish R | Use the local scaffold as the prerequisite for Guest registration. |

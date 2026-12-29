@@ -1,6 +1,6 @@
 # Project working agreement
 
-Approved 2026-12-29 | Version 1.4 | Planning baseline approved
+Approved 2026-12-29 | Version 1.5 | Planning baseline approved
 
 ## Requirements and decisions
 
@@ -26,6 +26,8 @@ Use one implementation conversation per [user story](../05-delivery/05-product-b
 
 Harish R creates one branch per epic from `development` and handles the merges. Each epic suggests a name such as `feature/ep01-foundation-and-local-runtime`. Confirm the current branch against the handoff before editing. Use the same branch for all stories in that epic. Commit each story separately in one or more coherent stages, including its tracking updates. After all stories in the epic are complete, verified and committed, record the final revision and combined checks for Harish R to merge into `development`. Keep `main` for releases and `fix/*` for corrections.
 
+Under DEC-224, Harish R may merge the verified US01-01 scaffold into `development` while EP-01 remains open. After EP-10, Harish R creates a fresh branch from updated `development` for US01-02. Verify and merge that story before EP-11. All other epics retain the normal merge rule.
+
 Run locally through Docker Compose independently of Jenkins. The [deployment contract](../03-architecture/06-deployment-and-operations.md) permits a manual Jenkins run from any branch. The manual start approves the exact selected revision and target conditional on passing all checks. No automatic trigger or second prompt. Keep full release seed preparation and recovery work until after feature completion.
 
 ## Revision history
@@ -36,3 +38,4 @@ Run locally through Docker Compose independently of Jenkins. The [deployment con
 | 1.2 | 2026-12-29 | Harish R | Clarify application planning scope and owner responsibilities. |
 | 1.3 | 2026-12-29 | Harish R | Define complete story delivery, branches, tracking, local runs and manual deployment. |
 | 1.4 | 2026-12-29 | Harish R | Record user-managed epic branches and merges with separate story commits. |
+| 1.5 | 2026-12-29 | Harish R | Allow the EP-01 scaffold merge and defer deployment verification under DEC-224. |

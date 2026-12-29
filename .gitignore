@@ -1,0 +1,12 @@
+**/.env*
+!infrastructure/.env.example
+*.pem
+*.crt
+*.key
+*.pfx
+*.p12
+**/test-results/
+**/playwright-report/
+**/coverage/
+**/.idea/
+**/.vscode/

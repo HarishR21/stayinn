@@ -6,7 +6,7 @@
 
 StayInn is a hotel booking platform for India. Guests compare stays and book rooms, hotel partners manage inventory and the front desk, and platform admins approve listings and monitor revenue.
 
-**Current status — planning baseline approved, implementation pending.** This repository contains the requirements, design and delivery plan. The application, Docker configuration, Jenkins pipeline and automated tests have yet to be built. No public deployment is available.
+**Local scaffold.** The landing page, About page and API documentation run on one HTTPS origin. Business features, verified deployment and public hosting remain pending.
 
 [Documentation index](docs/README.md) · [Product backlog](docs/05-delivery/05-product-backlog.md) · [Implementation status](docs/06-implementation/01-implementation-status.md)
 
@@ -22,7 +22,7 @@ The central booking rule is that **every requested room must be available for th
 
 ## Architecture
 
-The planned system uses two application containers behind one browser origin. The frontend serves Angular and proxies API requests to a single Spring Boot backend. PostgreSQL stores business records and sessions. Keeping the booking modules together allows inventory, coupon and audit updates to commit in one database transaction.
+The local system uses two application containers behind one browser origin. The frontend serves Angular and proxies API requests to a single Spring Boot backend. PostgreSQL stores business records and sessions. Keeping the booking modules together allows inventory, coupon and audit updates to commit in one database transaction.
 
 | Layer | Technology |
 |---|---|
@@ -36,58 +36,55 @@ See the [system diagram](docs/03-architecture/02-system-architecture.md), [techn
 
 ## Local setup
 
-**Available after [US01-01](docs/05-delivery/epics/01-foundation-and-local-runtime.md#us01-01-project-scaffold).** The commands below describe the planned PowerShell workflow. The referenced Compose file does not exist yet.
-
-1. Install Git and Docker Desktop with Linux containers and Docker Compose. Open PowerShell at the repository root.
-2. Copy the planned `infrastructure/.env.example` to a private location outside the repository. Fill in the local settings and configure the trusted local HTTPS origin.
-3. Set `STAYINN_ENV_FILE` to that file's absolute path, then start the local stack. Jenkins and Cloudflare Tunnel are unnecessary for local development.
+Install Docker Desktop with Linux containers, Compose and Git for Windows with OpenSSL. From the repository root in PowerShell, generate a local certificate and random passwords. The optional `-TrustCertificate` switch imports only the localhost certificate into the current Windows user's trusted roots. Review the prompt. Keep the directory private. Existing settings are reused.
 
 ```powershell
-$env:STAYINN_ENV_FILE = "C:\path\to\stayinn-local.env"
-docker compose --project-name stayinn-local --env-file "$env:STAYINN_ENV_FILE" -f infrastructure/compose.yml --profile development up --build --wait
-docker compose --project-name stayinn-local --env-file "$env:STAYINN_ENV_FILE" -f infrastructure/compose.yml --profile development ps
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/New-LocalSettings.ps1 -TrustCertificate
+$env:STAYINN_ENV_FILE = 'C:\All\Config\stayinn\local.env'
+$dc = @('compose','--project-name','stayinn-local','--env-file',$env:STAYINN_ENV_FILE,'-f','infrastructure/compose.yml','--profile','development')
+docker @dc up -d --build --wait --wait-timeout 300
+docker @dc ps
 ```
 
-Open the configured local origin. Check the landing page, `/swagger-ui.html` and `/v3/api-docs`. To stop the containers while preserving their data, run the following from the same shell.
+Open [StayInn](https://localhost:8443), [About](https://localhost:8443/about), [Swagger UI](https://localhost:8443/swagger-ui.html) or [OpenAPI](https://localhost:8443/v3/api-docs). The contract contains no business operations yet. [Mailpit](http://localhost:8025) is local only. Stop with `docker @dc stop` and repeat the startup command to resume. Keep the named volumes and original passwords.
+
+See [the settings template](infrastructure/.env.example). TLS_DIR holds localhost.crt and localhost.key. HTTPS_PORT and MAILPIT_PORT select loopback ports. DB_USER and DB_PASSWORD initialize PostgreSQL. Compose supplies DB_URL, the development profile, SMTP_HOST and SMTP_PORT. MINIO_ROOT_USER, MINIO_ROOT_PASSWORD and MINIO_BUCKET initialize private development storage. The pinned Bitnami legacy MinIO package is for isolated development only. Supply hosted storage, SMTP, OTP, test payment and demo credentials separately when those features arrive.
+
+## Verification
+
+For local source tests use Java 25, Node 24, npm 11 and Docker. Maven runs PostgreSQL Testcontainers and exports backend/target/openapi.json. Regenerate with `npm run api:generate` from frontend after intentional API changes. Review generated changes and remove obsolete generated files before committing. The comparison checks missing, changed and extra files.
 
 ```powershell
-docker compose --project-name stayinn-local --env-file "$env:STAYINN_ENV_FILE" -f infrastructure/compose.yml --profile development stop
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File infrastructure/verify-backend.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File infrastructure/deploy.ps1 -SmokeOnly
+Set-Location frontend
+npm.cmd ci
+npm.cmd run api:check
+npm.cmd run build
+npm.cmd test -- --watch=false
+npx.cmd playwright install chromium
+$env:NODE_EXTRA_CA_CERTS = 'C:\All\Config\stayinn\localhost.crt'
+npx.cmd playwright test e2e --workers=1
+Set-Location ..
 ```
 
-### Configuration
+The smoke script checks local HTTPS only. The Jenkins scaffold covers build verification. US01-02 adds controlled deployment. See the [API catalog](docs/04-modules-and-api/02-api-specification.md), [error conventions](docs/04-modules-and-api/03-api-standards-and-error-handling.md) and [QA strategy](docs/05-delivery/02-testing-and-qa-strategy.md).
 
-The scaffold will define the application variable names and defaults. Keep credentials outside Git, images, logs and browser bundles.
-
-| Group | Required settings |
-|---|---|
-| Runtime and database | Active profile, browser origin, database URL, username and password |
-| Authentication and mail | OTP hashing secret, local Mailpit or hosted SMTP configuration |
-| Payments and images | Razorpay test credentials, storage endpoint, bucket, region and credentials |
-| Final seed | Demo passwords supplied through the environment after feature completion |
-
-## API and tests
-
-Browse the [planned API catalog](docs/04-modules-and-api/02-api-specification.md) and [error conventions](docs/04-modules-and-api/03-api-standards-and-error-handling.md). Business endpoints use `/api/v1`. The hosted app will expose Swagger UI and OpenAPI JSON while enforcing access checks on protected operations.
-
-No test commands are executable in this revision. The scaffold will supply the Maven Wrapper and frontend scripts. The [QA strategy](docs/05-delivery/02-testing-and-qa-strategy.md) defines the required checks.
-
-- Run focused unit and integration tests for each feature. Verify pricing, GST, coupons, refunds and time boundaries.
-- Use independent PostgreSQL transactions for last-room and last-coupon races. Inspect the committed records after both requests finish.
-- Exercise Guest, Partner and Admin journeys in Playwright. Run accessibility, performance and recovery checks before release.
+Landing image from [Unsplash](https://images.unsplash.com/photo-1571896349842-33c89424de2d). The supplied StayInn artwork is in docs/templates.
 
 ## Delivery and known gaps
 
 One implementation conversation covers one [user story](docs/05-delivery/05-product-backlog.md). Each completed story must leave a runnable application and preserve earlier workflows. See the [definition of done](docs/05-delivery/06-definition-of-done.md) and [traceability matrix](docs/02-requirements/07-requirements-traceability-matrix.md).
 
-Harish R creates one branch per epic from `development`. Commit each verified story on that branch. Harish R merges it into `development` after all the epic's stories are complete and committed. Use `main` for releases and `fix/*` for corrections. The planned [Jenkins pipeline](docs/03-architecture/06-deployment-and-operations.md) starts manually from any branch. Starting the run approves deployment of the selected commit to the selected target only if all checks pass.
+Harish R creates one branch per epic from `development`. Commit each verified story on that branch. Harish R merges completed epics into `development`. The [EP-01 exception](docs/05-delivery/05-product-backlog.md) allows the verified scaffold to merge before Guest registration. US01-02 follows EP-10 and must pass before EP-11. Use `main` for releases and `fix/*` for corrections. The planned [Jenkins pipeline](docs/03-architecture/06-deployment-and-operations.md) starts manually from any branch. Starting the run approves deployment of the selected commit to the selected target only if all checks pass.
 
 | State | Scope |
 |---|---|
 | Documented | Product scope, business rules, access matrix, architecture, API catalog, 11 epics and 30 stories |
-| In progress | No implementation story has started |
-| Pending | All application features, executable infrastructure, tested setup, final seed data and public hosting |
+| Local | Angular shell, Spring Boot, OpenAPI, PostgreSQL sessions, private supporting services and Compose |
+| Pending | Business features, verified Jenkins deployment, final seed data and public hosting |
 
-The delivery target is **31 December 2026 evening, India time**. The [risk register](docs/05-delivery/03-risk-register.md) flags the schedule. Dependency versions, hosting and storage still need verification. The [final dataset](docs/05-delivery/04-deliverables-and-seed-data.md) will cover Chennai, Coimbatore and Bengaluru. Use isolated fixtures for development until then.
+The delivery target is **31 December 2026 evening, India time**. The [risk register](docs/05-delivery/03-risk-register.md) flags the schedule. Hosting and hosted storage still need verification. The [final dataset](docs/05-delivery/04-deliverables-and-seed-data.md) will cover Chennai, Coimbatore and Bengaluru. Use isolated fixtures for development until then.
 
 ## Project references
 

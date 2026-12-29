@@ -143,3 +143,16 @@ Short chronological log so each new Codex conversation knows where the previous 
 - DEC-220 supersedes the story branch instructions in DEC-204, DEC-205 and SES-016. Harish R creates and merges one branch per epic. Use one conversation per story and commit each story separately. Keep the same branch until every story in that epic is verified and committed.
 - Reviewed document revisions, links, master coverage, API and acceptance mappings, 11 epic branches and 30 stories. No application build, deployment or merge performed.
 - Next verify the planning merge is present on the EP-01 branch created by Harish R. Discuss [US01-01](../05-delivery/epics/01-foundation-and-local-runtime.md#us01-01-project-scaffold) before editing. US01-02 follows on that same branch.
+
+### SES-019 - 2026-12-29 - US01-01 Project scaffold · Harish R
+
+- Completed US01-01 on feature/ep01-foundation-and-local-runtime, 38efbab through 89e5905. See backend/, frontend/, infrastructure/, scripts/, README.md and the verification record in 01-implementation-status.md. DEC-221 to DEC-223 and ERR-001 to ERR-005 document decisions and fixes.
+- TC-US01-01 passed for the local stack. Maven 5/5, Vitest 2/2, Playwright 4/4, contract drift, HTTPS, private bucket, restart and persistence checks passed. The master remains unchanged. No business routes or deployment yet.
+- Next discuss US01-02 and OQ-02 on this branch. Complete the manual Jenkins contract and test it on an isolated target before merging. Retain the local volumes and external configuration. Review public GET authorization before enabling business endpoints. RSK-01 remains high.
+
+### SES-020 - 2026-12-29 - Revised delivery order · Harish R
+
+- DEC-224 supersedes the next step in SES-019. US01-01 is verified through 7f64f8e. EP-01 remains open. Harish R will merge `feature/ep01-foundation-and-local-runtime` into `development` and create `feature/ep02-identity-and-sessions` from the result.
+- Next verify the branch and discuss US02-01 Guest registration, TC-US02-01, AC-AUT-01 and AC-NFR-03 before editing. Use local Compose and Mailpit.
+- Resume US01-02 from updated development after EP-10. OQ-02, TC-US01-02 and RSK-07 remain open. Complete and merge verified deployment before US11-01.
+- Documentation only. Reviewed README.md, DEL-001, DEL-003, DEL-005, DEL-006, EP-01, EP-02, EP-11 and docs/06-implementation/. Verified all 30 story dependencies and traceability rows, local links and master integrity. No application tests, merge or deployment in this round.
