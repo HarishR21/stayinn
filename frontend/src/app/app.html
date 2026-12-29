@@ -12,6 +12,14 @@
     }
   </nav>
 </header>
+@if (access.warning()) {
+  <aside class="bg-amber-50 text-center p-4" role="alert">
+    Your session will expire within two minutes.
+    @if (access.canContinue()) {
+      <button class="ml-3 underline font-semibold" (click)="access.continueSession()">Continue session</button>
+    } @else { Sign in again when the session ends. }
+  </aside>
+}
 @if (errors.message()) {
   <div role="alert" class="px-8 py-3">
     {{ errors.message() }}
