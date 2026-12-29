@@ -113,8 +113,10 @@ class RecoveryTests {
         mvc.perform(patch("/api/v1/users/me").cookie(cookie)).andExpect(status().isForbidden());
     }
 
-    @Test void changeRequiresCurrentPasswordAndRevokesBothSessions() throws Exception {
-        account("GUEST","ACTIVE",true);
+    @ParameterizedTest
+    @CsvSource({"GUEST","PARTNER","ADMIN"})
+    void changeRequiresCurrentPasswordAndRevokesBothSessions(String role) throws Exception {
+        account(role,"ACTIVE",true);
         Cookie first = signIn(), second = signIn();
         String token = issue();
         login.send(address,ip);
@@ -139,8 +141,10 @@ class RecoveryTests {
         assertEquals(user,login.password(address,next,ip).id());
     }
 
-    @Test void resetReplacesEarlierLinksRejectsReplayAndRevokesSessions() throws Exception {
-        account("GUEST","ACTIVE",true);
+    @ParameterizedTest
+    @CsvSource({"GUEST","PARTNER","ADMIN"})
+    void resetReplacesEarlierLinksRejectsReplayAndRevokesSessions(String role) throws Exception {
+        account(role,"ACTIVE",true);
         var first = signIn();
         var second = signIn();
         String old = issue();
@@ -193,6 +197,17 @@ class RecoveryTests {
             now = now.plusSeconds(60);
         }
         postJson("password-resets",Map.of("email",address)).andExpect(status().isTooManyRequests());
+        verifyNoInteractions(mail);
+    }
+
+    @Test void resetIpLimitRecoversAtFifteenMinutesAcrossAddresses() throws Exception {
+        for (int i=0;i<30;i++) {
+            postJson("password-resets",Map.of("email",i+address)).andExpect(status().isAccepted());
+        }
+        now = now.plusSeconds(899);
+        postJson("password-resets",Map.of("email",address)).andExpect(status().isTooManyRequests());
+        now = now.plusSeconds(1);
+        postJson("password-resets",Map.of("email",address)).andExpect(status().isAccepted());
         verifyNoInteractions(mail);
     }
 
