@@ -1,5 +1,6 @@
 param(
     [string]$Directory = 'C:\All\Config\stayinn',
+    [switch]$TestAdmin,
     [switch]$TrustCertificate
 )
 $ErrorActionPreference = 'Stop'
@@ -28,6 +29,11 @@ if (!(Select-String -LiteralPath $settings -Pattern '^OTP_SECRET=' -Quiet)) {
     $otp = & $openssl rand -hex 32
     if (!$otp) { throw 'OTP key generation failed.' }
     [IO.File]::AppendAllText($settings, "`nOTP_SECRET=$otp`n")
+}
+if ($TestAdmin -and !(Select-String -LiteralPath $settings -Pattern '^TEST_ADMIN_PASSWORD=' -Quiet)) {
+    $secret = & $openssl rand -hex 24
+    if (!$secret) { throw 'Test Admin password generation failed.' }
+    [IO.File]::AppendAllText($settings, "`nTEST_ADMIN_PASSWORD=${secret}Aa1!`n")
 }
 if ($TrustCertificate) {
     Import-Certificate -FilePath $cert -CertStoreLocation Cert:\CurrentUser\Root | Select-Object Subject,Thumbprint
