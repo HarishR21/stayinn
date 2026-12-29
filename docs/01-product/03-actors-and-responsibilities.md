@@ -5,7 +5,7 @@
 | **Doc ID** | `PRD-003` |
 | **Title** | Actors and Responsibilities |
 | **Status** | `Draft` |
-| **Version** | `0.4` |
+| **Version** | `0.5` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -36,17 +36,17 @@ Every account has one role and a globally unique email (DEC-025).
 - Register and authenticate securely.
 - Search approved, active hotels by city, dates, rooms, and guest counts; filter and sort results.
 - View hotel details, amenities, ratings, and per-night price/tax breakdowns.
-- Create bookings (Pay Online via Razorpay mock/test mode or Pay at Hotel where eligible).
+- Book as the primary guest (Pay Online via Razorpay mock/test mode or Pay at Hotel where eligible).
 - Apply a single valid coupon code prior to booking/payment.
 - View refund previews and cancel eligible bookings.
 - Change booking dates once (subject to availability & re-pricing).
-- View "My Trips" (upcoming, active, past, cancelled, expired, no-show).
+- View "My Trips" (Pending Payment, Upcoming, Active Stay, Past, Cancelled & Others).
 - Submit one rating & review per booking after `CHECKED_OUT`.
 
 ### 2.2 Hotel Partner (`PARTNER`)
 - Register, obtain Admin account approval and submit each owned hotel profile separately for approval (starts as `PENDING_APPROVAL`).
 - Edit and resubmit hotel details if `REJECTED` (reviewing Admin's rejection reason).
-- Manage room types (base price, max adults/children, amenities, room count) and physical rooms (room numbers).
+- Manage room types (base price, maximum total occupancy, adult and child limits, amenities, derived room count) and physical rooms (room numbers).
 - Configure date-wise price overrides per room type.
 - Block/unblock physical rooms for maintenance (subject to conflict rules).
 - View the 30-day availability calendar (sold vs free per room type per night).
@@ -119,3 +119,4 @@ stateDiagram-v2
 | 0.2 | 2026-12-29 | Harish R | Align scope and responsibilities with DEC-021 |
 | 0.3 | 2026-12-29 | Harish R | Round 2 access, onboarding and hotel operations (DEC-024 to DEC-032) |
 | 0.4 | 2026-12-29 | Harish R | Round 3 account and access rules |
+| 0.5 | 2026-12-29 | Harish R | Round 6 primary Guest, trip groups and capacity settings. |

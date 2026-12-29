@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-002 |
 | Status | Draft |
-| Version | 0.2 |
+| Version | 0.3 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01, 02 A-C/E/F, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -12,7 +12,7 @@
 
 ## Scope
 
-Rounds 4 and 5 cover catalog, inventory and search. Later rounds will extend this catalog with booking, pricing, coupons, refunds and other rules. Enforce every rule on the server, including ownership checks. Use hotel-local stay dates and store event timestamps in UTC.
+Rounds 4 through 6 cover catalog, inventory, search and booking. Later rounds will extend pricing, coupons, refunds and other rules. Enforce every rule on the server, including ownership checks. Use hotel-local stay dates and store event timestamps in UTC.
 
 ## Catalog and uploads
 
@@ -22,7 +22,7 @@ Rounds 4 and 5 cover catalog, inventory and search. Later rounds will extend thi
 | BR-CAT-02 | DEC-052 | Refuse deactivation if any hotel in the city is APPROVED. A city edit must respect the approved hotel field restrictions in DEC-041. |
 | BR-CAT-03 | DEC-053 | Admin manages a single amenity catalog. Only HOTEL and BOTH entries may be attached to hotels. Only ROOM_TYPE and BOTH entries may be attached to room types. |
 | BR-CAT-04 | DEC-054 | Partners upload files for their own listings. Require at least one hotel image at submission. Room type images are optional. Validate file type and size before storing accepted images in object storage. Preserve DEC-028 and DEC-041 restrictions on approved hotel images. |
-| BR-CAT-05 | DEC-055 | Require a partner-defined room type name unique within its hotel, description, base nightly price, maximum adults, maximum children and active status. Support amenities, optional images and a derived count. |
+| BR-CAT-05 | DEC-055, DEC-088 | Require a partner-defined room type name unique within its hotel, description, base nightly price, maximum total occupancy, maximum adults, maximum children and active status. Default both category limits to the total for Partner confirmation or customization. Support amenities, optional images and a derived count. |
 | BR-CAT-06 | DEC-056 | Require a physical room number unique across the hotel, room type in the same hotel and active status. Support optional floor and maintenance schedules. Preserve identifiers such as 101, A-101 and G01 as text. |
 | BR-CAT-07 | DEC-057 | Derive each room type's count from its active physical rooms. A maintenance block temporarily reduces sellable inventory without changing that count. |
 
@@ -73,13 +73,13 @@ For a second example, remove room 102's block. One guest needs both nights and a
 | BR-MNT-01 | DEC-060 | Refuse a block conflicting with a physical assignment, reducing sellable capacity below held plus sold, or breaking continuity. Show the owning Partner affected dates and booking references. Never cancel or relocate a guest automatically. |
 | BR-MNT-02 | DEC-061 | Record physical room, local start and exclusive end, mandatory reason, creator and creation timestamp. Allow early removal. Recalculate affected nights without erasing history. A block from January 10 to 13 covers nights 10, 11 and 12. |
 | BR-INV-04 | DEC-062 | Reject deactivation of an occupied room. Reject deactivation or room type reassignment if it invalidates commitments or existing assignments. Check both old and new types on transfer. Retain historical assignments and prevent deletion of referenced rooms. |
-| BR-INV-05 | DEC-063 | Apply type edits prospectively. Preserve booking snapshots, including agreed price, capacities and amenities. Reject capacity reductions that invalidate outstanding bookings. Enforce adult and child limits per booked room. |
+| BR-INV-05 | DEC-063 | Apply type edits prospectively. Preserve booking snapshots, including agreed price, capacities and amenities. Reject capacity reductions that invalidate outstanding bookings. Enforce total, adult and child limits per booked room. |
 | BR-PRC-01 | DEC-064 | Allow the owning Partner to set a room type override for a single date or range on future unbooked inventory. Confirm before replacing overrides. Removing one restores the base price. Use the override or base as the starting amount before the ordered nightly adjustments in master section 02 C. Preserve locked booking prices except for the explicit date-change repricing rule. |
 | BR-INV-06 | DEC-065 | Show each owned room type for today through today plus 29 days in hotel-local time. Include total, blocked, held, sold, free, base or override price and a sold-out flag when free is zero. |
 
 ## Search, room selection and quotes
 
-**BR-SRC-01 (DEC-069 to DEC-071).** Capture nonnegative whole adult and child counts per occupied room. Require at least one adult across the booking. A child-only room is eligible when its child count fits. Check both limits independently for each room during matching, selection and booking creation. Spare capacity in one room cannot absorb an excess in another. Do not collect ages or add child surcharges.
+**BR-SRC-01 (DEC-069 to DEC-071, DEC-088).** Capture nonnegative whole adult and child counts per occupied room. Require at least one adult across the booking. A child-only room is eligible within its limits. At matching, selection and creation require `adults <= maxAdults`, `children <= maxChildren` and `adults + children <= maxOccupancy` for each room. With limits of 8 total, 8 adults and 4 children, five adults fit. With an explicit four-adult limit they do not. Spare capacity in one room cannot absorb an excess in another. Do not collect ages or add child surcharges.
 
 **BR-SRC-02 (DEC-072 to DEC-077).** Evaluate combinations of active room types at a single approved hotel against each requested occupancy, the selected amenities and simultaneous full-stay availability. Allow repeated or mixed types. Exclude hotels without a feasible combination. For each hotel, choose the minimum full-stay total across qualifying combinations after nightly adjustments and GST, before coupons. Display that combination as a recommendation. Use the same total for the price filter and price ordering. The guest chooses types manually and sees the actual selection total.
 
@@ -95,6 +95,18 @@ For example, assume three weekday nights at INR 2,000 for Standard and INR 3,000
 **BR-SRC-04 (DEC-078, DEC-080, DEC-081).** Compare the five-point average against inclusive minimums of 3, 3.5, 4 or 4.5. All ratings includes unrated hotels labeled New. Exclude them when a minimum is set and sort them last in either rating direction. Resolve equal sort values by hotel name then hotel ID. Filter and sort across the complete result set before pagination.
 
 **BR-SRC-05 (DEC-084 to DEC-087).** Search and review prices are provisional. Recheck eligibility and recalculate the chosen combination after authentication and at creation. If unavailable, report sold out without substitution. If the price increases or decreases, require acceptance of the new breakdown before proceeding. Revalidate on retry. Neither a stale quote nor a sold-out response creates a booking or hold. The server locks the accepted amount when booking creation succeeds.
+
+## Booking eligibility and holds
+
+**BR-BKG-01 (DEC-089 to DEC-091).** A Guest books for themselves at one approved hotel, choosing one to four rooms across one or more eligible types. Apply BR-SRC-01 to each room. Evaluate dates in the hotel's time zone. Check-in cannot precede today. Checkout must be one to 30 calendar nights after check-in and no later than today plus 180 days, inclusive. The 22:00 cutoff applies to same-day creation. Boundary convention for testing: at 22:00 the cutoff has been reached. A previously created hold keeps its own deadline.
+
+**BR-BKG-02 (DEC-015).** Reject a second active stay for the same Guest and hotel when requested check-in is before existing checkout and existing check-in is before requested checkout. Include unexpired PENDING_PAYMENT, CONFIRMED and CHECKED_IN. Allow adjacent intervals. Apply the rule to date changes while excluding the booking being changed. Serialize the check with creation even when the Guest chooses different room types.
+
+**BR-BKG-03 (DEC-092, DEC-093).** Use a database-unique public reference. A Guest's successful creation key identifies one booking and its original request. An identical replay returns that booking without reapplying pricing, extending the deadline or consuming another room or coupon. Reject conflicting reuse. Serialize simultaneous submissions of the same key before overlap validation.
+
+**BR-BKG-04 (DEC-016, DEC-095).** For online payment, set expiresAt to the server creation instant plus ten minutes. Payment failure leaves the booking pending for retry within the original hold. Guest cancellation while pending releases the hold at zero charge. At or after expiresAt, reject payment and reconcile expiry even if the 30-second sweep has not run. Protect the state change and release together so they occur once. Pay at Hotel is available for one to three nights and goes straight to CONFIRMED.
+
+**BR-BKG-05 (DEC-096, DEC-097).** Persist an immutable history entry for creation and each state change, including booking, prior and new state, UTC timestamp, actor type, actor ID where applicable and trigger. Keep the history consistent with My Trips and the inventory transaction. See [state diagram and concurrency](../03-architecture/05-state-machines-and-concurrency.md).
 
 ## Verification scenarios
 
@@ -114,3 +126,4 @@ For example, assume three weekday nights at INR 2,000 for Standard and INR 3,000
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 4 catalog, inventory, maintenance, rate overrides and continuity. |
 | 0.2 | 2026-12-29 | Harish R | Round 5 occupancy, discovery and quote rules. |
+| 0.3 | 2026-12-29 | Harish R | Round 6 occupancy, booking rules and holds. |

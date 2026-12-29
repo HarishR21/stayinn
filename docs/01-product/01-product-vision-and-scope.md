@@ -5,7 +5,7 @@
 | **Doc ID** | `PRD-001` |
 | **Title** | Product Vision and Scope |
 | **Status** | `Draft`|
-| **Version** | `0.5` |
+| **Version** | `0.6` |
 | **Owner** | StayInn Project Owner |
 | **Last Updated** | `2026-12-29` |
 | **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
@@ -34,7 +34,7 @@ The platform earns a configurable per-hotel commission on room revenue before ta
 | **Identity & Access** | One role per unique email, public discovery, Guest and Partner self-registration, Admin approval of Partner accounts, email OTP or verified email and password, RBAC for `GUEST`, `PARTNER`, `ADMIN`, protected UI routes and API endpoints |
 | **Hotel Hierarchy & Onboarding** | `City → Hotel → Room Type → Room`; one partner may own multiple hotels, each with one owner (DEC-021); approved partner submits hotel (`PENDING_APPROVAL`); admin approves, rejects (with reason), or suspends; partner edits & resubmits rejected hotel |
 | **Guest Search & Discovery** | Search by city, check-in/check-out dates, rooms, guests; filter by price, rating, amenities; sort by price or rating; hotel details with live per-night price breakdown |
-| **Booking & Hold** | Multi-room-type bookings (1 hotel, up to 4 rooms, 1–30 nights, up to 180 days ahead); 10-minute `PENDING_PAYMENT` inventory hold; `Pay at Hotel` (≤ 3 nights); coupon application; anti-overlap check |
+| **Booking & Hold** | Multi-room-type bookings (1 hotel, up to 4 rooms, 1–30 nights, checkout by hotel-local today + 180 days, per-room total and category limits); 10-minute `PENDING_PAYMENT` inventory hold; `Pay at Hotel` (≤ 3 nights); coupon application; anti-overlap check |
 | **Payments (Test Mode)** | **Razorpay Test Mode** (`rzp_test_...` API + Checkout.js modal) to transition bookings `PENDING_PAYMENT → CONFIRMED` or leave pending on failure |
 | **Post-Booking Lifecycle** | Refund preview & cancellation; one-time date change with re-pricing; "My Trips" (upcoming & past stays); post-checkout review & rating aggregation |
 | **Partner Operations** | Manage hotels, room types, image uploads, physical rooms, date-specific prices and maintenance. View the 30-day calendar and today's arrivals and departures. Assign rooms at check-in for the full stay and handle checkout, including early departure. |
@@ -77,3 +77,4 @@ See [business requirements](04-business-requirements.md) for submission fields, 
 | 0.3 | 2026-12-29 | Harish R | Round 2 access, onboarding and hotel operations (DEC-024 to DEC-032) |
 | 0.4 | 2026-12-29 | Harish R | Round 3 account and access rules |
 | 0.5 | 2026-12-29 | Harish R | Include uploads and continuous room availability. |
+| 0.6 | 2026-12-29 | Harish R | Round 6 booking window and room limits. |

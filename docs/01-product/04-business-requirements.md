@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | PRD-004 |
 | Status | Draft |
-| Version | 0.5 |
+| Version | 0.6 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 01 to 04](../requirements/hotel-booking-platform.md) |
@@ -38,7 +38,7 @@ The server validates each submission independently before it enters PENDING_APPR
 | Contact | Phone number and email |
 | Presentation | Upload at least one hotel image. Room type images are optional. Support amenities selected from the Admin list. |
 | Time | Hotel time zone (default Asia/Kolkata), standard local check-in 12:00 and check-out 11:00 |
-| Inventory | At least one room type with at least one physical room per submitted type. Each type defines base nightly price, adult and child limits, amenities and room count. |
+| Inventory | At least one room type with at least one physical room per submitted type. Each type defines base nightly price, total occupancy, adult and child limits, amenities and room count. |
 
 Latitude and longitude are optional. The seed dataset still requires at least ten hotels with three room types each across three cities.
 
@@ -52,9 +52,13 @@ See [REQ-002](../02-requirements/02-business-rules.md) for catalog validation, n
 
 ## Guest discovery and pricing
 
-Visitors and Guests search by city, dates and per-room occupancy. Require at least one adult across the booking. Each room must independently fit its adult and child counts. Compare approved hotels using the lowest feasible full-stay total including GST before coupons. Display the recommended combination and let guests choose types manually. Revalidate the selection and require confirmation of any price change before creating a booking.
+Visitors and Guests search by city, dates and per-room occupancy. Require at least one adult across the booking. Each room must meet total occupancy and separate adult and child limits. The Partner confirms or customizes the category limits, which default to the total. Compare approved hotels using the lowest feasible full-stay total including GST before coupons. Display the recommended combination and let guests choose types manually. Revalidate the selection and require confirmation of any price change before creating a booking.
 
 See [REQ-001](../02-requirements/01-srs.md) for search controls, result cards and the booking handoff.
+
+## Booking ownership and inventory
+
+The signed-in Guest is the primary guest. Booking creation protects every requested night, applicable coupon limits and a continuous provisional allocation together. Identical retries return the same booking. Partners assign actual room numbers at check-in. See [booking lifecycle](../03-architecture/05-state-machines-and-concurrency.md).
 
 ## Suspension and retention
 
@@ -71,3 +75,4 @@ Guests and Partners may deactivate themselves. Admins can deactivate and reactiv
 | 0.3 | 2026-12-29 | Harish R | Clarify deactivation by hotel state (DEC-048) |
 | 0.4 | 2026-12-29 | Harish R | Link catalog, maintenance and availability to REQ-002. |
 | 0.5 | 2026-12-29 | Harish R | Round 5 guest allocation and comparison pricing. |
+| 0.6 | 2026-12-29 | Harish R | Round 6 three occupancy limits and booking ownership. |

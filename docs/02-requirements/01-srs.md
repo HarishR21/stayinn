@@ -4,15 +4,15 @@
 |---|---|
 | Doc ID | REQ-001 |
 | Status | Draft |
-| Version | 0.1 |
+| Version | 0.2 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
-| Source Reference | [Master sections 02 A-D, 03 and 04](../requirements/hotel-booking-platform.md) |
+| Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
 | Related Docs | [Rules](02-business-rules.md), [access](03-auth-and-rbac-matrix.md), [journeys](05-use-cases-and-user-journeys.md), [acceptance](06-acceptance-criteria.md) |
 
 ## Scope
 
-This draft covers public discovery through the handoff to booking. See [the decision register](../06-implementation/02-decisions-and-flows-log.md) for DEC-067 through DEC-087. Later rounds will extend the SRS.
+This draft covers public discovery through booking creation, holds and My Trips. See [the decision register](../06-implementation/02-decisions-and-flows-log.md) for DEC-067 through DEC-097. Later rounds will extend the SRS.
 
 ## Search and discovery
 
@@ -30,8 +30,31 @@ This draft covers public discovery through the handoff to booking. See [the deci
 | FR-SRC-10 | Revalidate the selected combination and price at booking creation. On a changed price show the revised breakdown and request explicit acceptance. On lost availability report sold out. Follow BR-SRC-05. | DEC-086 |
 | FR-SRC-11 | Preserve hotel, dates, per-room counts and selected types through login or registration. Return an authenticated Guest to review and revalidate. Never create a hold while browsing or authenticating. | DEC-087 |
 
+## Booking and My Trips
+
+| ID | Required behavior | Rules |
+|---|---|---|
+| FR-BKG-01 | In room type setup collect maximum total occupancy and separate adult and child limits. Suggest the total for both category limits and let the Partner confirm or customize them. Enforce all three limits per room in search, selection and booking. | BR-CAT-05, BR-SRC-01 |
+| FR-BKG-02 | Require the authenticated Guest as primary guest. Require name and mobile, prefill email from the account and retain each room's adult and child counts. Other occupant names and special requests are optional. Do not request government ID. | BR-BKG-01 |
+| FR-BKG-03 | Validate the hotel, dates, room types, room quantities and overlapping stays again at submission. Never create a partial multi-room booking. | BR-BKG-01, BR-BKG-02 |
+| FR-BKG-04 | Return one stable, random, human-readable public booking reference, for example STY-7K4M9Q2X. Keep the internal ID separate. Check ownership or authorized hotel access even when the reference is known. Protect creation retries with an idempotency key. | BR-BKG-03 |
+| FR-BKG-05 | Recheck the accepted quote, coupon, nightly counts and continuous room allocation together. Save provisional allocations internally. Return a clear sold-out error on lost inventory. Only the Partner assigns physical rooms at check-in. | BR-SRC-05, BR-INV-02, BR-INV-03 |
+| FR-BKG-06 | Online creation returns PENDING_PAYMENT and the server deadline. Allow payment retry or cancellation while pending. Pay at Hotel confirms immediately for eligible stays. Record the initial state and every transition. | BR-BKG-04, BR-BKG-05 |
+| FR-BKG-07 | Show only the signed-in Guest's bookings in My Trips, grouped by state as below. Move a booking to its new group when its state changes. | BR-BKG-05 |
+
+| My Trips tab | States |
+|---|---|
+| Pending Payment | PENDING_PAYMENT |
+| Upcoming | CONFIRMED |
+| Active Stay | CHECKED_IN |
+| Past | CHECKED_OUT |
+| Cancelled & Others | CANCELLED, EXPIRED, NO_SHOW |
+
+See [booking state machine and concurrency](../03-architecture/05-state-machines-and-concurrency.md) for transition triggers and transaction boundaries.
+
 ## Revision history
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 5 search and hotel details. |
+| 0.2 | 2026-12-29 | Harish R | Round 6 booking and trip requirements. |

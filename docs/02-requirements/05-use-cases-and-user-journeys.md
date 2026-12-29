@@ -4,10 +4,10 @@
 |---|---|
 | Doc ID | REQ-005 |
 | Status | Draft |
-| Version | 0.1 |
+| Version | 0.2 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
-| Source Reference | [Master sections 02 A-D, 03 and 04](../requirements/hotel-booking-platform.md) |
+| Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
 | Related Docs | [SRS](01-srs.md), [rules](02-business-rules.md), [acceptance](06-acceptance-criteria.md) |
 
 ## UC-01 Find a hotel
@@ -22,8 +22,17 @@ The visitor or Guest reads policies, reviews and room details. They select a typ
 
 An authenticated Guest proceeds to review. A visitor signs in or completes registration and returns to review with the selection preserved. Revalidate on return. The Guest can apply one eligible coupon before creation. Recheck on submission. A changed price requires reconfirmation. Lost availability returns a sold-out message. Only successful booking creation locks the price and consumes inventory. Covers FR-SRC-10 and FR-SRC-11.
 
+## UC-04 Create a booking
+
+The authenticated Guest checks the proposed dates, room occupants and price, supplies primary guest details and selects a payment method. The server checks the full request under lock. A successful online booking appears under Pending Payment with a reference and deadline. Eligible Pay at Hotel bookings appear under Upcoming immediately. Repeating a successful request after a lost response recovers the original booking. An overlapping stay, unavailable room or unaccepted price change creates no new booking. Covers FR-BKG-01 through FR-BKG-06.
+
+## UC-05 Manage a payment hold
+
+The Guest opens their pending booking in My Trips. A failed payment leaves the original time remaining. Success before the deadline moves the booking to Upcoming. Cancelling while pending releases the rooms without charge. If the deadline passes first, the system expires the booking and releases the hold once. Both cancelled and expired bookings appear under Cancelled & Others with their distinct states. Covers FR-BKG-06 and FR-BKG-07.
+
 ## Revision history
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 5 discovery journeys. |
+| 0.2 | 2026-12-29 | Harish R | Round 6 booking and payment hold journeys. |

@@ -1,0 +1,63 @@
+# Booking state machine and concurrency
+
+| Field | Value |
+|---|---|
+| Doc ID | ARC-005 |
+| Status | Draft |
+| Version | 0.1 |
+| Owner | StayInn Project Owner |
+| Last Updated | 2026-12-29 |
+| Source Reference | [Master sections 02 A-H, 04 and 05](../requirements/hotel-booking-platform.md) |
+| Related Docs | [Business rules](../02-requirements/02-business-rules.md), [acceptance criteria](../02-requirements/06-acceptance-criteria.md), [decisions](../06-implementation/02-decisions-and-flows-log.md) |
+
+## Booking lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING_PAYMENT : Guest creates online booking
+    [*] --> CONFIRMED : Guest chooses eligible Pay at Hotel
+    PENDING_PAYMENT --> CONFIRMED : Payment succeeds before expiry
+    PENDING_PAYMENT --> EXPIRED : System enforces ten-minute deadline
+    PENDING_PAYMENT --> CANCELLED : Guest cancels unpaid hold
+    CONFIRMED --> CANCELLED : Guest cancels eligible stay
+    CONFIRMED --> CHECKED_IN : Partner assigns available rooms
+    CONFIRMED --> NO_SHOW : System applies hotel-local 23:59 cutoff
+    CHECKED_IN --> CHECKED_OUT : Partner completes normal or early checkout
+    EXPIRED --> [*]
+    CANCELLED --> [*]
+    NO_SHOW --> [*]
+    CHECKED_OUT --> [*]
+```
+
+The initial and final markers are diagram notation. Persist the seven named states. Failed payment leaves a live hold pending. An eligible one-time date change retains CONFIRMED and records a modification. Round 8 will specify settlement of the difference. Record each actual transition in the same transaction as its effects under BR-BKG-05. Repeated processing cannot add a second transition.
+
+## Booking transaction
+
+DEC-093 through DEC-097 require pessimistic database locking. The following is a logical design. Database-specific SQL and schema follow in architecture planning.
+
+1. Authenticate the Guest and validate the request shape. Begin the database transaction. Serialize on the Guest before looking up the creation key. For a matching completed request return its booking. Reject conflicting reuse. Enforce database uniqueness for the Guest and key pair and separately for the public reference.
+2. Under the Guest lock, check same-hotel overlap against live commitments. Use the Guest lock even when no matching booking exists, so two simultaneous first bookings cannot both pass. Recheck hotel status, dates and per-room capacities under the relevant locks.
+3. Lock the affected room types and nightly inventory in a consistent order. Protect the entire affected type schedule against concurrent allocation or maintenance edits, including overlapping chains of stays. For date or type changes include both old and new resources. Check every night and build a feasible allocation for every requested room together.
+4. Protect the coupon and its total and per-Guest usage when present. Recalculate the accepted amount from authoritative data. Reject invalid coupons, stale prices or insufficient inventory without reserving anything. Reconfirmation requires a fresh check.
+5. Persist the booking with its price and capacity snapshots, creation key, public reference, allocations, nightly inventory effects, coupon effects and initial audit entry. Online booking increases held. Eligible Pay at Hotel increases sold directly. Commit together. Roll back the entire attempted creation on failure.
+6. Return the committed result. Keep gateway and email calls outside the transaction. A retry after a lost response returns the same booking without a second hold.
+
+All competing writers must follow a common lock order. Within a resource class use stable identifiers and ascending stay dates. Include booking state locks for transitions. An expired hold encountered by inventory operations must be reconciled once under the same protections. If this requires additional earlier locks, restart with the required resources in order. Never wait for a user or an external provider while holding the locks.
+
+## Provisional and actual assignments
+
+Keep a private provisional allocation for each reserved room over the entire half-open stay. It proves the booking fits without promising a room number. For each type, preserve checked-in assignments, exclude blocked rooms and find a simultaneous allocation of unassigned stays. Reconsider provisional choices if a different arrangement can satisfy all stays. A greedy failure alone cannot establish that a hotel is sold out.
+
+At check-in the Partner chooses an available physical number. Test that choice as fixed, recompute the remaining provisional allocations and commit the actual assignment only if every other commitment still fits. Recheck the same invariant for maintenance and room changes. See the [two-night examples](../02-requirements/02-business-rules.md).
+
+## Competing payment, cancellation and expiry
+
+After locking, evaluate the current state and fresh server time. Only an unexpired PENDING_PAYMENT booking may confirm via payment. Confirmation moves held to sold exactly once. Pending cancellation before expiry or expiry at the deadline releases the hold and provisional allocations once. Repeated callbacks or sweeps cannot confirm a terminal booking, extend a hold or double-release capacity. The 30-second scheduler is a cleanup mechanism. A late payment cannot win while waiting for the next sweep.
+
+Verify with AC-BKG-04 through AC-BKG-11. Database race tests are planned and have not run.
+
+## Revision history
+
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 0.1 | 2026-12-29 | Harish R | Round 6 lifecycle, allocation and concurrency design. |

@@ -4,10 +4,10 @@
 |---|---|
 | Doc ID | REQ-006 |
 | Status | Draft |
-| Version | 0.1 |
+| Version | 0.2 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
-| Source Reference | [Master sections 02 A-D, 03 and 04](../requirements/hotel-booking-platform.md) |
+| Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
 | Related Docs | [SRS](01-srs.md), [rules](02-business-rules.md), [journeys](05-use-cases-and-user-journeys.md) |
 
 ## Search and discovery
@@ -28,8 +28,27 @@ These scenarios define expected behavior for later tests. They do not record imp
 | AC-SRC-10 | FR-SRC-10 | Test both higher and lower replacement prices. Neither creates a hold before renewed acceptance. A sold-out selection never silently switches types. Successful creation locks the accepted amount. |
 | AC-SRC-11 | FR-SRC-11 | Complete login and registration in separate runs. Restore the same selection for Guest review, revalidate it and verify no booking or hold exists yet. |
 
+## Booking and concurrency
+
+Use an independent database transaction per concurrent request and a controlled server clock for deadline tests. Inspect committed bookings, allocations, inventory, coupon counters and history after each race.
+
+| ID | Requirement | Scenario and expected result |
+|---|---|---|
+| AC-BKG-01 | FR-BKG-01 | Set total occupancy to 8. Verify initial adult and child suggestions of 8. Confirm 8 adults and 4 children as limits. Accept 5 adults alone, 4 adults plus 4 children, and 6 plus 2. Reject 5 plus 4 on total and 2 plus 5 on children. Lower the adult limit to 4 and reject 5 adults even with 3 unused places. Repeat via search and direct booking. |
+| AC-BKG-02 | FR-BKG-02 | Require primary name, account email, mobile and counts. Reject another primary account. Permit missing extra names and requests. |
+| AC-BKG-03 | FR-BKG-03 | Accept an otherwise valid 30-night, four-room stay ending on local day 180. Reject day 181 checkout, past check-in, zero or 31 nights, five rooms or mixed hotels. For same-day check-in accept 21:59:59 and reject 22:00 under the documented cutoff convention. |
+| AC-BKG-04 | FR-BKG-03 | Race overlapping stays for one Guest at the same hotel in different room types with distinct keys. Only one succeeds. A back-to-back stay is eligible. An expired hold must not block a new request. |
+| AC-BKG-05 | FR-BKG-04 | Send identical requests concurrently and retry after a lost response. Expect one booking, one public reference, one deadline and one inventory and coupon effect. Reject changed data with that key. Deny another Guest access via the known reference. |
+| AC-BKG-06 | FR-BKG-05 | Race two eligible Guests for the last room. Expect one winner and one sold-out result. Verify no partial allocations, extra coupon usage or booking for the loser. Repeat with the final night unavailable and expect neither to succeed. |
+| AC-BKG-07 | FR-BKG-05 | With two free interchangeable rooms, permit the Partner to choose the other room at check-in if the remaining allocation still fits. Refuse the unsafe choice in BR-INV-03. Never move checked-in occupants. |
+| AC-BKG-08 | FR-BKG-06 | For a hold at 10:00:00, a failed retry at 10:09:00 keeps the 10:10:00 deadline. In separate runs accept success at 10:09:59 and reject at 10:10:00 or later. Race late payment with the sweep and verify one expiry and one release. |
+| AC-BKG-09 | FR-BKG-06 | Confirm a three-night Pay at Hotel stay without a pending hold. Reject that method for four nights. Verify one creation history entry for each successful creation. |
+| AC-BKG-10 | FR-BKG-07 | Exercise every state in My Trips. Each owned booking appears in exactly one mapped tab. Other Guests' references and details never appear. |
+| AC-BKG-11 | FR-BKG-05 | With enough rooms, race two eligible Guests for one remaining coupon use. At most one redemption succeeds. A rejected transaction leaves no partial inventory or history. |
+
 ## Revision history
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 5 search and quote scenarios. |
+| 0.2 | 2026-12-29 | Harish R | Round 6 capacity, booking and concurrency checks. |

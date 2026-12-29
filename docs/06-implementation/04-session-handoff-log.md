@@ -60,3 +60,11 @@ Short chronological log so each new Codex conversation knows where the previous 
 - DEC-069 supersedes DEC-013. Check each room independently, with at least one adult per booking. Cards show the lowest eligible combination including GST before coupons. Guests choose manually. Reconfirm price changes in either direction.
 - Documentation checks cover links, IDs and sample calculations. No application tests.
 - Next discuss Round 6 booking creation, boundaries under DEC-014, overlap and hold behavior before editing.
+
+### SES-007 - 2026-12-29 - Round 6 booking and concurrency
+
+- Updated PRD-001, PRD-003, PRD-004, REQ-001, REQ-002, REQ-005 and REQ-006. Added docs/03-architecture/05-state-machines-and-concurrency.md. See DEC-088 through DEC-097.
+- Always enforce total, adult and child limits per room. Category limits default to total on setup. Retain the day 180 checkout limit. Same-day creation is interpreted as before 22:00 hotel local time.
+- Use pessimistic locks, Guest-scoped creation keys and private provisional allocations. At the ten-minute deadline payment is too late even between sweeps.
+- Documentation checks cover occupancy examples, bounds, state and decision coverage, local links and Git diff. No application or database race tests run.
+- Next discuss Round 7 nightly pricing, GST, coupon usage and rounding before editing. See 01-implementation-status.md for remaining issues.

@@ -94,6 +94,16 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-085` | 2026-12-29 | Breakdown | Expand each room and night to show all applied adjustments, discounts, GST and totals. | Explain the quoted price. | `Locked` |
 | `DEC-086` | 2026-12-29 | Reconfirmation | Revalidate on creation. Require explicit acceptance of any changed price or return sold out if unavailable. | Lock the price only on successful creation. | `Locked` |
 | `DEC-087` | 2026-12-29 | Guest login | Preserve the selection across login or registration and revalidate on return. | No hold before booking creation. | `Locked` |
+| `DEC-088` | 2026-12-29 | Occupancy | Require maxOccupancy, maxAdults and maxChildren per room type. Default both category limits to the total for partner confirmation or customization. | Extends DEC-055 and DEC-069. Enforce all three per room. | `Locked` |
+| `DEC-089` | 2026-12-29 | Dates | Retain DEC-014. Checkout by hotel-local today + 180 days and same-day booking cutoff at 22:00. | Round 6 Q1 and Q2. | `Locked` |
+| `DEC-090` | 2026-12-29 | Guest details | Require primary name, account email, mobile and per-room adult and child counts. Occupant names and requests optional. | No government ID collection. | `Locked` |
+| `DEC-091` | 2026-12-29 | Owner | The authenticated Guest must be the primary guest. | No booking on behalf of another person. | `Locked` |
+| `DEC-092` | 2026-12-29 | Reference | Generate a unique random readable public reference separate from the internal ID. | Always authorize access independently. | `Locked` |
+| `DEC-093` | 2026-12-29 | Retries | Scope creation keys to Guest. Replay the same booking for identical retries and reject different payloads under the same key. | Avoid duplicate holds and coupon use. | `Locked` |
+| `DEC-094` | 2026-12-29 | Allocation | Keep a provisional full-stay room allocation internally. Allow safe reshuffling before check-in. | Partner assigns actual room numbers at check-in under DEC-066. | `Locked` |
+| `DEC-095` | 2026-12-29 | Hold deadline | Accept payment only before the ten-minute deadline. Enforce expiry in payment and inventory operations and sweep every 30 seconds. | Release once despite races or retries. | `Locked` |
+| `DEC-096` | 2026-12-29 | My Trips | Group owned bookings under Pending Payment, Upcoming, Active Stay, Past and Cancelled & Others. | Use booking state for membership. | `Locked` |
+| `DEC-097` | 2026-12-29 | Concurrency | Use pessimistic database locking and atomic writes for booking, inventory, allocations, coupon usage and history. | Consistent lock order. External payment and email calls outside the transaction. | `Locked` |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 
@@ -113,7 +123,7 @@ See [search requirements](../02-requirements/01-srs.md) for DEC-067 through DEC-
 
 ### 2.2 Booking & Payment Hold Flow
 
-Lock the affected inventory, check nightly counts and whole-stay feasibility together, then reserve all requested rooms or none. On confirmation convert held to sold once. Recheck feasibility when blocking rooms, changing inventory or assigning physical rooms at check-in. Booking details remain for Round 6.
+Lock the affected inventory, check nightly counts and whole-stay feasibility together, then reserve all requested rooms or none. On confirmation convert held to sold once. Recheck feasibility when blocking rooms, changing inventory or assigning physical rooms at check-in. See [booking lifecycle and locking](../03-architecture/05-state-machines-and-concurrency.md) and [booking requirements](../02-requirements/01-srs.md) for DEC-088 through DEC-097. Each room must meet total, adult and child limits. Provisional allocations stay internal until the Partner assigns actual numbers.
 
 ### 2.3 Pricing, Coupon & GST Calculation Flow
 `[Pending]`
