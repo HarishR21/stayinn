@@ -209,6 +209,22 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | `DEC-200` | 2026-12-29 | Actions | Use dedicated endpoints for lifecycle commands. | No arbitrary status writes or unverified payment confirmations. | `Locked` |
 | `DEC-201` | 2026-12-29 | Money | Use decimal strings for monetary JSON fields. | Preserve exact amounts across clients and services. | `Locked` |
 | `DEC-202` | 2026-12-29 | Dates | Use ISO calendar dates and UTC event timestamps. | Evaluate local cutoffs in each hotel time zone. | `Locked` |
+| `DEC-203` | 2026-12-29 | Feature delivery | Implement one complete end-to-end outcome at a time. | Keep the app runnable, preserve earlier journeys and hide incomplete actions. | `Locked` |
+| `DEC-204` | 2026-12-29 | Branches | Use development for integration, main for releases, feature/* for stories and fix/* for corrections. | Isolate unfinished work. | `Locked` |
+| `DEC-205` | 2026-12-29 | Naming | Name story branches feature/usNN-NN-short-description. | Example feature/us01-01-project-scaffold. | `Locked` |
+| `DEC-206` | 2026-12-29 | Sessions | Use one implementation conversation per user story. | Read context, discuss first and update the trackers before handoff. | `Locked` |
+| `DEC-207` | 2026-12-29 | Commits | Make multiple coherent commits within a feature when appropriate. | Keep one focused commit per planning round. | `Locked` |
+| `DEC-208` | 2026-12-29 | Backlog | Group stories by epic with technical tasks, acceptance criteria and test cases. | Maintain an index and one detailed file per epic. | `Locked` |
+| `DEC-209` | 2026-12-29 | Order | Follow the eleven stages in DEL-001 with dependent tests and jobs in each feature. | Integrate completed capabilities incrementally. | `Locked` |
+| `DEC-210` | 2026-12-29 | Seed cities | Use Chennai, Coimbatore and Bengaluru. | Exactly three cities as specified by the master. | `Locked` |
+| `DEC-211` | 2026-12-29 | Seed timing | Prepare the final dataset after full implementation. Use predictable demo emails and environment-supplied passwords. Defer remaining dataset choices until then. | Use isolated fixtures for development. All master minima remain mandatory. | `Locked` |
+| `DEC-212` | 2026-12-29 | Testing | Run relevant unit and integration checks per story, then full browser and performance suites before release. | Apply the existing coverage and mandatory concurrency requirements. | `Locked` |
+| `DEC-213` | 2026-12-29 | Traceability | Link master sections, rules, requirements, stories, APIs, acceptance and tests. | Record actual evidence separately from planned coverage. | `Locked` |
+| `DEC-214` | 2026-12-29 | Jenkins trigger | Start Jenkins manually from any branch. Run the full pipeline subject to passing prerequisites. | Supersedes the branch selection and trigger details of ARC-006 v0.1. No push or polling trigger. | `Locked` |
+| `DEC-215` | 2026-12-29 | Deployment approval | Manual start approves that exact revision and target if checks pass. No second approval prompt. | Clarifies the manual deployment in DEC-185. No branch head substitution. | `Locked` |
+| `DEC-216` | 2026-12-29 | Local run | Build and start the application in local Docker Compose independently of Jenkins. | Use separate local data and configuration. | `Locked` |
+| `DEC-217` | 2026-12-29 | Completion | Require a usable outcome, passing relevant tests, access checks, API docs and implementation records before marking a story done. | Use DEL-006 and report missing checks. | `Locked` |
+| `DEC-218` | 2026-12-29 | Delivery risk | Prioritize complete mandatory journeys, simplify optional visual polish first and report risks immediately. | No mandatory requirement may be cut. | `Locked` |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 
@@ -257,6 +273,10 @@ See [technology](../03-architecture/01-technology-baseline.md) and [operations](
 ### 2.9 Design and API contracts
 
 See [ARC-009](../03-architecture/09-ui-ux-and-design-system.md), [modules](../04-modules-and-api/01-module-breakdown.md), [API operations](../04-modules-and-api/02-api-specification.md) and [standards](../04-modules-and-api/03-api-standards-and-error-handling.md) for DEC-186 through DEC-202. Use the supplied logo and light palette. Generate Angular clients for resource-based operations with typed results and Problem Details. Public resource UUIDs and display references never replace ownership checks.
+
+### 2.10 Delivery workflow
+
+See the [backlog](../05-delivery/05-product-backlog.md), [done criteria](../05-delivery/06-definition-of-done.md) and [operations](../03-architecture/06-deployment-and-operations.md) for DEC-203 through DEC-218. One conversation covers one complete story. Keep the app runnable locally with Compose. Manual Jenkins start on any branch approves the selected revision and target subject to all checks. Defer final seed preparation until after feature implementation.
 
 ---
 

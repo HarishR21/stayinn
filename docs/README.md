@@ -6,7 +6,7 @@
 | **Tech Direction** | Spring Boot modular monolith, Angular 22, PostgreSQL 17, Docker Compose and Jenkins |
 | **Timeline** | 29 Dec 2026 – 31 Dec 2026 (evening submission) |
 | **Source Baseline** | [requirements/hotel-booking-platform.md](./requirements/hotel-booking-platform.md) |
-| **Status** | Active Planning (`v0.4`) |
+| **Status** | Planning documented, pending implementation review (`v0.5`) |
 | **Last Updated** | 2026-12-29 |
 
 ---
@@ -58,7 +58,8 @@ docs/
 │   ├── 03-risk-register.md                    # Risks, mitigations & de-scope order
 │   ├── 04-deliverables-and-seed-data.md       # Application delivery and seed data
 │   ├── 05-product-backlog.md
-│   └── 06-definition-of-done.md
+│   ├── 06-definition-of-done.md
+│   └── epics/                                 # 11 epic files with detailed stories and test cases
 ├── 06-implementation/
 │   ├── README.md                              # Codex context-bootstrap prompt & maintenance rules
 │   ├── 00-project-working-agreement.md           # Project workflow and governance
@@ -90,7 +91,9 @@ docs/
 | Risks | `RSK-NN` | `RSK-01` |
 | Errors / Issues | `ERR-NNN` | `ERR-001` |
 | Acceptance criteria | AC-<MOD>-NN | AC-BKG-01 |
-| Test cases | TC-<AREA>-NN | TC-AVL-03 |
+| Epics | EP-NN | EP-01 |
+| User stories | US<epic>-<story> | US01-01 |
+| Test cases | TC-<story ID> or TC-<AREA>-NN | TC-US01-01, TC-AVL-03 |
 | Sessions | SES-NNN | SES-001 |
 
 ## Document Status Values
@@ -101,6 +104,9 @@ docs/
 
 ## Quick Navigation
 
+- [Roadmap](05-delivery/01-delivery-roadmap.md), [story backlog](05-delivery/05-product-backlog.md) and [definition of done](05-delivery/06-definition-of-done.md)
+- [Assumptions and open checks](01-product/05-assumptions-and-open-questions.md), [glossary](01-product/06-glossary-and-domain-terminology.md) and [traceability](02-requirements/07-requirements-traceability-matrix.md)
+- [QA](05-delivery/02-testing-and-qa-strategy.md), [risks](05-delivery/03-risk-register.md) and [release dataset](05-delivery/04-deliverables-and-seed-data.md)
 - [Design system and logo palette](03-architecture/09-ui-ux-and-design-system.md)
 - [Module ownership](04-modules-and-api/01-module-breakdown.md), [endpoint catalog](04-modules-and-api/02-api-specification.md) and [API conventions](04-modules-and-api/03-api-standards-and-error-handling.md)
 - [Technology baseline](03-architecture/01-technology-baseline.md) and [system diagram](03-architecture/02-system-architecture.md)

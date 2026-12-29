@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-001 |
 | Status | Draft |
-| Version | 0.8 |
+| Version | 0.9 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -108,6 +108,17 @@ See [booking state machine and concurrency](../03-architecture/05-state-machines
 | FR-JOB-01 | Run all seven scheduled jobs safely across retries and concurrent workers. Enforce deadlines even when workers are delayed. | BR-JOB-01 |
 | FR-JOB-02 | Restrict manual runs by environment and Admin authorization. Audit requests without permitting direct booking intervention. Use real deadlines for seeded records. | BR-JOB-02 |
 
+## Catalog and Partner operations
+
+| ID | Required behavior | Rules |
+|---|---|---|
+| FR-CAT-01 | Admin maintains Indian cities and scoped amenities. Prevent duplicate cities and unsafe changes to active listings. | BR-CAT-01 to BR-CAT-03 |
+| FR-HTL-01 | An approved Partner submits complete hotels independently. Admin approves or rejects with a reason. Permit correction and resubmission without a persisted draft. | PRD-004, DEC-026, DEC-027 |
+| FR-HTL-02 | Restrict edits and images after approval, scope operations by owner and stop new sales on suspension. Preserve existing commitments and historical data. | DEC-028, DEC-029, DEC-041 |
+| FR-INV-01 | Manage types, capacities, physical numbers, room images and active status. Preserve historical snapshots and existing commitments during changes. | BR-CAT-04 to BR-CAT-07, BR-INV-04, BR-INV-05 |
+| FR-INV-02 | Show the 30-day calendar, derive sellable and free capacity, maintain continuous allocations and reject unsafe maintenance with conflict details. | BR-INV-01 to BR-INV-03, BR-INV-06, BR-MNT-01, BR-MNT-02 |
+| FR-INV-03 | Set, confirm replacements for and remove overrides by local date or range. Protect accepted prices. | BR-PRC-01 |
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -120,3 +131,4 @@ See [booking state machine and concurrency](../03-architecture/05-state-machines
 | 0.6 | 2026-12-29 | Harish R | Round 10 review, Admin dashboard and settlement requirements. |
 | 0.7 | 2026-12-29 | Harish R | Round 11 notification center and automation requirements. |
 | 0.8 | 2026-12-29 | Harish R | Round 12 link cross-cutting quality targets. |
+| 0.9 | 2026-12-29 | Harish R | Round 15. Index existing catalog and Partner rules for traceability. |

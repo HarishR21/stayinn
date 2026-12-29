@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-006 |
 | Status | Draft |
-| Version | 0.8 |
+| Version | 0.9 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-29 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -135,6 +135,26 @@ Use [REQ-004](04-non-functional-requirements.md) for target values. Record measu
 | AC-NFR-09 | NFR-TST-01, NFR-TST-02 | Report all three coverage measures, rule scenarios, real-database concurrency outcomes, access integration tests and cross-role end-to-end results. |
 | AC-NFR-10 | NFR-REC-01 | After feature completion, verify backup retention and restore before release. Record recoverable data age and elapsed restore time against the targets. |
 
+## Identity, catalog and deployment verification
+
+| ID | Requirement | Scenario and expected result |
+|---|---|---|
+| AC-AUT-01 | FR-AUT-01, FR-AUT-04, FR-AUT-10 to FR-AUT-12 | Before a valid registration code there is no usable account. Reject a resend before 60 seconds, an old code and a code at five minutes. Concurrent verification creates one account. |
+| AC-AUT-02 | FR-AUT-02, FR-AUT-04, FR-AUT-07 to FR-AUT-09 | Deny password access before verification. Accept either method after verification. Enforce account and IP limits, expire sessions at the earlier timeout, deny out-of-role operations and audit without secrets. |
+| AC-AUT-03 | FR-AUT-05, FR-AUT-07 | Keep email and role fixed. Reject a reset link at 15 minutes or after use. Password changes revoke all sessions without verifying email. |
+| AC-AUT-04 | FR-AUT-06, FR-AUT-13 | Reject a reused invitation. Prevent deactivation while any active stay exists, including a concurrent booking. Block approval for an inactive owner and keep suspended hotels suspended on reactivation. |
+| AC-AUT-05 | FR-AUT-14 | Each of the eight verified seed accounts can use password login for the correct portal. Both Partners are approved. New registrations still require OTP. |
+| AC-PRT-01 | FR-AUT-03 | Pending Partners see status only. Rejected applicants can see the reason and correct their own application. Approval permits submission without automatically approving hotels. |
+| AC-CAT-01 | FR-CAT-01 | Reject duplicate city and state ignoring case. Refuse deactivation with approved hotels. Enforce amenity applicability for both hotel and type. |
+| AC-HTL-01 | FR-HTL-01 | Reject incomplete inventory or images. Require an Admin rejection reason. A corrected submission goes back to review. Approving one hotel leaves the others untouched. |
+| AC-HTL-02 | FR-HTL-02 | Deny restricted field changes and cross-owner access. Suspension prevents discovery and creation while preserving existing payments, eligible changes, cancellations, desk actions, reviews and reports. |
+| AC-INV-01 | FR-INV-01 | Reject repeated room numbers across types at one hotel, unsafe transfers and capacity reductions. Preserve type history and derive count from active rooms. |
+| AC-INV-02 | FR-INV-02 | Display today through day 29. Block and release a dated interval, recompute counts and reject a competing block that invalidates a commitment. Show affected dates and references only to its owner. |
+| AC-INV-03 | FR-INV-03 | Require confirmation to replace overrides. Removal restores the base price for new quotes. Existing booked nights retain their original amounts. |
+| AC-OPS-01 | NFR-DAT-01, NFR-API-01 | Start the local stack without Jenkins, load the app and both documentation routes, restart and confirm migration state and persistent data survive. |
+| AC-OPS-02 | NFR-SEC-02, NFR-OBS-01 | A manual run from any branch deploys only the selected passing revision. Branch movement cannot substitute code. A failed scan stops promotion and a failed smoke test starts compatible recovery. |
+| AC-OPS-03 | FR-AUT-14, NFR-AVL-01 | Verify all master seed counts and date coverage against the hosted build, public app and API documentation over HTTPS and repeated startup without duplication. |
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -147,3 +167,4 @@ Use [REQ-004](04-non-functional-requirements.md) for target values. Record measu
 | 0.6 | 2026-12-29 | Harish R | Round 10 review concurrency, report calculations and commission cases. |
 | 0.7 | 2026-12-29 | Harish R | Round 11 recipient, retry, concurrency and trigger checks. |
 | 0.8 | 2026-12-29 | Harish R | Round 12 non-functional verification and deferred recovery checks. |
+| 0.9 | 2026-12-29 | Harish R | Round 15. Add acceptance IDs for identity, listings, inventory and deployment. |

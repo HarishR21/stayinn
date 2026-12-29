@@ -1,6 +1,6 @@
 # Project working agreement
 
-Approved 2026-12-29 | Version 1.2 | Updated in Round 11
+Approved 2026-12-29 | Version 1.3 | Updated in Round 15
 
 ## Requirements and decisions
 
@@ -20,9 +20,18 @@ Use **Harish R** as the author for new documentation and revision entries. Prese
 
 Make one focused commit per completed planning round. During implementation commit regularly by coherent stage. Include the related tracking updates. Review staged paths and changes, run relevant checks and verify the master is unchanged. Keep unrelated changes out. Follow commit 26f1a51 with a concise type-prefixed subject, a blank line and descriptive bullets.
 
+## Implementation workflow
+
+Use one implementation conversation per [user story](../05-delivery/05-product-backlog.md). Read the epic, traceability row and applicable requirements first. Discuss the outcome and checks before changing files. Work feature by feature. Each completed story leaves the current app runnable with its promised outcome, failure cases and earlier journeys working. Keep unimplemented actions hidden and record gaps honestly. Follow the [definition of done](../05-delivery/06-definition-of-done.md).
+
+Use development for integration and main for releases. Use feature/us01-01-project-scaffold as the naming pattern for work branches and fix/ for corrections. Commit coherent stages within each story. Include tracking updates with the relevant work. Keep each planning round to a single focused commit.
+
+Run locally through Docker Compose independently of Jenkins. The [deployment contract](../03-architecture/06-deployment-and-operations.md) permits a manual Jenkins run from any branch. The manual start approves the exact selected revision and target conditional on passing all checks. No automatic trigger or second prompt. Keep full release seed preparation and recovery work until after feature completion.
+
 ## Revision history
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1.1 | 2026-12-29 | Harish R | Set the author convention for future entries. |
 | 1.2 | 2026-12-29 | Harish R | Clarify application planning scope and owner responsibilities. |
+| 1.3 | 2026-12-29 | Harish R | Define complete story delivery, branches, tracking, local runs and manual deployment. |

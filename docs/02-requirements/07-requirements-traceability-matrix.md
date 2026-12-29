@@ -1,0 +1,91 @@
+# Requirements traceability matrix
+
+| Field | Value |
+|---|---|
+| Doc ID | REQ-007 |
+| Status | Draft |
+| Version | 0.1 |
+| Owner | StayInn Project Owner |
+| Last Updated | 2026-12-29 |
+| Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
+| Related Docs | [Decision register](../06-implementation/02-decisions-and-flows-log.md), [Rules](02-business-rules.md), [SRS](01-srs.md), [identity](03-auth-and-rbac-matrix.md), [NFRs](04-non-functional-requirements.md), [API catalog](../04-modules-and-api/02-api-specification.md), [acceptance](06-acceptance-criteria.md) |
+
+## Planned application coverage
+
+Read each row from the [master](../requirements/hotel-booking-platform.md) to the test case in the linked story. The two tables join on story ID. Where the master sets an engineering requirement directly, the decision column cites its implementation policy. API entries include affected read paths for internal jobs. Job execution stays internal except for the restricted sweep request. Apply authorization, audit, security and persistence across features. No row claims a passing test.
+
+| Master section | Rules or decisions | Requirements | Story |
+|---|---|---|---|
+| 04 Application, Database, Config, API docs | DEC-170 to DEC-185, DEC-216 | NFR-DAT-01, NFR-API-01 | [US01-01](../05-delivery/epics/01-foundation-and-local-runtime.md#us01-01-project-scaffold) |
+| 04 Hosting, Config, Version control | DEC-185, DEC-214, DEC-215 | NFR-SEC-02, NFR-OBS-01, NFR-TST-01 | [US01-02](../05-delivery/epics/01-foundation-and-local-runtime.md#us01-02-verified-deployment) |
+| 03 Auth, 04 Security | DEC-033 to 050 | FR-AUT-01, FR-AUT-04, FR-AUT-07, FR-AUT-08, FR-AUT-09, FR-AUT-10, FR-AUT-11, FR-AUT-12 | [US02-01](../05-delivery/epics/02-identity-and-sessions.md#us02-01-guest-registration) |
+| 03 Auth, 04 Security | DEC-033 to 050 | FR-AUT-02, FR-AUT-04, FR-AUT-07, FR-AUT-08, FR-AUT-09, FR-AUT-11, FR-AUT-12, FR-JOB-01 | [US02-02](../05-delivery/epics/02-identity-and-sessions.md#us02-02-secure-sign-in) |
+| 03 Auth, 04 Security | DEC-033 to 050 | FR-AUT-04, FR-AUT-05, FR-AUT-07, FR-AUT-09 | [US02-03](../05-delivery/epics/02-identity-and-sessions.md#us02-03-account-recovery) |
+| 03 Auth, 04 Security | DEC-033 to 050 | FR-AUT-01, FR-AUT-06, FR-AUT-08, FR-AUT-09, FR-AUT-13 | [US02-04](../05-delivery/epics/02-identity-and-sessions.md#us02-04-account-administration) |
+| 01 Roles, 03 Auth and Partner | DEC-026 | FR-AUT-01, FR-AUT-03, FR-AUT-08, FR-AUT-09, FR-AUT-10 | [US03-01](../05-delivery/epics/03-partner-and-hotel-onboarding.md#us03-01-partner-approval) |
+| 01 Hierarchy, 03 Guest and Admin | BR-CAT-01, BR-CAT-02, BR-CAT-03 | FR-CAT-01 | [US03-02](../05-delivery/epics/03-partner-and-hotel-onboarding.md#us03-02-city-and-amenity-catalogs) |
+| 01 Hierarchy, 03 Partner and Admin | DEC-027, BR-CAT-04, BR-CAT-05, BR-CAT-06, BR-CAT-07, BR-INV-01, BR-INV-02, BR-INV-03 | FR-HTL-01, FR-BKG-01, NFR-UPL-01 | [US03-03](../05-delivery/epics/03-partner-and-hotel-onboarding.md#us03-03-hotel-submission-and-review) |
+| 03 Partner and Admin | DEC-028, DEC-029, DEC-041 | FR-HTL-02, FR-AUT-06, FR-AUT-08 | [US03-04](../05-delivery/epics/03-partner-and-hotel-onboarding.md#us03-04-hotel-controls) |
+| 01 Hierarchy, 02 A and B5, 03 Partner | BR-CAT-04, BR-CAT-05, BR-CAT-06, BR-CAT-07, BR-INV-01, BR-INV-02, BR-INV-03, BR-INV-04, BR-INV-05 | FR-INV-01, FR-BKG-01 | [US04-01](../05-delivery/epics/04-inventory-and-rates.md#us04-01-room-management) |
+| 02 A2 and F4, 03 Partner | BR-INV-01, BR-INV-02, BR-INV-03, BR-INV-04, BR-INV-05, BR-INV-06, BR-MNT-01, BR-MNT-02, BR-JOB-01 | FR-INV-02, FR-JOB-01 | [US04-02](../05-delivery/epics/04-inventory-and-rates.md#us04-02-availability-and-maintenance) |
+| 02 C1, 03 Partner | BR-PRC-01 | FR-INV-03 | [US04-03](../05-delivery/epics/04-inventory-and-rates.md#us04-03-nightly-overrides) |
+| 02 A and B5 and C, 03 Guest | BR-SRC-01, BR-SRC-02, BR-SRC-03, BR-SRC-04, BR-INV-01, BR-INV-02, BR-INV-03, BR-PRC-01, BR-PRC-02, BR-PRC-03, BR-PRC-04 | FR-SRC-01, FR-SRC-02, FR-SRC-03, FR-SRC-04, FR-SRC-05, FR-SRC-06, FR-PRC-01, FR-PRC-02 | [US05-01](../05-delivery/epics/05-discovery-and-pricing.md#us05-01-live-hotel-search) |
+| 02 A and C, 03 Guest | BR-SRC-01, BR-SRC-02, BR-SRC-03, BR-SRC-04, BR-SRC-05, BR-PRC-01, BR-PRC-02, BR-PRC-03, BR-PRC-04 | FR-SRC-07, FR-SRC-08, FR-SRC-09, FR-SRC-10, FR-SRC-11, FR-PRC-01, FR-PRC-02 | [US05-02](../05-delivery/epics/05-discovery-and-pricing.md#us05-02-hotel-details-and-quote) |
+| 02 D, 03 Admin and Guest | BR-CPN-01, BR-CPN-02, BR-CPN-03, BR-CPN-04, BR-CPN-05, BR-PRC-04 | FR-CPN-01, FR-CPN-03, FR-PRC-02 | [US06-01](../05-delivery/epics/06-bookings-and-coupons.md#us06-01-coupon-administration) |
+| 02 A, B4 to B6, C, D, E1 to E3, G2 and F2 and H | BR-BKG-01, BR-BKG-02, BR-BKG-03, BR-BKG-04, BR-BKG-05, BR-SRC-05, BR-INV-01, BR-INV-02, BR-INV-03, BR-INV-04, BR-INV-05, BR-CPN-01, BR-CPN-02, BR-CPN-03, BR-CPN-04, BR-CPN-05, BR-CAN-01, BR-REF-01, BR-COM-01, BR-NSH-01 | FR-NSH-01, FR-BKG-01, FR-BKG-02, FR-BKG-03, FR-BKG-04, FR-BKG-05, FR-BKG-06, FR-BKG-07, FR-SRC-10, FR-CPN-02, FR-CPN-04, FR-COM-01, FR-CAN-01, FR-CAN-02, FR-AUT-06, FR-AUT-09, NFR-CON-01 | [US06-02](../05-delivery/epics/06-bookings-and-coupons.md#us06-02-book-and-manage-a-stay) |
+| 02 B1 to B3, D, E1 to E3 and F2 and H | BR-BKG-03, BR-BKG-04, BR-BKG-05, BR-CPN-03, BR-PAY-01, BR-CAN-01, BR-REF-01, BR-JOB-01, BR-NSH-01 | FR-NSH-01, FR-BKG-06, FR-BKG-07, FR-PAY-01, FR-PAY-02, FR-CAN-01, FR-CAN-02, FR-JOB-01 | [US07-01](../05-delivery/epics/07-payments-and-trip-changes.md#us07-01-online-payment-and-expiry) |
+| 02 E1 to E3 and H | BR-CAN-01, BR-REF-01, BR-PAY-01 | FR-CAN-01, FR-CAN-02, FR-PAY-01, FR-PAY-02 | [US07-02](../05-delivery/epics/07-payments-and-trip-changes.md#us07-02-refund-settlement) |
+| 02 E4 and H | BR-CHG-01, BR-CHG-02, BR-CHG-03, BR-BKG-02, BR-CPN-03, BR-REF-01, BR-PAY-01, BR-DSK-02 | FR-CHG-01, FR-CHG-02, FR-CHG-03, FR-PAY-01, FR-JOB-01 | [US07-03](../05-delivery/epics/07-payments-and-trip-changes.md#us07-03-move-dates) |
+| 02 F1 and F4 and H, 03 Partner | BR-DSK-01, BR-DSK-02, BR-INV-03, BR-MNT-01 | FR-DSK-01, FR-DSK-02, FR-DSK-03 | [US08-01](../05-delivery/epics/08-front-desk-and-no-shows.md#us08-01-arrivals-and-room-assignment) |
+| 02 F3 and H | BR-DSK-03, BR-DSK-04, BR-REF-01 | FR-DSK-04, FR-DSK-05 | [US08-02](../05-delivery/epics/08-front-desk-and-no-shows.md#us08-02-departures) |
+| 02 F2 and H, 03 System | BR-NSH-01, BR-REF-01, BR-JOB-01 | FR-NSH-01, FR-JOB-01 | [US08-03](../05-delivery/epics/08-front-desk-and-no-shows.md#us08-03-missed-arrivals) |
+| 02 G1, 03 Guest | BR-REV-01, BR-REV-02, BR-SRC-04 | FR-REV-01, FR-REV-02, FR-SRC-05 | [US09-01](../05-delivery/epics/09-reviews-and-reports.md#us09-01-verified-reviews) |
+| 02 G2, 03 Admin | BR-COM-01, BR-COM-02, BR-COM-03 | FR-COM-01, FR-COM-02 | [US09-02](../05-delivery/epics/09-reviews-and-reports.md#us09-02-hotel-commission) |
+| 03 Reports, 02 G2 | BR-RPT-01, BR-RPT-02, BR-RPT-03, BR-COM-01, BR-COM-02, BR-COM-03 | FR-RPT-01, FR-RPT-02, FR-RPT-03 | [US09-03](../05-delivery/epics/09-reviews-and-reports.md#us09-03-platform-reports) |
+| 03 System | BR-NTF-01, BR-NTF-02, BR-NTF-03, BR-JOB-01 | FR-NTF-01, FR-NTF-02, FR-NTF-03, FR-JOB-01 | [US10-01](../05-delivery/epics/10-inbox-and-scheduled-work.md#us10-01-notification-center) |
+| 03 System, 02 B3 and F2 | BR-JOB-01, BR-JOB-02 | FR-JOB-01, FR-JOB-02, NFR-OBS-01, NFR-RET-01 | [US10-02](../05-delivery/epics/10-inbox-and-scheduled-work.md#us10-02-scheduled-work-controls) |
+| 04 Standards, 05 Hosted application and Source code | DEC-158 to 169 | NFR-PER-01, NFR-CON-01, NFR-UI-01, NFR-ACC-01, NFR-SEC-01, NFR-SEC-02, NFR-DAT-01, NFR-DAT-02, NFR-UPL-01, NFR-OBS-01, NFR-RET-01, NFR-AVL-01, NFR-TST-01, NFR-TST-02, NFR-REC-01, NFR-API-01 | [US11-01](../05-delivery/epics/11-release-verification-and-delivery.md#us11-01-release-rehearsal) |
+| 04 Seed data and Hosting, 05 Hosted application and Source code | DEC-156, DEC-210, DEC-211 | FR-AUT-14, FR-JOB-02, NFR-AVL-01 | [US11-02](../05-delivery/epics/11-release-verification-and-delivery.md#us11-02-seed-and-publish) |
+
+## Verification paths
+
+| Story | API operations | Acceptance criteria | Planned case |
+|---|---|---|---|
+| US01-01 | API-DOC-01, API-DOC-02 | AC-NFR-04, AC-NFR-06, AC-OPS-01 | [TC-US01-01](../05-delivery/epics/01-foundation-and-local-runtime.md#us01-01-project-scaffold) |
+| US01-02 | API-DOC-01, API-DOC-02 | AC-OPS-02, AC-NFR-03 | [TC-US01-02](../05-delivery/epics/01-foundation-and-local-runtime.md#us01-02-verified-deployment) |
+| US02-01 | API-AUT-01, API-AUT-02, API-AUT-03, API-AUT-04, API-AUT-08, API-AUT-09 | AC-AUT-01, AC-NFR-03 | [TC-US02-01](../05-delivery/epics/02-identity-and-sessions.md#us02-01-guest-registration) |
+| US02-02 | API-AUT-01, API-AUT-05, API-AUT-06, API-AUT-07, API-AUT-08, API-AUT-09 | AC-AUT-02, AC-NFR-03, AC-NFR-07 | [TC-US02-02](../05-delivery/epics/02-identity-and-sessions.md#us02-02-secure-sign-in) |
+| US02-03 | API-USR-01, API-USR-02, API-USR-03, API-AUT-10, API-AUT-11 | AC-AUT-03 | [TC-US02-03](../05-delivery/epics/02-identity-and-sessions.md#us02-03-account-recovery) |
+| US02-04 | API-AUT-12, API-AUT-13, API-USR-04, API-USR-05, API-USR-06 | AC-AUT-04 | [TC-US02-04](../05-delivery/epics/02-identity-and-sessions.md#us02-04-account-administration) |
+| US03-01 | API-AUT-02, API-AUT-03, API-AUT-04, API-PRT-01, API-PRT-02, API-PRT-03, API-PRT-04, API-PRT-05 | AC-PRT-01 | [TC-US03-01](../05-delivery/epics/03-partner-and-hotel-onboarding.md#us03-01-partner-approval) |
+| US03-02 | API-CAT-01, API-CAT-02, API-CAT-03, API-CAT-04, API-CAT-05, API-CAT-06, API-CAT-07 | AC-CAT-01 | [TC-US03-02](../05-delivery/epics/03-partner-and-hotel-onboarding.md#us03-02-city-and-amenity-catalogs) |
+| US03-03 | API-HTL-01, API-HTL-02, API-HTL-03, API-HTL-04, API-HTL-05, API-HTL-06, API-HTL-10 | AC-HTL-01, AC-NFR-05, AC-BKG-01 | [TC-US03-03](../05-delivery/epics/03-partner-and-hotel-onboarding.md#us03-03-hotel-submission-and-review) |
+| US03-04 | API-HTL-02, API-HTL-03, API-HTL-07, API-HTL-08, API-HTL-09, API-HTL-10 | AC-HTL-02, AC-AUT-04 | [TC-US03-04](../05-delivery/epics/03-partner-and-hotel-onboarding.md#us03-04-hotel-controls) |
+| US04-01 | API-INV-01, API-INV-02, API-INV-03, API-INV-04, API-INV-05, API-INV-06, API-HTL-10 | AC-INV-01, AC-BKG-01, AC-NFR-05 | [TC-US04-01](../05-delivery/epics/04-inventory-and-rates.md#us04-01-room-management) |
+| US04-02 | API-INV-07, API-INV-08, API-INV-09, API-INV-10 | AC-INV-02, AC-JOB-02 | [TC-US04-02](../05-delivery/epics/04-inventory-and-rates.md#us04-02-availability-and-maintenance) |
+| US04-03 | API-PRC-01, API-PRC-02, API-PRC-03 | AC-INV-03 | [TC-US04-03](../05-delivery/epics/04-inventory-and-rates.md#us04-03-nightly-overrides) |
+| US05-01 | API-CAT-01, API-CAT-05, API-SRC-01 | AC-SRC-01, AC-SRC-02, AC-SRC-03, AC-SRC-04, AC-SRC-05, AC-SRC-06, AC-SRC-07, AC-PRC-01, AC-PRC-02, AC-PRC-03, AC-PRC-04 | [TC-US05-01](../05-delivery/epics/05-discovery-and-pricing.md#us05-01-live-hotel-search) |
+| US05-02 | API-SRC-02, API-SRC-03, API-SRC-04, API-HTL-10, API-REV-01 | AC-SRC-08, AC-SRC-09, AC-SRC-10, AC-SRC-11 | [TC-US05-02](../05-delivery/epics/05-discovery-and-pricing.md#us05-02-hotel-details-and-quote) |
+| US06-01 | API-CPN-01, API-CPN-02, API-CPN-03, API-CPN-04, API-CPN-05, API-CPN-06 | AC-CPN-01, AC-CPN-02, AC-CPN-05 | [TC-US06-01](../05-delivery/epics/06-bookings-and-coupons.md#us06-01-coupon-administration) |
+| US06-02 | API-BKG-01, API-BKG-02, API-BKG-03, API-CAN-01, API-CAN-02, API-CPN-01 | AC-NSH-02, AC-BKG-01, AC-BKG-02, AC-BKG-03, AC-BKG-04, AC-BKG-05, AC-BKG-06, AC-BKG-09, AC-BKG-10, AC-BKG-11, AC-CPN-03, AC-CPN-04, AC-CPN-05, AC-CPN-06, AC-COM-01, AC-CAN-02, AC-CAN-03, AC-CAN-04, AC-AUT-04 | [TC-US06-02](../05-delivery/epics/06-bookings-and-coupons.md#us06-02-book-and-manage-a-stay) |
+| US07-01 | API-BKG-01, API-BKG-02, API-BKG-03, API-PAY-01, API-PAY-02, API-PAY-03, API-CAN-01, API-CAN-02 | AC-NSH-01, AC-BKG-08, AC-BKG-10, AC-CPN-04, AC-PAY-01, AC-PAY-02, AC-JOB-01 | [TC-US07-01](../05-delivery/epics/07-payments-and-trip-changes.md#us07-01-online-payment-and-expiry) |
+| US07-02 | API-CAN-01, API-CAN-02, API-PAY-03 | AC-CAN-01, AC-CAN-02, AC-CAN-03, AC-CAN-04, AC-PAY-01, AC-PAY-02 | [TC-US07-02](../05-delivery/epics/07-payments-and-trip-changes.md#us07-02-refund-settlement) |
+| US07-03 | API-CHG-01, API-CHG-02, API-PAY-01, API-PAY-02, API-PAY-03, API-BKG-03 | AC-CHG-01, AC-CHG-02, AC-CHG-03, AC-CHG-04, AC-CHG-05, AC-DSK-04, AC-JOB-01, AC-HTL-02 | [TC-US07-03](../05-delivery/epics/07-payments-and-trip-changes.md#us07-03-move-dates) |
+| US08-01 | API-DSK-01, API-DSK-02, API-DSK-03, API-DSK-04 | AC-DSK-01, AC-DSK-02, AC-DSK-03, AC-DSK-04, AC-BKG-07 | [TC-US08-01](../05-delivery/epics/08-front-desk-and-no-shows.md#us08-01-arrivals-and-room-assignment) |
+| US08-02 | API-DSK-01, API-DSK-05, API-DSK-06 | AC-DSK-05, AC-DSK-06 | [TC-US08-02](../05-delivery/epics/08-front-desk-and-no-shows.md#us08-02-departures) |
+| US08-03 | API-DSK-01, API-DSK-03, API-BKG-03 | AC-NSH-01, AC-NSH-02, AC-NSH-03, AC-JOB-01 | [TC-US08-03](../05-delivery/epics/08-front-desk-and-no-shows.md#us08-03-missed-arrivals) |
+| US09-01 | API-REV-01, API-REV-02, API-SRC-01, API-SRC-02 | AC-REV-01, AC-REV-02, AC-REV-03 | [TC-US09-01](../05-delivery/epics/09-reviews-and-reports.md#us09-01-verified-reviews) |
+| US09-02 | API-COM-01, API-COM-02 | AC-COM-01, AC-COM-02, AC-RPT-05 | [TC-US09-02](../05-delivery/epics/09-reviews-and-reports.md#us09-02-hotel-commission) |
+| US09-03 | API-RPT-01, API-RPT-02, API-RPT-03, API-RPT-04 | AC-RPT-01, AC-RPT-02, AC-RPT-03, AC-RPT-04, AC-RPT-05 | [TC-US09-03](../05-delivery/epics/09-reviews-and-reports.md#us09-03-platform-reports) |
+| US10-01 | API-NTF-01, API-NTF-02, API-NTF-03 | AC-NTF-01, AC-NTF-02, AC-NTF-03, AC-NTF-04 | [TC-US10-01](../05-delivery/epics/10-inbox-and-scheduled-work.md#us10-01-notification-center) |
+| US10-02 | API-JOB-01 | AC-JOB-01, AC-JOB-02, AC-JOB-03, AC-NFR-06, AC-NFR-07 | [TC-US10-02](../05-delivery/epics/10-inbox-and-scheduled-work.md#us10-02-scheduled-work-controls) |
+| US11-01 | API-DOC-01, API-DOC-02 | AC-NFR-01, AC-NFR-02, AC-NFR-03, AC-NFR-04, AC-NFR-05, AC-NFR-06, AC-NFR-07, AC-NFR-08, AC-NFR-09, AC-NFR-10, AC-OPS-02 | [TC-US11-01](../05-delivery/epics/11-release-verification-and-delivery.md#us11-01-release-rehearsal) |
+| US11-02 | API-DOC-01, API-DOC-02, API-SRC-01 | AC-OPS-03, AC-AUT-05, AC-NFR-08 | [TC-US11-02](../05-delivery/epics/11-release-verification-and-delivery.md#us11-02-seed-and-publish) |
+
+For each case implement the linked positive, refusal and boundary scenarios in [QA](../05-delivery/02-testing-and-qa-strategy.md). Record actual test names, revision, evidence and gaps against the story. For master section 05 application delivery see [release checklist](../05-delivery/04-deliverables-and-seed-data.md). The four section 03 bonuses stay in [future scope](../01-product/02-future-scope.md).
+
+## Revision history
+
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 0.1 | 2026-12-29 | Harish R | Round 15 master to test mapping for planned application work. |

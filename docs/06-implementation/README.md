@@ -18,7 +18,7 @@ This folder (`docs/06-implementation/`) is the **living memory layer** for **Sta
 >
 > Before finishing this session, update `01-implementation-status.md`, append any new decisions or errors to `02-decisions-and-flows-log.md` / `03-error-and-resolution-log.md`, and add a short entry to `04-session-handoff-log.md`.
 >
-> **Today's task:** `<describe the specific task or module>`
+> **Today's task** is one story from the [backlog](../05-delivery/05-product-backlog.md). Read its epic, [traceability row](../02-requirements/07-requirements-traceability-matrix.md) and [definition of done](../05-delivery/06-definition-of-done.md). Discuss the outcome before editing. Leave the app runnable in Docker Compose and record actual verification.
 
 ---
 
