@@ -1,14 +1,16 @@
 import { Component } from '@angular/core';
+import { Cities } from './cities';
 import { MatTabsModule } from '@angular/material/tabs';
 
 @Component({
-  imports:[MatTabsModule],
+  imports:[MatTabsModule,Cities],
   styleUrls:['../auth/auth.css','../auth/accounts.css'],
   template:`
     <section class="directory">
       <h1>Catalogs</h1>
       <p class="lead">Manage destinations and amenities for hotel listings.</p>
       <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false" [preserveContent]="true">
+        <mat-tab label="Cities"><city-catalog /></mat-tab>
       </mat-tab-group>
     </section>`
 })

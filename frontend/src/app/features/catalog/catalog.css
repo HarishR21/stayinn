@@ -1,0 +1,15 @@
+:host { display:block; padding:.25rem .25rem 1rem; }
+.filters { grid-template-columns:2fr 1.2fr .8fr auto auto; gap:1rem; }
+.filters button { margin:0; width:auto; }
+dialog { overflow-wrap:anywhere; }
+dialog form { gap:.7rem; }
+.actions { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+.actions .link { padding-inline:.45rem; }
+.pager { display:flex; align-items:center; flex-wrap:wrap; margin-top:1rem; }
+.pager span { margin-right:auto; }
+@media(max-width:900px) {
+  .filters { grid-template-columns:1fr 1fr; gap:.65rem; }
+  .filters label:first-child { grid-column:1/-1; }
+  .filters button { padding-inline:.5rem; }
+  .pager span { width:100%; }
+}
