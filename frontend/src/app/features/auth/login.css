@@ -1,0 +1,4 @@
+@media(min-width:851px) {
+  .room { background-image:url('/bright-hotel.png'); }
+}
+[role=status] { padding:.75rem; background:#eff6ff; border-radius:.75rem; margin-bottom:1rem; }
