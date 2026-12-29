@@ -1,0 +1,87 @@
+# StayInn — Project Documentation
+
+| Field | Value |
+|---|---|
+| **Project** | StayInn (Hotel Booking Platform) |
+| **Tech Direction** | Java Spring Boot (backend), Web Frontend |
+| **Timeline** | 29 Dec 2026 – 31 Dec 2026 (evening submission) |
+| **Source Baseline** | [requirements/hotel-booking-platform.md](./requirements/hotel-booking-platform.md) |
+| **Status** | Active Planning (`v0.1`) |
+| **Last Updated** | 2026-12-29 |
+
+---
+
+## Documentation Structure
+
+```text
+docs/
+├── README.md                                  # This index & documentation standards
+├── requirements/
+│   └── hotel-booking-platform.md              # Original source brief (kept untouched)
+├── 01-product/
+│   ├── 01-product-vision-and-scope.md         # Vision, goals, in-scope MVP, explicit exclusions
+│   ├── 02-future-scope.md                     # Prioritized bonus & post-v1 roadmap
+│   ├── 03-actors-and-responsibilities.md      # Actors, lifecycle rules & RACI
+│   ├── 04-business-requirements.md            # BRD: business objectives, flows, commission model
+│   └── 05-assumptions-and-open-questions.md   # Assumptions log & open questions register
+├── 02-requirements/
+│   ├── 01-srs.md                              # Software Requirements Specification (FRs, use cases)
+│   ├── 02-business-rules.md                   # Formal rule catalog + worked pricing/refund example
+│   ├── 03-auth-and-rbac-matrix.md             # Auth flows, RBAC permission matrix & security rules
+│   └── 04-non-functional-requirements.md      # Performance, concurrency, security, money, timezone
+├── 03-architecture/
+│   ├── 01-technology-baseline.md              # Spring Boot stack, DB, frontend, hosting & rationale
+│   ├── 02-system-architecture.md              # Architecture diagrams, schedulers, Razorpay mock, mail
+│   ├── 03-frontend-architecture.md            # UI structure, role routing, state & API integration
+│   ├── 04-data-model-and-er-diagram.md        # Schema, ER diagram, inventory-per-night, migrations
+│   ├── 05-state-machines-and-concurrency.md   # Booking state diagram, audit trail, locking strategy
+│   ├── 06-deployment-and-operations.md        # Hosting topology, env vars, CI/CD, seed data, ops
+│   └── decisions/                             # Architecture Decision Records (ADRs)
+├── 04-modules-and-api/
+│   ├── 01-module-breakdown.md                 # Backend & frontend module boundaries & contracts
+│   └── 02-api-specification.md                # REST conventions, errors, full endpoint catalog
+├── 05-delivery/
+│   ├── 01-delivery-roadmap.md                 # Day-by-day plan (Dec 29–31), cut-line & milestones
+│   ├── 02-testing-and-qa-strategy.md          # Unit, integration, concurrency tests & demo checklist
+│   ├── 03-risk-register.md                    # Risks, mitigations & de-scope order
+│   └── 04-deliverables-and-seed-data.md       # Brief deliverables checklist & seed data spec
+├── 06-implementation/
+│   ├── README.md                              # Codex context-bootstrap prompt & maintenance rules
+│   ├── 01-implementation-status.md            # Live build status across modules, APIs, UI, tests
+│   ├── 02-decisions-and-flows-log.md          # Fast-read log of locked decisions & core flows
+│   ├── 03-error-and-resolution-log.md         # Errors encountered, root cause, fix & guardrail
+│   └── 04-session-handoff-log.md              # Per-session Codex handoff summary
+└── templates/
+    └── doc-template.md                        # Standard document metadata & revision template
+```
+
+---
+
+## Naming & ID Conventions
+
+| Artifact | Convention | Example |
+|---|---|---|
+| Folders | `NN-kebab-case` (reading/lifecycle order) | `02-requirements/` |
+| Documents | `NN-kebab-case.md` | `02-business-rules.md` |
+| ADRs | `adr-NNN-kebab-case.md` | `adr-002-concurrency-and-locking.md` |
+| Business Rules | `BR-<AREA>-NN` | `BR-AVL-01`, `BR-PRC-02`, `BR-CPN-03` |
+| Functional Requirements | `FR-<MOD>-NN` | `FR-BKG-01`, `FR-PRT-04` |
+| Non-Functional Requirements | `NFR-<CAT>-NN` | `NFR-CON-01`, `NFR-SEC-02` |
+| Use Cases | `UC-NN` | `UC-01` |
+| API Endpoints | `API-<MOD>-NN` | `API-BKG-01` |
+| Architecture Decisions | `ADR-NNN` | `ADR-001` |
+| Design/Scope Decisions | `DEC-NNN` | `DEC-001` |
+| Risks | `RSK-NN` | `RSK-01` |
+| Errors / Issues | `ERR-NNN` | `ERR-001` |
+
+## Document Status Values
+
+- **Draft:** Being authored; contains `[TBD]` items awaiting decisions.
+- **In Review:** Content complete; awaiting final confirmation.
+- **Approved:** Locked baseline for implementation. Changes must be logged in Revision History and `06-implementation/02-decisions-and-flows-log.md`.
+
+## Quick Navigation
+
+- **For Codex / implementation sessions:** Start at [06-implementation/README.md](./06-implementation/README.md).
+- **For original requirements:** [requirements/hotel-booking-platform.md](./requirements/hotel-booking-platform.md).
+- **For locked decisions summary:** [06-implementation/02-decisions-and-flows-log.md](./06-implementation/02-decisions-and-flows-log.md).

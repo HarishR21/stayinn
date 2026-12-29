@@ -1,0 +1,62 @@
+# Future Scope & Post-MVP Roadmap
+
+| Field | Value |
+|---|---|
+| **Doc ID** | `PRD-002` |
+| **Title** | Future Scope & Post-MVP Roadmap |
+| **Status** | `Draft` (Priority 1 locked per Round 1) |
+| **Version** | `0.1` |
+| **Owner** | StayInn Project Owner |
+| **Last Updated** | `2026-12-29` |
+| **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
+| **Related Docs** | [01-product-vision-and-scope.md](./01-product-vision-and-scope.md) |
+
+---
+
+## 1. Purpose
+
+Defines capabilities deliberately deferred from the **v1.0 MVP** (due 31 Dec 2026) so the core marketplace remains reliable and shippable on time. **Priority 1** items correspond to the bonus features in the source brief and will only be attempted *after* every MVP deliverable is complete and verified.
+
+---
+
+## 2. Priority 1 — Bonus Features (Attempt Only After MVP Freeze)
+
+| ID | Feature | Summary | Dependencies / Design Notes |
+|---|---|---|---|
+| `FUT-01` | **Search Results Map View** | Interactive map showing hotels in search results with price pins and clustering | Requires `latitude` / `longitude` columns on `hotels` table (optional nullable fields can be included early if cheap) |
+| `FUT-02` | **Sold-Out Waitlist** | When a sold-out room type frees up (cancellation, expiry, early check-out, no-show), notify the first guest in FIFO order | Dedicated `waitlist_entries` table, hook into inventory release events, email/in-app notification |
+| `FUT-03` | **Monthly Partner Payout Statement (CSV)** | Monthly statement summarizing gross room revenue, commission deducted, refunds, adjustments, and net payout, exportable to CSV | Leverages commission & booking settlement records; verify CSV escaping and timezone month boundaries |
+| `FUT-04` | **Search Caching with Invalidation** | Cache search result responses and invalidate whenever a booking, cancellation, expiry, no-show, maintenance block, or price override alters availability/pricing | Spring Cache (in-memory Caffeine or Redis); strict invalidation keyed by city/hotel to avoid stale availability |
+
+---
+
+## 3. Priority 2 — Near-Term Marketplace Enhancements
+
+| ID | Feature | Summary |
+|---|---|---|
+| `FUT-05` | **Multi-Hotel Partner Ownership** | Relax the v1.0 `1 Partner : 1 Hotel` constraint to support hotel chains and branch managers with hotel-scoped sub-roles (front desk staff vs owner) |
+| `FUT-06` | **(NA For now) Live Razorpay Production Payments & Refunds** | Live payment gateway keys, webhook signature verification, automated refund API calls, and reconciliation jobs |
+| `FUT-07` | **(NA For now) GST-Compliant Tax Invoices** | Sequential invoice numbering, HSN/SAC codes, partner GSTIN, downloadable PDF invoices |
+| `FUT-08` | **SMS / WhatsApp Notifications & OTP** | Real phone verification and booking/check-in alerts via SMS/WhatsApp providers |
+| `FUT-09` | **Rich Media Storage** | Hotel/room photo uploads via S3-compatible object storage with resizing/CDN |
+
+---
+
+## 4. Priority 3 — Long-Term Platform Expansion
+
+| ID | Feature | Summary |
+|---|---|---|
+| `FUT-10` | **(NA For now) Channel Manager / OTA Sync** | Two-way inventory & rate sync with external OTAs (Booking.com, Agoda, MakeMyTrip) |
+| `FUT-11` | **Loyalty Program & Wallets** | Points accrual, StayInn wallet credits, referral bonuses |
+| `FUT-12` | **(NA For now) Corporate B2B Portal** | Company accounts, GST billing profiles, negotiated corporate rates, travel approvals |
+| `FUT-13` | **Multi-Currency & Multi-Country** | Per-country currency, rounding rules, and tax rule engines |
+| `FUT-14` | **Multi-Language / i18n** | Localized UI and notification templates |
+| `FUT-15` | **Native Mobile Apps** | iOS and Android apps consuming the same REST API |
+
+---
+
+## Revision History
+
+| Version | Date | Author | Summary of Change |
+|---|---|---|---|
+| `0.1` | `2026-12-29` | Harish R | Initial prioritized future scope|

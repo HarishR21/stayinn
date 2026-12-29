@@ -1,0 +1,73 @@
+# Product Vision and Scope
+
+| Field | Value |
+|---|---|
+| **Doc ID** | `PRD-001` |
+| **Title** | Product Vision and Scope |
+| **Status** | `Draft`|
+| **Version** | `0.1` |
+| **Owner** | StayInn Project Owner |
+| **Last Updated** | `2026-12-29` |
+| **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
+| **Related Docs** | [02-future-scope.md](./02-future-scope.md), [03-actors-and-responsibilities.md](./03-actors-and-responsibilities.md) |
+
+---
+
+## 1. Product Vision
+
+**StayInn** is an OYO-style multi-hotel booking marketplace where partner hotels list room inventory and guests search, price, and book stays online. Every booking passes through strict server-side availability, pricing, coupon, tax, and state-transition rules so the platform **never oversells a room** and **never over-redeems a coupon**, even under concurrent load.
+
+The platform earns a configurable per-hotel commission on room revenue before tax and provides operational visibility through partner front-desk workflows and platform-wide analytics reports.
+
+## 2. Product Objectives
+
+1. **Zero overselling & zero coupon abuse:** Enforce inventory and coupon invariants at the database/locking level.
+2. **Accurate, auditable commerce:** Exact decimal money (`BigDecimal`), locked booking prices, transparent per-night price/tax breakdowns, and full state-transition audit trails.
+3. **Complete three-role web experience:** Dedicated, RBAC-protected workflows for **Guest**, **Hotel Partner**, and **Platform Admin**, plus automated **System** schedulers.
+4. **India-first, timezone-safe design:** Single currency `INR`, India-focused seed data, UTC timestamp persistence, and per-hotel IANA `timezone` (default `Asia/Kolkata`) for check-in, check-out, and no-show cut-offs.
+5. **Deliverable within 3 days:** Clean, well-tested, hosted MVP shipped by **31 Dec 2026 evening**.
+
+## 3. In-Scope (v1.0 MVP)
+
+| Area | Included Capabilities |
+|---|---|
+| **Identity & Access** | Self-registration for Guests and Hotel Partners, secure login, RBAC for `GUEST`, `PARTNER`, `ADMIN`, protected UI routes and API endpoints |
+| **Hotel Hierarchy & Onboarding** | `City → Hotel → Room Type → Room`; 1 partner owns 1 hotel; partner submits hotel (`PENDING_APPROVAL`); admin approves, rejects (with reason), or suspends; partner edits & resubmits rejected hotel |
+| **Guest Search & Discovery** | Search by city, check-in/check-out dates, rooms, guests; filter by price, rating, amenities; sort by price or rating; hotel details with live per-night price breakdown |
+| **Booking & Hold** | Multi-room-type bookings (1 hotel, up to 4 rooms, 1–30 nights, up to 180 days ahead); 10-minute `PENDING_PAYMENT` inventory hold; `Pay at Hotel` (≤ 3 nights); coupon application; anti-overlap check |
+| **Payments (Test Mode)** | **Razorpay Test Mode** (`rzp_test_...` API + Checkout.js modal) to transition bookings `PENDING_PAYMENT → CONFIRMED` or leave pending on failure |
+| **Post-Booking Lifecycle** | Refund preview & cancellation; one-time date change with re-pricing; "My Trips" (upcoming & past stays); post-checkout review & rating aggregation |
+| **Partner Operations** | Hotel, room type, physical room & date-wise price override management; maintenance blocking; 30-day availability calendar; front desk (arrivals, departures, check-in with room assignment, check-out / early check-out) |
+| **Admin Operations** | Approve/reject/suspend hotels; manage coupons; configure per-hotel commission % (default 15%) |
+| **Reports & Analytics** | Daily occupancy % per hotel, ADR, RevPAR, cancellation & no-show rates, revenue & commission per city |
+| **Automation & Notifications** | Schedulers for payment-hold expiry and no-show marking; email notifications via **Mailpit** (dev/local) swappable via SMTP config to **Gmail App Password** (plus in-app notification list) |
+| **Engineering Standards** | Versioned DB migrations, OpenAPI/Swagger docs hosted publicly, automated unit/integration/concurrency tests, env-var config, seed data, public hosted URL |
+
+## 4. Explicit Exclusions (Out of Scope for v1.0)
+
+| Excluded Area | Reason / Note |
+|---|---|
+| Real SMS gateway / OTP verification | Not required for v1.0; email handles notifications |
+| Real payment settlement / live Razorpay production keys | Razorpay is integrated in mock/test mode only |
+| Real GST invoicing / e-invoicing / tax filing | GST % is calculated for display/pricing rules only |
+| Third-party channel managers / OTA sync (Booking.com, Agoda, etc.) | Outside marketplace MVP scope |
+| Loyalty points, wallets, referral credits | Adds accounting complexity beyond 3-day window |
+| Corporate B2B accounts & negotiated rates | Focus is B2C guests and individual hotel partners |
+| Multi-hotel ownership per single partner account | Restricted to **1 Partner : 1 Hotel** for v1.0 simplicity (`DEC-004`) |
+| Multi-currency / multi-country tax regimes | Scoped strictly to `INR` and Indian GST rules (`DEC-002`) |
+| Multi-language / i18n | English only for v1.0 |
+| Native mobile apps (iOS / Android) | Responsive web application only |
+
+## 5. Key Delivery Constraints
+
+- **Timeline:** 29 Dec 2026 → 31 Dec 2026 evening (3-day delivery window).
+- **Guiding Principle:** *A smaller scope that works end-to-end scores higher than a large scope that is half working.* Bonus items are strictly deferred to [02-future-scope.md](./02-future-scope.md) until all MVP deliverables are complete.
+- **Implementation Workflow:** Solo build assisted by Codex using context-continuity docs in [../06-implementation/](../06-implementation/README.md).
+
+---
+
+## Revision History
+
+| Version | Date | Author | Summary of Change |
+|---|---|---|---|
+| `0.1` | `2026-12-29` | Harish R | Initial draft |

@@ -1,0 +1,113 @@
+# Actors and Responsibilities
+
+| Field | Value |
+|---|---|
+| **Doc ID** | `PRD-003` |
+| **Title** | Actors and Responsibilities |
+| **Status** | `Draft` |
+| **Version** | `0.1` |
+| **Owner** | StayInn Project Owner |
+| **Last Updated** | `2026-12-29` |
+| **Source Reference** | [requirements/hotel-booking-platform.md](../requirements/hotel-booking-platform.md) |
+| **Related Docs** | [01-product-vision-and-scope.md](./01-product-vision-and-scope.md) |
+
+---
+
+## 1. System Actors
+
+StayInn defines **four explicit actors**, recorded verbatim in booking and hotel state-change audit trails (`actor_type`: `GUEST`, `PARTNER`, `ADMIN`, `SYSTEM`).
+
+| Actor | Role Code | Description | Account Creation |
+|---|---|---|---|
+| **Guest** | `GUEST` | End customer who discovers hotels, books stays, applies coupons, pays, manages bookings, and submits post-stay reviews | Self-registration |
+| **Hotel Partner** | `PARTNER` | Property owner/manager operating **exactly one hotel** (`1:1` ownership in v1.0). Manages catalog, pricing, inventory blocks, and front-desk operations | Self-registration; submits 1 hotel for Admin approval |
+| **Platform Admin** | `ADMIN` | StayInn operator who governs hotel onboarding/compliance, coupons, commissions, and platform-wide reporting | Pre-seeded (no public self-signup) |
+| **System / Scheduler** | `SYSTEM` | Automated background jobs that expire unpaid holds, mark no-shows, and dispatch notifications | Internal service actor (not a login user) |
+
+> **Unauthenticated Visitor:** Can browse public city/hotel listings, search availability, and view live room pricing/breakdowns, but must sign in as `GUEST` to create a booking or view trips. (`[Confirm public search access in Round 4]`)
+
+---
+
+## 2. Detailed Responsibilities
+
+### 2.1 Guest (`GUEST`)
+- Register and authenticate securely.
+- Search approved, active hotels by city, dates, rooms, and guest counts; filter and sort results.
+- View hotel details, amenities, ratings, and per-night price/tax breakdowns.
+- Create bookings (Pay Online via Razorpay mock/test mode or Pay at Hotel where eligible).
+- Apply a single valid coupon code prior to booking/payment.
+- View refund previews and cancel eligible bookings.
+- Change booking dates once (subject to availability & re-pricing).
+- View "My Trips" (upcoming, active, past, cancelled, expired, no-show).
+- Submit one rating & review per booking after `CHECKED_OUT`.
+
+### 2.2 Hotel Partner (`PARTNER`)
+- Register and submit **one hotel** profile for approval (starts as `PENDING_APPROVAL`).
+- Edit and resubmit hotel details if `REJECTED` (reviewing Admin's rejection reason).
+- Manage room types (base price, max adults/children, amenities, room count) and physical rooms (room numbers).
+- Configure date-wise price overrides per room type.
+- Block/unblock physical rooms for maintenance (subject to conflict rules).
+- View the 30-day availability calendar (sold vs free per room type per night).
+- Operate the front desk: view today's arrivals and departures, check guests in with physical room assignment, process check-outs (including early check-out refund decision).
+- View own hotel's operational/revenue metrics.
+
+### 2.3 Platform Admin (`ADMIN`)
+- Review `PENDING_APPROVAL` hotels and **Approve** or **Reject** (rejection **requires a reason**).
+- **Suspend / Deactivate** an already `APPROVED` hotel (hides it from new searches without affecting existing bookings) and optionally reactivate it.
+- Create, update, activate/deactivate coupons (rules, windows, total & per-user limits).
+- Set and update per-hotel commission percentage (default `15%`).
+- View platform-wide reports: occupancy %, ADR, RevPAR, cancellation & no-show rates, revenue & commission per city.
+- **Explicit boundary:** Admin does **not** manage or force-cancel individual hotel bookings or perform front-desk operations (strictly separated to the Hotel Partner).
+
+### 2.4 System / Scheduler (`SYSTEM`)
+- Expire `PENDING_PAYMENT` bookings whose 10-minute hold has elapsed → transition to `EXPIRED` and release inventory.
+- Mark `CONFIRMED` bookings past 23:59 (hotel local time) on check-in date as `NO_SHOW`, charge first night, release remaining nights.
+- Trigger outbound notifications (email via Mailpit/Gmail SMTP and/or in-app notifications).
+- Record `SYSTEM` as actor in state-change audit logs.
+
+---
+
+## 3. Hotel Approval & Lifecycle (v1.0)
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING_APPROVAL : Partner submits hotel
+    PENDING_APPROVAL --> APPROVED : Admin approves
+    PENDING_APPROVAL --> REJECTED : Admin rejects (reason required)
+    REJECTED --> PENDING_APPROVAL : Partner edits & resubmits
+    APPROVED --> SUSPENDED : Admin suspends / deactivates
+    SUSPENDED --> APPROVED : Admin reactivates
+```
+
+- **Search visibility rule:** Only hotels in `APPROVED` status appear in guest search results and accept new bookings.
+- **Suspension rule:** Moving `APPROVED → SUSPENDED` hides the hotel from search and blocks *new* bookings, while existing `CONFIRMED` / `CHECKED_IN` bookings continue to be honored and operable at the front desk.
+
+---
+
+## 4. High-Level RACI Matrix
+
+*(R = Responsible, A = Accountable, C = Consulted, I = Informed)*
+
+| Process | Guest | Partner | Admin | System |
+|---|---|---|---|---|
+| Search hotels & view prices | R | I | I | — |
+| Hotel submission & resubmit | — | R | A | I |
+| Hotel approval / reject / suspend | — | I | R/A | I |
+| Room types, rooms, price overrides, maintenance | — | R/A | I | — |
+| Booking creation & inventory hold | R | I | I | A (lock enforcement) |
+| Payment confirmation (Razorpay mock) | R | I | I | A (state transition) |
+| Hold expiry & inventory release | I | I | — | R/A |
+| Check-in, room assignment & check-out | I | R/A | I | — |
+| No-show marking & partial release | I | I | I | R/A |
+| Cancellation & date change | R | I | I | A (rules & refund calc) |
+| Coupon & commission configuration | — | I | R/A | — |
+| Post-checkout review | R | I | I | A (rating update) |
+| Platform reports | — | — | R/A | — |
+
+---
+
+## Revision History
+
+| Version | Date | Author | Summary of Change |
+|---|---|---|---|
+| `0.1` | `2026-12-29` | Harish R | Initial draft |
