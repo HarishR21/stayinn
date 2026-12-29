@@ -26,6 +26,9 @@ public class SessionService {
             return status.equals("ACTIVE") || (role.equals("PARTNER") &&
                 Set.of("PENDING_APPROVAL","REJECTED").contains(status));
         }
+        String authority() {
+            return status.equals("ACTIVE") ? "ROLE_"+role : "ROLE_RESTRICTED_PARTNER";
+        }
         int idle() { return role.equals("ADMIN") ? 15 : 30; }
         int hours() {
             return switch (role) {
@@ -55,7 +58,7 @@ public class SessionService {
         session.setAttribute("lastActivity",now);
         var context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(id.toString(),null,
-            List.of(new SimpleGrantedAuthority("ROLE_"+user.role()))));
+            List.of(new SimpleGrantedAuthority(user.authority()))));
         SecurityContextHolder.setContext(context);
         new HttpSessionSecurityContextRepository().saveContext(context,request,response);
         CookieCsrfTokenRepository.withHttpOnlyFalse().saveToken(null,request,response);
@@ -64,8 +67,14 @@ public class SessionService {
     }
 
     SessionInfo current(HttpSession session, Authentication authentication) {
-        var user = identity(UUID.fromString(authentication.getName()));
-        if (!authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_"+user.role())))
+        UUID id;
+        try {
+            id = UUID.fromString(authentication.getName());
+        } catch (IllegalArgumentException invalid) {
+            throw new AuthFailure(403,"ACCESS_DENIED");
+        }
+        var user = identity(id);
+        if (!authentication.getAuthorities().contains(new SimpleGrantedAuthority(user.authority())))
             throw new AuthFailure(403,"ACCESS_DENIED");
         return user.info((Instant) session.getAttribute("absoluteExpiry"));
     }

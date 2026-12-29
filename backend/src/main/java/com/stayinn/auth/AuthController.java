@@ -67,8 +67,9 @@ public class AuthController {
     }
 
     @GetMapping("/users/me")
-    public GuestProfile myProfile(Authentication authentication) {
-        return db.sql("select id,full_name,email,mobile from account where id=? and role='GUEST' and status='ACTIVE'")
+    public GuestProfile myProfile(HttpSession session, Authentication authentication) {
+        sessions.current(session,authentication);
+        return db.sql("select id,full_name,email,mobile from account where id=? and verified_at is not null and status='ACTIVE'")
             .param(UUID.fromString(authentication.getName()))
             .query((rs,i) -> new GuestProfile(rs.getObject(1,UUID.class),rs.getString(2),rs.getString(3),rs.getString(4),true))
             .optional().orElseThrow(() -> new AuthFailure(403,"ACCESS_DENIED"));

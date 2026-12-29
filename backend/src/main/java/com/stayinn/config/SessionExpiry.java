@@ -16,10 +16,16 @@ class SessionExpiry extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         var session = request.getSession(false);
-        if (session != null && session.getAttribute("absoluteExpiry") instanceof Instant end &&
-                !clock.instant().isBefore(end)) {
-            session.invalidate();
-            SecurityContextHolder.clearContext();
+        if (session != null && session.getAttribute("absoluteExpiry") instanceof Instant end) {
+            Instant now = clock.instant();
+            Instant last = (Instant) session.getAttribute("lastActivity");
+            if (!now.isBefore(end) || (last != null &&
+                    !now.isBefore(last.plusSeconds(session.getMaxInactiveInterval())))) {
+                session.invalidate();
+                SecurityContextHolder.clearContext();
+            } else {
+                session.setAttribute("lastActivity",now);
+            }
         }
         chain.doFilter(request,response);
     }
