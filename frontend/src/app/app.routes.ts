@@ -10,6 +10,7 @@ export const routes: Routes = [
   { path:'forgot-password', title:'Forgot password | StayInn', loadComponent:()=>import('./features/auth/recovery') },
   { path:'reset-password', title:'Reset password | StayInn', loadComponent:()=>import('./features/auth/recovery') },
   { path:'login', canActivate:[visitorGuard], title:'Sign in | StayInn', loadComponent:()=>import('./features/auth/login') },
+  { path:'register/partner', data:{partner:true}, canActivate:[visitorGuard], title:'Partner registration | StayInn', loadComponent:()=>import('./features/auth/register') },
   { path:'register', canActivate:[visitorGuard], title:'Create account | StayInn', loadComponent:()=>import('./features/auth/register') },
   { path: '**', redirectTo: '' },
 ];

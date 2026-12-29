@@ -1,5 +1,5 @@
 import { Component, DestroyRef, ElementRef, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButton } from '@angular/material/button';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom, Observable } from 'rxjs';
@@ -31,7 +31,11 @@ import { GuestForm } from './guest-form';
           </form>
           @if (expired()) { <p role="alert">Registration expired. Start again.</p> }
         } @else {
-          <guest-form [busy]="busy()" (submitted)="register($event)" />
+          <guest-form [partner]="partner" [busy]="busy()" (submitted)="register($event)" />
+          <p class="mt-5 text-center">
+            @if (partner) { <a class="link" routerLink="/register">Create a Guest account</a> }
+            @else { <a class="link" routerLink="/register/partner">Register as a Partner</a> }
+          </p>
           <p class="mt-5 text-center">Already registered? <a class="link" routerLink="/login">Sign in</a></p>
         }
         @if (notice()) { <p role="status">{{notice()}}</p> }
@@ -41,6 +45,7 @@ import { GuestForm } from './guest-form';
   styleUrls: ['./auth.css','./register.css']
 })
 export default class Register {
+  readonly partner = inject(ActivatedRoute).snapshot.data['partner'] === true;
   private api = inject(AuthService);
   private router = inject(Router);
   private host = inject(ElementRef);
@@ -111,7 +116,7 @@ export default class Register {
       await firstValueFrom(this.api.verifyGuest(this.challenge()!.registrationId!, {code:this.code.value}));
       this.code.reset();
       this.api.csrf().subscribe({error:()=>{}});
-      await this.router.navigateByUrl('/profile',{replaceUrl:true});
+      await this.router.navigateByUrl(this.partner ? '/partner/application' : '/profile',{replaceUrl:true});
     });
   }
 
