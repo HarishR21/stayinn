@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 class Contract {
     @Bean
-    OpenAPI contract() {
+    OpenAPI stayInnApi() {
         return new OpenAPI().info(new Info().title("StayInn API").version("v1"))
             .addServersItem(new Server().url("/"));
     }
