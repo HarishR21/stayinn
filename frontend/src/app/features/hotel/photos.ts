@@ -20,12 +20,17 @@ export class Photos {
 
   src(key:string) { return this.uploads.has(key) ? key : '/api/v1/images/'+key; }
 
-  prepare(value:Listing) {
-    const files:File[]=[];
-    const refs=(keys:string[])=>keys.map(key=>{
+  gallery(keys:string[],files:File[]=[]) {
+    const images=keys.map(key=>{
       const file=this.uploads.get(key);
       return file ? 'upload:'+(files.push(file)-1) : key;
     });
+    return {images,files};
+  }
+
+  prepare(value:Listing) {
+    const files:File[]=[];
+    const refs=(keys:string[])=>this.gallery(keys,files).images;
     const listing={...value,images:refs(value.images),
       types:value.types.map(type=>({...type,images:refs(type.images)}))};
     return {files,listing};

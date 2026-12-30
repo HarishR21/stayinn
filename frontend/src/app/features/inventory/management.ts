@@ -5,9 +5,10 @@ import { firstValueFrom, forkJoin } from 'rxjs';
 import { InventoryService, ManagedRoom, ManagedType } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
 import { Switcher } from '../hotel/switcher';
+import { Types } from './types';
 
 @Component({
-  imports:[RouterLink,Switcher],
+  imports:[RouterLink,Switcher,Types],
   styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css'],
   template:`
     <section class="directory">
@@ -21,9 +22,8 @@ import { Switcher } from '../hotel/switcher';
       } @else {
         <p class="lead">{{hotel}}</p>
         @if (message()) { <p role="status">{{message()}}</p> }
-        @for (type of types; track type.id) {
-          <article class="panel"><h2>{{type.name}}</h2>{{type.count}} active rooms</article>
-        }
+        <room-types [items]="types" [hotel]="id" [version]="version"
+          (editing)="editing=$event" (saved)="load($event)"/>
       }
     </section>`
 })
