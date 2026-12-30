@@ -101,7 +101,9 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
   await expect(page.getByLabel('Maximum children')).toHaveValue('8');
   await fill('Maximum children','4');
   await page.getByLabel(amenity).check();
-  await page.getByLabel('Room photos').setInputFiles('public/bright-hotel.png');
+  const deskImage='public/test/room-valid.png';
+  await page.getByLabel('Room photos').setInputFiles(process.env.STAYINN_DESK_TEST==='1' && existsSync(deskImage)
+    ?deskImage:'public/bright-hotel.png');
   await fill('Room numbers','001..003, G01, A-101');
   await button(page,'Add rooms').click();
   await fits(page);
@@ -147,6 +149,75 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
   await status(page,'Approved');
   await loaded();
   await fits(page);
+  if(process.env.STAYINN_DESK_TEST==='1') {
+    await test.step('TC-US08-01 Check in two rooms together and refresh both roles',async()=>{
+      const guest=await browser.newPage({baseURL:'https://localhost:8444'});
+      const hotel=page.url().split('/').pop()!;
+      const cities=await (await visitor.get('/api/v1/cities?search='+encodeURIComponent(city))).json();
+      const local=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kolkata'}).format(new Date());
+      const params=new URLSearchParams({cityId:cities.items[0].id,checkIn:local,
+        checkOut:new Date(Date.parse(local)+86400000).toISOString().slice(0,10)});
+      params.append('room','2,0');
+      params.append('room','1,0');
+      await guest.goto('/hotels/'+hotel+'?'+params);
+      await button(guest,'Select Suite for room 1').click();
+      await expect(button(guest,'Remove Suite for room 1')).toBeVisible();
+      await button(guest,'Select Suite for room 2').click();
+      await button(guest,'Register to continue').click();
+      const address=randomUUID()+'@example.test';
+      await guest.getByLabel('Email address').fill(address);
+      await guest.locator('#password').fill(password);
+      await guest.getByLabel('Full name').fill('Arrival Guest');
+      await guest.getByLabel('Mobile number').fill('0123456789');
+      await guest.getByLabel('Confirm password').fill(password);
+      await button(guest,'Send verification code').click();
+      let code='';
+      await expect.poll(async()=>{
+        const base='http://localhost:8026/api/v1';
+        const result=await guest.request.get(base+'/search',{params:{query:'to:'+address}});
+        const item=(await result.json()).messages[0];
+        if(!item) return false;
+        const message=await (await guest.request.get(base+'/message/'+item.ID)).json();
+        code=message.Text.match(/\b[0-9]{6}\b/)?.[0]??'';
+        return !!code;
+      },{timeout:45000}).toBe(true);
+      await guest.getByLabel('Verification code',{exact:true}).fill(code);
+      await button(guest,'Verify and create account').click();
+      await button(guest,'Continue to checkout').click();
+      await guest.getByRole('dialog').getByLabel('I accept').check();
+      await button(guest,'Confirm booking').click();
+      await expect(guest.getByRole('heading',{name:'Booking confirmed'})).toBeVisible();
+      await page.getByRole('link',{name:'Front desk',exact:true}).click();
+      await expect(page.getByText('Arrival Guest',{exact:true})).toBeVisible();
+      await fits(page);
+      await button(page,'Check in').click();
+      const panel=page.getByRole('dialog');
+      const confirm=button(page,'Confirm check-in');
+      await expect(confirm).toBeDisabled();
+      await expect(panel.getByLabel(/Room 2/)).toBeVisible();
+      const first=panel.getByLabel(/Room 1/);
+      const previous=await first.inputValue();
+      const values=await first.locator('option').evaluateAll(options=>options.map(o=>(o as HTMLOptionElement).value));
+      await first.selectOption(values.find(v=>v!==previous)!);
+      await expect(panel.getByLabel(/Room 2/)).toBeEnabled();
+      await panel.getByLabel('Payment method').selectOption('UPI');
+      await panel.getByLabel('I received').check();
+      await confirm.click();
+      await expect(page.getByText(/checked in\. Receipt/)).toBeVisible();
+      if(process.env.STAYINN_DESK_RESTART==='1') {
+        execFileSync('docker',['restart','stayinn-catalog-backend-1'],{timeout:60000});
+        await expect.poll(async ()=>(await page.request.get('/v3/api-docs')).status(),{timeout:180000}).toBe(200);
+      }
+      await page.reload();
+      await page.getByRole('button',{name:/Current stays/}).click();
+      await expect(page.locator('.stay')).toContainText('Arrival Guest');
+      await expect(page.locator('.stay')).toContainText('0.00 due');
+      await guest.reload();
+      await expect(guest.getByText(/checked in/i).first()).toBeVisible();
+      await guest.close();
+    });
+    return;
+  }
   await test.step('TC-US03-04 Owner gallery, switcher and Admin controls',async()=>{
     const first=page.url();
     const adminHotel=admin.url();
