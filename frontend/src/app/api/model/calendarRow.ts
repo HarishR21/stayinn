@@ -14,5 +14,7 @@ export interface CalendarRow {
     id?: string;
     name?: string;
     active?: boolean;
+    basePrice?: string;
+    rateVersion?: number;
     nights?: Array<CalendarNight>;
 }

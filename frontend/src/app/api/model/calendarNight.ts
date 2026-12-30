@@ -19,4 +19,5 @@ export interface CalendarNight {
     free?: number;
     soldOut?: boolean;
     price?: string;
+    overridden?: boolean;
 }
