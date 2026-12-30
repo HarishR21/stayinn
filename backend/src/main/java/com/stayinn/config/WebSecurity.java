@@ -33,7 +33,10 @@ class WebSecurity {
                     "/v3/api-docs", "/v3/api-docs/**", "/actuator/health/**", "/actuator/metrics/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/password-resets",
                     "/api/v1/password-resets/complete").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/csrf").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/csrf","/api/v1/cities","/api/v1/amenities").permitAll()
+                .requestMatchers(HttpMethod.POST,"/api/v1/cities","/api/v1/cities/*/deactivate",
+                    "/api/v1/amenities").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PATCH,"/api/v1/cities/*","/api/v1/amenities/*").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/v1/registrations",
                     "/api/v1/registrations/*/resend", "/api/v1/registrations/*/verify").anonymous()
                 .requestMatchers(HttpMethod.POST, "/api/v1/sessions/password", "/api/v1/login-challenges",
@@ -54,6 +57,7 @@ class WebSecurity {
                 .authenticationEntryPoint((req, res, cause) -> {
                     if (req.getRequestURI().startsWith("/api/v1/") &&
                             !req.getRequestURI().startsWith("/api/v1/partner-applications") &&
+                            !req.getRequestURI().matches("/api/v1/(cities|amenities)(/.*)?") &&
                             !java.util.Set.of("/api/v1/sessions/current","/api/v1/users/me","/api/v1/users/me/change-password").contains(req.getRequestURI()))
                         errors.write(res, 404, "RESOURCE_NOT_FOUND");
                     else errors.write(res, 401, "AUTHENTICATION_REQUIRED");

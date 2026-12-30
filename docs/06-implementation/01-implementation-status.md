@@ -23,11 +23,11 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | Identity, account administration and Partner approval verified locally | Catalogs, hotel submissions, other features, seed and hosting pending. |
+| Business modules, portals, seed and hosting | Identity, account administration, Partner approval and catalogs verified locally | Hotel submissions, other features, seed and hosting pending. |
 
 ## Implementation queue
 
-**Next for discussion** is [US03-02 City and amenity catalogs](../05-delivery/epics/03-partner-and-hotel-onboarding.md#us03-02-city-and-amenity-catalogs) on `feature/ep03-partner-and-hotel-onboarding`. EP-01 remains partially complete under DEC-224.
+**Next for discussion** is [US03-03 Hotel submission and review](../05-delivery/epics/03-partner-and-hotel-onboarding.md#us03-03-hotel-submission-and-review) on `feature/ep03-partner-and-hotel-onboarding`. EP-01 remains partially complete under DEC-224.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -37,11 +37,12 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US02-03 | Done | TC-US02-03 passed locally. See SES-023. |
 | US02-04 | Done | TC-US02-04 passed locally. Shared AC-AUT-04 scenarios continue in US03-04 and US06-02. See SES-025. |
 | US03-01 | Done | TC-US03-01 and AC-PRT-01 passed locally. Repeat API-HTL-01 authorization in US03-03. See SES-026. |
-| US03-02 through US10-02 | Planned | Follow the backlog in order. |
+| US03-02 | Done | TC-US03-02 passed locally. Live AC-CAT-01 hotel dependencies follow in US03-03. See SES-027. |
+| US03-03 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
-**Schedule risk RSK-01** is high. Twenty-four unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
+**Schedule risk RSK-01** is high. Twenty-three unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
 
 ## US01-01 verification · Harish R · 2026-12-29
 
@@ -112,3 +113,11 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - Frontend npm run api:generate, npm run api:check, npm run build and npm test -- --watch=false --coverage passed. 31/31 tests including features/partner/partner.spec.ts. Frontend business logic 754/769 (98.04%). All three NFR-TST-01 thresholds passed.
 - Docker Compose development rebuild and infrastructure/deploy.ps1 -SmokeOnly passed all four HTTPS routes. npx playwright test e2e --workers=1 passed 7/7 Chromium checks including EP-01 and EP-02 regressions. frontend/e2e/partner.spec.ts also passed separately with STAYINN_RESTART_CHECK=1. Verified Mailpit, independent Admin review, rejection, correction, restart persistence, approval, session revocation, fresh sign-in and empty portfolio at 360/768/1440 px.
 - Pending POST /api/v1/hotels returned 403 under default denial. US03-03 must test pending refusal and approved submission with the implemented handler. BR-NTF-01 to 03 delivery and inbox storage are present. Inbox UI and recipient access follow in US10-01. Hosted SMTP, browser matrix and release checks remain open.
+
+## US03-02 verification · Harish R · 2026-12-30
+
+- feature/ep03-partner-and-hotel-onboarding from d1dea0c. T01–T10 span a8585c6 through b7eedf3. T11 records the handoff. FR-CAT-01, BR-CAT-01 to 03 and API-CAT-01 to 07. See DEC-237 to DEC-239 and ERR-018.
+- backend/mvnw.cmd -B -ntp verify "-Djacoco.append=false" passed 58/58 with PostgreSQL. CatalogTests covers cityLifecycleAndAudit, scopeAndAssignmentGuards, invalidAndImmutableFields, publicLookupAndAdminOnlyWrites, concurrentDuplicatesAndStaleEdits and paginationAndAtomicRollback. scripts/Measure-BackendCoverage.ps1 reported overall 844/882 (95.69%) and business logic 646/656 (98.48%).
+- Frontend npm run api:generate, npm run api:check, npm run build and npm test -- --watch=false --coverage passed. 35/35 tests including features/catalog/catalog.spec.ts. Business logic 851/866 (98.26%). All NFR-TST-01 thresholds passed.
+- Local Compose rebuild applied V9. infrastructure/deploy.ps1 -SmokeOnly passed four HTTPS routes. npx playwright test e2e/catalog.spec.ts --workers=1 passed TC-US03-02 with the isolated Admin and STAYINN_CATALOG_RESTART=1. Checked city edits, duplicate refusal, public visibility, reactivation, amenity scope, Escape and 360/768/1440 px. Separate Chromium run of administration, partner, registration and scaffold specs passed 7/7. See README.md for setup.
+- AC-CAT-01 used test doubles for approved hotels and existing assignments. US03-03 must implement CityUsage and AmenityUsage against real tables, lock catalog rows during approval and assignment changes, and test concurrent changes. Public lookup is available. Guest autocomplete follows in US05-01.

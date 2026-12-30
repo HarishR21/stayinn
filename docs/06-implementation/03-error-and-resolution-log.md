@@ -88,3 +88,7 @@ Records errors, bugs, build/migration failures, concurrency surprises, and deplo
 ### ERR-017 — Restart exceeded the Partner browser check
 
 2026-12-29 · Harish R · The local backend process took 97 seconds to start during concurrent verification. The proxy still returned 502 at the 90-second test deadline. frontend/e2e/partner.spec.ts now polls for HTTP 200 for up to 180 seconds. TC-US03-01 passed with STAYINN_RESTART_CHECK=1 and in the combined Chromium run.
+
+### ERR-018 — Browser timeouts during simultaneous local checks
+
+2026-12-30 · Harish R · With two Compose stacks and Angular coverage running, five-second assertions expired during catalog navigation, Partner review and password change. frontend/e2e/catalog.spec.ts now allows 20 seconds for assertions. Run the catalog check separately as in README.md. It passed with a backend restart, then all seven existing Chromium checks passed unchanged after stopping the isolated stack.

@@ -243,6 +243,9 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | DEC-234 | 2026-12-29 | Partner registration | Separate Partner page, shared OTP. Require a trimmed business name of 1–150 characters. Allow duplicates. Rejected applicants may correct business name, full name and mobile only. | Preserve verified email and every submission. |
 | DEC-235 | 2026-12-29 | Partner review | Dedicated searchable Admin queue by status with 10, 25 or 50 rows. Require a trimmed rejection reason of 5–500 characters. Review each revision independently. | Applicants refresh manually or return to the page. Approval ends restricted sessions and requires fresh sign-in to My hotels. |
 | DEC-236 | 2026-12-29 | Application notifications | Notify the applicant and active Admins on initial submission and resubmission. Notify only the applicant on approval or rejection. | Deliver email and persist inbox messages under BR-NTF-01 to 03. Inbox UI follows in US10-01. |
+| DEC-237 | 2026-12-30 | Cities | Fix country to India. Select a state or union territory from the [national directory](https://www.india.gov.in/directory/contact-directory/state-uts). Normalize whitespace and limit names to 100 characters. Allow reactivation by PATCH. | Keep inactive city and state pairs unique under DEC-051. |
+| DEC-238 | 2026-12-30 | Amenities | Normalize whitespace and enforce globally unique case-insensitive names of 1–100 characters. Create or edit only. | Use BOTH when applicable to both levels. |
+| DEC-239 | 2026-12-30 | Catalogs | One Admin page with two tabs, pages of 10, 25 or 50 and actor-attributed UTC audit records for changes. | Start empty. Keep verification fixtures separate from release data. |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 

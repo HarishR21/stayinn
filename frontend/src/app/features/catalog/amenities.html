@@ -1,0 +1,49 @@
+<form class="filters" [formGroup]="filters" (ngSubmit)="load()">
+  <label>Search amenities<input formControlName="search" placeholder="Amenity name" maxlength="100" /></label>
+  <label>Scope<select formControlName="filter">
+    <option value="">All scopes</option>
+    @for (option of scopes; track option.value) { <option [value]="option.value">{{option.label}}</option> }
+  </select></label>
+  <label>Page size<select formControlName="size">
+    @for (size of [10,25,50]; track size) { <option [ngValue]="size">{{size}}</option> }
+  </select></label>
+  <button matButton="outlined" [disabled]="busy()">Apply filters</button>
+  <button matButton="filled" type="button" [disabled]="busy() || !data()" (click)="open()">Add amenity</button>
+</form>
+@if (error()) { <p role="alert" class="error">{{error()}} <button class="link" (click)="load()">Refresh list</button></p> }
+@if (notice()) { <p role="status" class="text-emerald-800 mb-3">{{notice()}}</p> }
+@if (busy() && !dialog.open) { <p role="status">Loading amenities…</p> }
+@else if (data(); as result) {
+  @if (result.items?.length) {
+    <table aria-label="Amenities">
+      <thead><tr><th>Amenity</th><th>Scope</th><th>Actions</th></tr></thead>
+      <tbody>
+        @for (row of result.items; track row.id) {
+          <tr><td><strong>{{row.name}}</strong></td><td>{{label(row.scope)}}</td>
+            <td><button class="link" (click)="open(row)">Edit</button></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else { <p role="status">No matching amenities.</p> }
+  <div class="pager">
+    <span>{{result.totalElements}} amenities · Page {{result.page!+1}}</span>
+    <button class="link" [disabled]="!result.page" (click)="load(result.page!-1,false)">Previous</button>
+    <button class="link" [disabled]="(result.page!+1)*result.size! >= result.totalElements!" (click)="load(result.page!+1,false)">Next</button>
+  </div>
+}
+<dialog #dialog aria-labelledby="amenity-heading" (cancel)="busy() ? $event.preventDefault() : null">
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h2 id="amenity-heading">{{selected() ? 'Edit amenity' : 'Add amenity'}}</h2>
+    <label>Amenity name<input formControlName="name" required maxlength="100" autofocus /></label>
+    @if (form.controls.name.touched && form.controls.name.invalid) { <small class="error">Enter an amenity name.</small> }
+    <label>Applies to<select formControlName="scope" required>
+      <option value="">Choose where it applies</option>
+      @for (option of scopes; track option.value) { <option [value]="option.value">{{option.label}}</option> }
+    </select></label>
+    @if (form.controls.scope.touched && form.controls.scope.invalid) { <small class="error">Choose a scope.</small> }
+    @if (dialogError()) { <p role="alert" class="error">{{dialogError()}}</p> }
+    <button matButton="filled" [disabled]="busy()">Save amenity</button>
+    <button type="button" class="link" [disabled]="busy()" (click)="dialog.close()">Cancel</button>
+  </form>
+</dialog>

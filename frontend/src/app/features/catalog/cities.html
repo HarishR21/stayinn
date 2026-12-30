@@ -1,0 +1,60 @@
+<form class="filters" [formGroup]="filters" (ngSubmit)="load()">
+  <label>Search cities<input formControlName="search" placeholder="City or state" maxlength="100" /></label>
+  <label>Status<select formControlName="filter">
+    <option value="">All cities</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option>
+  </select></label>
+  <label>Page size<select formControlName="size">
+    @for (size of [10,25,50]; track size) { <option [ngValue]="size">{{size}}</option> }
+  </select></label>
+  <button matButton="outlined" [disabled]="busy()">Apply filters</button>
+  <button matButton="filled" type="button" [disabled]="busy() || !data()" (click)="open()">Add city</button>
+</form>
+@if (error()) { <p role="alert" class="error">{{error()}} <button class="link" (click)="load()">Refresh list</button></p> }
+@if (notice()) { <p role="status" class="text-emerald-800 mb-3">{{notice()}}</p> }
+@if (busy() && !dialog.open) { <p role="status">Loading cities…</p> }
+@else if (data(); as result) {
+  @if (result.items?.length) {
+    <table aria-label="Cities">
+      <thead><tr><th>City</th><th>State or union territory</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        @for (row of result.items; track row.id) {
+          <tr>
+            <td><strong>{{row.name}}</strong></td><td>{{row.state}}</td>
+            <td><span class="badge" [class.active]="row.active">{{row.active ? 'Active' : 'Inactive'}}</span></td>
+            <td><div class="actions">
+              <button class="link" (click)="open(row)">Edit</button>
+              <button class="link" (click)="open(row,true)">{{row.active ? 'Deactivate' : 'Reactivate'}}</button>
+            </div></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else { <p role="status">No matching cities.</p> }
+  <div class="pager">
+    <span>{{result.totalElements}} cities · Page {{result.page!+1}}</span>
+    <button class="link" [disabled]="!result.page" (click)="load(result.page!-1,false)">Previous</button>
+    <button class="link" [disabled]="(result.page!+1)*result.size! >= result.totalElements!" (click)="load(result.page!+1,false)">Next</button>
+  </div>
+}
+<dialog #dialog aria-labelledby="city-heading" (cancel)="busy() ? $event.preventDefault() : null">
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    @if (transition()) {
+      <h2 id="city-heading">{{selected()?.active ? 'Deactivate' : 'Reactivate'}} {{selected()?.name}}?</h2>
+      <p>{{selected()?.state}}, India</p>
+      <p>{{selected()?.active ? 'This city will disappear from destination searches.' : 'This city will be available in destination searches again.'}}</p>
+    } @else {
+      <h2 id="city-heading">{{selected() ? 'Edit city' : 'Add city'}}</h2>
+      <label>City name<input formControlName="name" required maxlength="100" autofocus /></label>
+      @if (form.controls.name.touched && form.controls.name.invalid) { <small class="error">Enter a city name.</small> }
+      <label>State or union territory<select formControlName="state" required>
+        <option value="">Select a state or territory</option>
+        @for (state of data()?.states; track state) { <option [value]="state">{{state}}</option> }
+      </select></label>
+      @if (form.controls.state.touched && form.controls.state.invalid) { <small class="error">Choose a state or territory.</small> }
+      <p>Country · India</p>
+    }
+    @if (dialogError()) { <p role="alert" class="error">{{dialogError()}}</p> }
+    <button matButton="filled" [disabled]="busy()">{{transition() ? 'Confirm' : 'Save city'}}</button>
+    <button type="button" class="link" [disabled]="busy()" (click)="dialog.close()">Cancel</button>
+  </form>
+</dialog>

@@ -54,6 +54,11 @@ public class ApiErrors {
             case "RESET_INVALID" -> "This link is invalid or expired. Request a new link.";
             case "CURRENT_PASSWORD_INVALID" -> "The current password is incorrect.";
             case "PASSWORD_REUSED" -> "Choose a password different from your current password.";
+            case "CITY_EXISTS" -> "This city already exists in that state. Check inactive cities too.";
+            case "AMENITY_EXISTS" -> "This amenity already exists. Edit its scope to change where it applies.";
+            case "CATALOG_STALE" -> "This entry has changed. Refresh the list and review it again.";
+            case "CITY_IN_USE" -> "An approved hotel depends on this city.";
+            case "AMENITY_IN_USE" -> "The new scope excludes an existing assignment.";
             case "LOGIN_FAILED" -> "Incorrect email or password.";
             case "LOGIN_CODE_INVALID" -> "The code is incorrect or expired.";
             case "ACCOUNT_EXISTS" -> "An account already exists with this email.";
