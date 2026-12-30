@@ -42,7 +42,10 @@ public class HotelReview {
         """;
     private static final String SOURCE="""
          from hotel h join partner_profile p on p.account_id=h.owner_id join city c on c.id=h.city_id
-         left join hotel_history last on last.hotel_id=h.id and last.version=h.version
+         left join lateral (
+           select reason,occurred_at from hotel_history where hotel_id=h.id and action<>'HOTEL_EDITED'
+           order by version desc limit 1
+         ) last on true
          where (:admin or h.owner_id=:actor)
         """;
 
@@ -78,7 +81,7 @@ public class HotelReview {
         return new HotelDetail(row,listing,names,history);
     }
 
-    private Listing profile(UUID id) {
+    Listing profile(UUID id) {
         return json.readValue(db.sql("select profile::text from hotel where id=?").param(id).query(String.class).single(),Listing.class);
     }
 
