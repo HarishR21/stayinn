@@ -26,7 +26,7 @@ public class BookingController {
         @jakarta.validation.constraints.NotNull @jakarta.validation.constraints.AssertTrue Boolean consent) {}
 
     @GetMapping("/bookings/{bookingId}/cancellation-preview")
-    @Operation(summary="API-CAN-01 Preview whole-stay cancellation",description="Returns the charge, refund and due amount. Valid for five minutes subject to the arrival cutoff and unchanged settlement.")
+    @Operation(summary="API-CAN-01 Preview whole-stay cancellation",description="Returns the locked charge, collected funds, committed refunds, latest-first refund portions and outstanding debt. Valid for five minutes subject to the arrival cutoff and unchanged settlement.")
     public Cancellation.Preview previewCancellation(@PathVariable UUID bookingId,HttpSession session,Authentication auth,
                                                      jakarta.servlet.http.HttpServletResponse response) {
         response.setHeader("Cache-Control","no-store");
@@ -34,7 +34,7 @@ public class BookingController {
     }
 
     @PostMapping("/bookings/{bookingId}/cancel")
-    @Operation(summary="API-CAN-02 Accept an exact cancellation preview",description="Send previewId and consent=true. A stale preview requires fresh consent. Replaying a successful cancellation returns the same trip.")
+    @Operation(summary="API-CAN-02 Accept an exact cancellation preview",description="Send previewId and consent=true. A change in receipt allocation, balance or charge requires fresh consent. Replaying a successful cancellation returns the same trip.")
     public Trips.Trip cancelBooking(@PathVariable UUID bookingId,@Valid @RequestBody CancelStay input,
                                     HttpSession session,Authentication auth) {
         var guest=guest(session,auth);
@@ -58,7 +58,7 @@ public class BookingController {
     }
 
     @GetMapping("/bookings/{bookingId}/payments")
-    @Operation(summary="API-PAY-03 Read own payment attempts and linked refunds")
+    @Operation(summary="API-PAY-03 Read own payment attempts and linked refunds",description="Each receipt includes all refund obligations newest first. The scalar refund fields describe the latest one. Failed obligations remain committed.")
     public java.util.List<Payments.PaymentEntry> paymentHistory(@PathVariable UUID bookingId,HttpSession session,Authentication auth) {
         trips.detail(guest(session,auth),bookingId);
         return payments.history(bookingId);

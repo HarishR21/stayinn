@@ -7,6 +7,7 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { RefundPortion } from './refundPortion';
 
 
 export interface Preview {
@@ -15,4 +16,7 @@ export interface Preview {
     retained?: string;
     refund?: string;
     amountDue?: string;
+    collected?: string;
+    previouslyCommitted?: string;
+    portions?: Array<RefundPortion>;
 }

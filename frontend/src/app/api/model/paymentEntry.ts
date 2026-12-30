@@ -7,6 +7,7 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { RefundDetail } from './refundDetail';
 
 
 export interface PaymentEntry {
@@ -17,6 +18,8 @@ export interface PaymentEntry {
     createdAt?: string;
     failure?: string;
     paymentId?: string;
+    applied?: boolean;
+    refunds?: Array<RefundDetail>;
     refundId?: string;
     refundAmount?: string;
     refundStatus?: string;
