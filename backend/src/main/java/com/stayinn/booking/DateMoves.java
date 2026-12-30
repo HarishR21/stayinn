@@ -16,6 +16,7 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 @RequiredArgsConstructor
 public class DateMoves {
+    private final org.springframework.transaction.support.TransactionTemplate tx;
     private final MovePreviews previews;
     private final MoveCommit commit;
     private final BookingInventory inventory;
@@ -43,6 +44,21 @@ public class DateMoves {
             db.sql("update stay_move set status='HELD',expires_at=? where id=?")
                 .params(Timestamp.from(deadline),id).update();
         });
+    }
+
+    record Due(UUID bookingId,UUID guestId,UUID id) {}
+
+    @org.springframework.scheduling.annotation.Scheduled(cron="${stayinn.moves.cron:*/15 * * * * *}",zone="UTC")
+    public void sweep() { expireDue(null); }
+
+    public void expireDue(UUID guest) {
+        var now=Timestamp.from(clock.instant());
+        var due=db.sql("""
+            select m.booking_id,b.guest_id,m.id from stay_move m join booking b on b.id=m.booking_id
+            where status='HELD' and expires_at<=? and (cast(? as uuid) is null or b.guest_id=?)
+            """).params(now,guest,guest).query(Due.class).list();
+        for(var d:due) tx.executeWithoutResult(t->end(d.guestId,d.bookingId,d.id,"EXPIRED"));
+        if(guest==null) db.sql("delete from stay_move where status='PREVIEW' and expires_at<=?").param(now).update();
     }
 
     private Optional<Held> held(UUID booking) {

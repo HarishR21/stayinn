@@ -20,6 +20,7 @@ public class BookingController {
     private final Payments payments;
     private final PaymentHolds holds;
     private final Trips trips;
+    private final DateMoves moves;
     private final Cancellation cancellation;
 
     public record CancelStay(@jakarta.validation.constraints.NotNull UUID previewId,
@@ -69,6 +70,7 @@ public class BookingController {
         if(!"GUEST".equals(user.role())||!"ACTIVE".equals(user.status())) throw new AuthFailure(403,"ACCESS_DENIED");
         var guest=UUID.fromString(auth.getName());
         holds.expireDue(guest);
+        moves.expireDue(guest);
         return guest;
     }
 
