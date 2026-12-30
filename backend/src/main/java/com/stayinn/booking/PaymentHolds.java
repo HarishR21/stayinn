@@ -18,7 +18,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-class PaymentHolds {
+public class PaymentHolds {
     private final JdbcClient db;
     private final NightlyStock stock;
     private final CouponService coupons;
