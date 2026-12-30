@@ -25,6 +25,23 @@ describe('Room management',()=>{
   }
   afterEach(()=>vi.restoreAllMocks());
 
+  it('renders room amenities returned after the editor has opened',async()=>{
+    setup();
+    const response=new Subject<any>();
+    vi.spyOn(TestBed.inject(CatalogService),'listAmenities').mockReturnValue(response);
+    const fixture=TestBed.createComponent(Types);
+    fixture.componentRef.setInput('items',[]);
+    fixture.componentRef.setInput('version',3);
+    fixture.componentRef.setInput('hotel','h');
+    const pending=fixture.componentInstance.open();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('No amenities');
+    response.next({items:[{name:'Balcony',id:'b'}],totalElements:1});
+    await pending;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Balcony');
+  });
+
   it('renders both editors, paginates and returns to the list on cancel',async()=>{
     const {api}=setup();
     api.listRooms.mockReturnValue(of({version:3,items:Array.from({length:11},(_,i)=>({

@@ -83,7 +83,7 @@ export class Types {
     try {
       for (let page=0;;page++) {
         const result=await firstValueFrom(this.catalog.listAmenities('','','ROOM_TYPE',page,50));
-        this.options.push(...result.items??[]);
+        this.options=[...this.options,...result.items??[]];
         if (!result.items?.length || this.options.length>=result.totalElements!) break;
       }
       this.ready=true;

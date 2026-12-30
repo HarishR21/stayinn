@@ -1,13 +1,14 @@
 import { expect as baseExpect, Page, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 
 const expect=baseExpect.configure({timeout:20000});
-test.use({baseURL:'https://localhost:8444'});
+test.use({baseURL:'https://localhost:8444',actionTimeout:20000});
 
 test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,browser,playwright})=>{
   test.skip(!process.env.TEST_ADMIN_PASSWORD || process.env.STAYINN_HOTEL_TEST!=='1','Use the isolated stayinn-catalog stack with MinIO.');
-  test.setTimeout(420000);
+  test.setTimeout(600000);
   const admin=await browser.newPage({baseURL:'https://localhost:8444'});
   const email=randomUUID()+'@example.test';
   const password=randomUUID()+'Aa1!';
@@ -259,6 +260,81 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
     expect((await visitor.get(replacement)).status()).toBe(200);
     await mail('StayInn hotel suspended');
     await mail('StayInn hotel reactivated');
+  });
+  await test.step('TC-US04-01 Manage two types, reject a duplicate and transfer a room',async()=>{
+    await signIn(page,email,password);
+    await page.locator('article').filter({hasText:name}).getByText('View details').click();
+    await page.getByRole('link',{name:'Manage rooms'}).click();
+    const types=page.locator('room-types article');
+    const click=(label:string)=>button(page,label).click();
+    for (const type of ['Deluxe','Standard']) {
+      await click('Add room type');
+      await fill('Room type name',type);
+      await fill('Base nightly price','2075.09');
+      await fill('Room description','Garden facing');
+      await fill('Maximum occupancy','8');
+      await expect(page.getByLabel('Maximum adults')).toHaveValue('8');
+      await expect(page.getByLabel('Maximum children')).toHaveValue('8');
+      await fill('Maximum children','4');
+      if (type==='Deluxe') {
+        await page.getByLabel(amenity).check();
+        const fixture='public/test/room-valid.png';
+        await page.getByLabel('Room photos').setInputFiles([existsSync(fixture)?fixture:'public/bright-hotel.png','public/resort.jpg']);
+        await click('Move first');
+        await fits(page);
+      }
+      await click('Save room type');
+      await expect(types.filter({hasText:type})).toContainText('0 active rooms');
+    }
+    await click('Edit Deluxe');
+    await expect(page.getByLabel(amenity)).toBeChecked();
+    await expect(page.getByLabel('Base nightly price')).toHaveValue('2075.09');
+    await page.locator('hotel-photos figure').last().getByText('Remove').click();
+    await click('Save room type');
+    await expect(types.filter({hasText:'Deluxe'}).locator('img')).toBeVisible();
+    await click('Physical rooms');
+    await fits(page);
+    await click('Add room');
+    const editor=page.locator('physical-rooms fieldset');
+    await editor.getByLabel('Room type').selectOption({label:'Deluxe'});
+    await editor.getByLabel('Room number').fill('a-101');
+    await click('Save room');
+    await expect(page.getByRole('alert')).toContainText('unique');
+    await editor.getByLabel('Room number').fill('D-007');
+    await fill('Floor (optional)','Ground');
+    await click('Save room');
+    await click('Edit room D-007');
+    await editor.getByLabel('Room type').selectOption({label:'Standard'});
+    page.once('dialog',d=>d.accept());
+    await click('Save room');
+    await expect(page.locator('physical-rooms article').filter({hasText:'D-007'})).toContainText('Standard');
+    if (process.env.STAYINN_CATALOG_RESTART==='1') {
+      execFileSync('docker',['restart','stayinn-catalog-backend-1'],{timeout:60000});
+      await expect.poll(async ()=>(await page.request.get('/v3/api-docs')).status(),{timeout:180000}).toBe(200);
+    }
+    await page.reload();
+    await expect(types.filter({hasText:'Deluxe'})).toContainText('0 active rooms');
+    await expect(types.filter({hasText:'Standard'})).toContainText('1 active rooms');
+    await click('Edit Standard');
+    await page.getByLabel('Active room type').uncheck();
+    page.once('dialog',d=>d.accept());
+    await click('Save room type');
+    await expect(types.filter({hasText:'Standard'})).toContainText('Inactive');
+    await expect(types.filter({hasText:'Standard'})).toContainText('1 active rooms');
+    await click('Edit Standard');
+    await page.getByLabel('Active room type').check();
+    await click('Save room type');
+    await expect(types.filter({hasText:'Standard'})).toContainText('Active');
+    await click('Physical rooms');
+    await fill('Search room number','d-007');
+    await expect(page.locator('physical-rooms article')).toHaveCount(1);
+    await click('Edit room D-007');
+    await page.getByLabel('Active room',{exact:true}).uncheck();
+    page.once('dialog',d=>d.accept());
+    await click('Save room');
+    await expect(page.locator('physical-rooms article').filter({hasText:'D-007'})).toContainText('Inactive');
+    await click('Room types');
+    await expect(types.filter({hasText:'Standard'})).toContainText('0 active rooms');
   });
   await visitor.dispose();
   await admin.close();
