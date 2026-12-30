@@ -1,0 +1,70 @@
+package com.stayinn.booking;
+
+import com.stayinn.auth.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping(value="/api/v1/bookings",produces="application/json")
+@RequiredArgsConstructor
+@Tag(name="Bookings",description="Active Guest session required. Send X-XSRF-TOKEN on POST. Problem Details for invalid input (400), session (401), role or CSRF (403), unavailable or unowned ID (404) and conflicts (409). Monetary values are INR strings.")
+public class BookingController {
+    private final SessionService sessions;
+    private final BookingService bookings;
+    private final Trips trips;
+    private final Cancellation cancellation;
+
+    public record CancelStay(@jakarta.validation.constraints.NotNull UUID previewId,
+        @jakarta.validation.constraints.NotNull @jakarta.validation.constraints.AssertTrue Boolean consent) {}
+
+    @GetMapping("/{bookingId}/cancellation-preview")
+    @Operation(summary="API-CAN-01 Preview whole-stay cancellation",description="Returns the charge, refund and due amount. Valid for five minutes subject to the arrival cutoff and unchanged settlement.")
+    public Cancellation.Preview previewCancellation(@PathVariable UUID bookingId,HttpSession session,Authentication auth,
+                                                     jakarta.servlet.http.HttpServletResponse response) {
+        response.setHeader("Cache-Control","no-store");
+        return cancellation.preview(guest(session,auth),bookingId);
+    }
+
+    @PostMapping("/{bookingId}/cancel")
+    @Operation(summary="API-CAN-02 Accept an exact cancellation preview",description="Send previewId and consent=true. A stale preview requires fresh consent. Replaying a successful cancellation returns the same trip.")
+    public Trips.Trip cancelBooking(@PathVariable UUID bookingId,@Valid @RequestBody CancelStay input,
+                                    HttpSession session,Authentication auth) {
+        var guest=guest(session,auth);
+        cancellation.cancel(guest,bookingId,input.previewId);
+        return trips.detail(guest,bookingId);
+    }
+
+    private UUID guest(HttpSession session,Authentication auth) {
+        var user=sessions.current(session,auth);
+        if(!"GUEST".equals(user.role())||!"ACTIVE".equals(user.status())) throw new AuthFailure(403,"ACCESS_DENIED");
+        return UUID.fromString(auth.getName());
+    }
+
+    @PostMapping
+    @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
+    @Operation(summary="API-BKG-01 Confirm an accepted selection",description="Send the quote ID, ordered rooms, guest details and consent. PAY_AT_HOTEL up to three nights or ZERO_DUE. Retry unchanged with the same UUID. Changed prices, overlap, lost capacity or conflicting key return 409.")
+    public Trips.Trip createBooking(@RequestHeader("Idempotency-Key") UUID key,@Valid @RequestBody BookingInput input,
+                                    HttpSession session,Authentication auth) {
+        var guest=guest(session,auth);
+        return trips.detail(guest,bookings.create(guest,key,input));
+    }
+
+    @GetMapping
+    @Operation(summary="API-BKG-02 List own trips",description="Zero-based pages of ten. PENDING, UPCOMING, ACTIVE, PAST or OTHERS. A specific booking state overrides the group.")
+    public Trips.TripPage listBookings(@RequestParam(defaultValue="UPCOMING") String group,
+        @RequestParam(defaultValue="") String state,@RequestParam(defaultValue="0") int page,HttpSession session,Authentication auth) {
+        return trips.list(guest(session,auth),group,state,page);
+    }
+
+    @GetMapping("/{bookingId}")
+    @Operation(summary="API-BKG-03 Read own accepted prices, balance and cancellation eligibility")
+    public Trips.Trip getBooking(@PathVariable UUID bookingId,HttpSession session,Authentication auth) {
+        return trips.detail(guest(session,auth),bookingId);
+    }
+}

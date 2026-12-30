@@ -1,0 +1,57 @@
+package com.stayinn.booking;
+
+import com.stayinn.auth.AuthFailure;
+import com.stayinn.search.StayOptions.StayQuote;
+import java.time.*;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.*;
+import tools.jackson.databind.ObjectMapper;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
+public class Trips {
+    private final JdbcClient db;
+    private final ObjectMapper json;
+    private final Clock clock;
+    public record Trip(UUID bookingId,String bookingReference,String hotelName,LocalDate checkIn,LocalDate checkOut,
+                       String state,String totalPrice,String amountDue,String method,Instant createdAt,Instant expiresAt,
+                       boolean canCancel,String email,BookingInput selection,StayQuote quote) {}
+    public record TripPage(List<Trip> items,int page,int size,long totalElements) {}
+    private static final Map<String,List<String>> GROUPS=Map.of(
+        "PENDING",List.of("PENDING_PAYMENT"),"UPCOMING",List.of("CONFIRMED"),"ACTIVE",List.of("CHECKED_IN"),
+        "PAST",List.of("CHECKED_OUT"),"OTHERS",List.of("CANCELLED","EXPIRED","NO_SHOW"));
+    private static final String OWNED=" from booking b join booked_stay s on b.id=s.booking_id where b.guest_id=:guest ";
+
+    private Trip map(java.sql.ResultSet rs,int index) throws java.sql.SQLException {
+        var expires=rs.getTimestamp("expires_at");
+        var state=rs.getString("state");
+        return new Trip(rs.getObject("booking_id",UUID.class),rs.getString("reference"),rs.getString("hotel_name"),
+            rs.getObject("arrival",LocalDate.class),rs.getObject("departure",LocalDate.class),state,
+            rs.getString("total"),rs.getString("due"),rs.getString("method"),rs.getTimestamp("created_at").toInstant(),
+            expires==null?null:expires.toInstant(),state.equals("CONFIRMED")&&clock.instant().isBefore(rs.getTimestamp("no_show_at").toInstant()),
+            rs.getString("email"),json.readValue(rs.getString("request_body"),BookingInput.class),
+            json.readValue(rs.getString("quote"),StayQuote.class));
+    }
+
+    public Trip detail(UUID guest,UUID id) {
+        return db.sql("select b.*,s.*"+OWNED+" and b.id=:id").param("guest",guest).param("id",id)
+            .query(this::map).optional().orElseThrow(()->new AuthFailure(404,"RESOURCE_NOT_FOUND"));
+    }
+
+    public TripPage list(UUID guest,String group,String state,int page) {
+        var states=GROUPS.get(group);
+        if(!state.isEmpty()) states=GROUPS.values().stream().anyMatch(values->values.contains(state))?List.of(state):null;
+        if(page<0 || states==null) throw new AuthFailure(400,"VALIDATION_FAILED");
+        var filter=OWNED+" and state in (:states)";
+        var params=Map.of("guest",guest,"states",states);
+        var count=db.sql("select count(*)"+filter).params(params).query(Long.class).single();
+        var order=group.equals("UPCOMING")?"arrival asc":"created_at desc";
+        var items=db.sql("select b.*,s.*"+filter+" order by "+order+",b.id limit 10 offset :offset")
+            .params(params).param("offset",10L*page).query(this::map).list();
+        return new TripPage(items,page,10,count);
+    }
+}

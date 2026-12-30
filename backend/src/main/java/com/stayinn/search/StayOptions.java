@@ -17,12 +17,13 @@ import org.springframework.transaction.annotation.*;
 @Service
 @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
 @RequiredArgsConstructor
-class StayOptions {
+public class StayOptions {
     private final PublicHotel hotels;
     private final SearchInventory inventory;
     private final CouponService coupons;
+    private final tools.jackson.databind.ObjectMapper json;
 
-    record NightPrice(LocalDate date,String base,String override,String weekend,String surcharge,
+    public record NightPrice(LocalDate date,String base,String override,String weekend,String surcharge,
                       String reduction,String subtotal,String discount,String net,int gstPercent,String gst,String total) {
         static NightPrice of(SearchInventory.Stock stock,BigDecimal base,StayPricing.Night line) {
             return new NightPrice(stock.stayDate(),base.toPlainString(),stock.price()==null?null:stock.price().toPlainString(),
@@ -44,24 +45,24 @@ class StayOptions {
         }
     }
 
-    record RoomOption(UUID roomTypeId,String name,List<String> amenities,String totalPrice,String gst,List<NightPrice> nights) {}
+    public record RoomOption(UUID roomTypeId,String name,List<String> amenities,String totalPrice,String gst,List<NightPrice> nights) {}
     record RoomChoices(int room,UUID selected,List<RoomOption> options) {}
     record Snapshot(Criteria criteria,List<Offer> offers) {}
 
     // Validate the original numeric value before conversion to prevent fractional counts being truncated.
-    record RequestedRoom(@NotNull UUID roomTypeId,@NotNull @PositiveOrZero @Digits(integer=10,fraction=0) BigDecimal adults,
+    public record RequestedRoom(@NotNull UUID roomTypeId,@NotNull @PositiveOrZero @Digits(integer=10,fraction=0) BigDecimal adults,
                          @NotNull @PositiveOrZero @Digits(integer=10,fraction=0) BigDecimal children) {
         @JsonAnySetter public void unknown(String key,Object value) { throw new IllegalArgumentException(); }
     }
-    record QuoteRequest(@NotNull LocalDate checkIn,@NotNull LocalDate checkOut,
+    public record QuoteRequest(@NotNull LocalDate checkIn,@NotNull LocalDate checkOut,
                         @NotNull @Size(min=1,max=4) List<@Valid @NotNull RequestedRoom> rooms,
                         List<@NotNull UUID> amenityIds) {
         @JsonAnySetter public void unknown(String key,Object value) { throw new IllegalArgumentException(); }
     }
-    record StayQuote(UUID quoteId,UUID hotelId,LocalDate checkIn,LocalDate checkOut,
+    public record StayQuote(UUID quoteId,UUID hotelId,LocalDate checkIn,LocalDate checkOut,
                      List<RoomOption> rooms,String totalPrice,String gst) {}
 
-    record CouponPreview(String code,String discount,StayQuote original,StayQuote quote) {}
+    public record CouponPreview(String code,String discount,StayQuote original,StayQuote quote) {}
 
     CouponPreview preview(UUID guest,UUID hotel,String code,QuoteRequest request) {
         var original=quote(hotel,request);
@@ -82,7 +83,7 @@ class StayOptions {
             gst=gst.add(tax);
             rooms.add(new RoomOption(room.roomTypeId,room.name,room.amenities,price.toPlainString(),tax.toPlainString(),nights));
         }
-        var revised=new StayQuote(UUID.randomUUID(),hotel,request.checkIn,request.checkOut,rooms,total.toPlainString(),gst.toPlainString());
+        var revised=new StayQuote(identity(hotel,request,rooms,CouponTerms.normalize(code)),hotel,request.checkIn,request.checkOut,rooms,total.toPlainString(),gst.toPlainString());
         return new CouponPreview(CouponTerms.normalize(code),shares.stream().reduce(BigDecimal.ZERO,BigDecimal::add)
             .setScale(2,java.math.RoundingMode.HALF_UP).toPlainString(),original,revised);
     }
@@ -93,9 +94,26 @@ class StayOptions {
         var stay=read(hotel,request.checkIn,request.checkOut,parties,request.amenityIds);
         var match=Recommendation.match(stay.criteria.rooms(),stay.offers,required)
             .orElseThrow(()->new AuthFailure(409,"ROOMS_UNAVAILABLE"));
-        return new StayQuote(UUID.randomUUID(),hotel,request.checkIn,request.checkOut,
-            Arrays.stream(match.rooms()).map(StayOptions::option).toList(),
+        var rooms=Arrays.stream(match.rooms()).map(StayOptions::option).toList();
+        return new StayQuote(identity(hotel,request,rooms,""),hotel,request.checkIn,request.checkOut,rooms,
             match.total().toPlainString(),match.gst().toPlainString());
+    }
+
+    // A comparison token, never a source of authority. Include every selected room-night in order.
+    private UUID identity(UUID hotel,QuoteRequest request,List<RoomOption> rooms,String code) {
+        return UUID.nameUUIDFromBytes(json.writeValueAsBytes(List.of(hotel,request,rooms,code)));
+    }
+
+    @Transactional(propagation=Propagation.MANDATORY)
+    public StayQuote accepted(UUID guest,UUID hotel,QuoteRequest request,String code,UUID acceptedId) {
+        try {
+            var current=code==null?quote(hotel,request):preview(guest,hotel,code,request).quote();
+            if (!current.quoteId.equals(acceptedId)) throw new AuthFailure(409,"PRICE_CHANGED");
+            return current;
+        } catch (AuthFailure failure) {
+            if ("ROOMS_UNAVAILABLE".equals(failure.getMessage())) throw new AuthFailure(409,"SOLD_OUT");
+            throw failure;
+        }
     }
 
     private Snapshot read(UUID hotel,LocalDate start,LocalDate end,String[] rooms,List<UUID> amenities) {

@@ -1,13 +1,10 @@
-import { expect as baseExpect, test } from '@playwright/test';
+import { expect as baseExpect, test, Browser, APIRequestContext } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
 const expect=baseExpect.configure({timeout:20000});
 test.use({baseURL:'https://localhost:8444',actionTimeout:20000});
 
-test('TC-US06-01 Admin manages offers and Guest previews without a hold',async({browser,request})=>{
-  test.skip(!process.env.TEST_ADMIN_PASSWORD || process.env.STAYINN_COUPON_TEST!=='1',
-    'Use the isolated development stack with an existing Bay City hotel and two available Suites.');
-  test.setTimeout(180000);
+async function review(browser:Browser,request:APIRequestContext,free:boolean){
   const cities=await (await request.get('/api/v1/cities?search=Bay%20City&size=50')).json();
   const start=new Date(Date.now()+14*86400000);
   const date=(offset:number)=>new Date(start.getTime()+offset*86400000).toISOString().slice(0,10);
@@ -71,9 +68,13 @@ test('TC-US06-01 Admin manages offers and Guest previews without a hold',async({
   const click=async(name:string)=>admin.getByRole('button',{name,exact:true}).click();
   await click('Create coupon');
   await dialog.getByLabel('Coupon code').fill(code);
-  await dialog.getByLabel('Discount type').selectOption('PERCENT');
-  await dialog.getByLabel('Percentage (%)').fill('20');
-  await dialog.getByLabel('Maximum discount').fill('500');
+  if(free){
+    await dialog.getByLabel('Amount (₹)').fill('9999999');
+  } else {
+    await dialog.getByLabel('Discount type').selectOption('PERCENT');
+    await dialog.getByLabel('Percentage (%)').fill('20');
+    await dialog.getByLabel('Maximum discount').fill('500');
+  }
   await dialog.getByLabel('Minimum nights').fill('2');
   await dialog.getByLabel('Total uses').fill('1');
   await dialog.getByLabel('Activate on creation').check();
@@ -84,6 +85,14 @@ test('TC-US06-01 Admin manages offers and Guest previews without a hold',async({
   const row=admin.locator('tbody tr').filter({hasText:code});
   await expect(row).toContainText('0 used');
   const input=guest.getByLabel('Coupon code');
+  return {guest,admin,button,click,dialog,row,summary,input,code,total,date,before,availability,email};
+}
+
+test('TC-US06-01 Admin manages offers and Guest previews without a hold',async({browser,request})=>{
+  test.skip(!process.env.TEST_ADMIN_PASSWORD || process.env.STAYINN_COUPON_TEST!=='1',
+    'Use the isolated development stack with an existing Bay City hotel and two available Suites.');
+  test.setTimeout(180000);
+  const {guest,admin,button,click,dialog,row,summary,input,code,total,date,before,availability}=await review(browser,request,false);
   await input.fill(code.toLowerCase());
   await button('Apply coupon').click();
   await expect(summary).toContainText('₹500.00 off before GST');
@@ -127,6 +136,72 @@ test('TC-US06-01 Admin manages offers and Guest previews without a hold',async({
   await input.fill(code);
   await button('Apply coupon').click();
   await expect(summary).toContainText('Stay at least 2 nights');
+  await admin.close();
+  await guest.close();
+  expect(await (await request.get(availability)).json()).toEqual(before);
+});
+
+test('TC-US06-02 Book, reload and cancel desk and zero-due stays',async({browser,request})=>{
+  test.skip(!process.env.TEST_ADMIN_PASSWORD || process.env.STAYINN_BOOKING_TEST!=='1',
+    'Use the existing isolated hotel and test Admin.');
+  test.setTimeout(240000);
+  const {guest,admin,button,click,dialog,row,summary,code,date,before,availability,email}=await review(browser,request,true);
+  const stayUrl=guest.url();
+  const confirm=async(free:boolean)=>{
+    await button('Continue to checkout').click();
+    const checkout=guest.getByRole('dialog');
+    await expect(checkout.getByLabel('Account email')).toHaveValue(email);
+    await expect(checkout.getByLabel('Primary guest')).toHaveValue('Review Guest');
+    await expect(checkout).toContainText(free?'Nothing to pay':'Pay at Hotel');
+    await checkout.getByLabel('Additional guest names').fill('Guest Two');
+    await checkout.getByLabel('Special requests').fill('Quiet room');
+    await checkout.getByLabel('I accept').check();
+    await checkout.getByRole('button',{name:'Confirm booking'}).click();
+    await expect(guest.getByRole('heading',{name:'Booking confirmed'})).toBeVisible();
+    await expect(guest.getByText('Quiet room')).toBeVisible();
+    await expect(guest.getByText('Additional guests · Guest Two')).toBeVisible();
+    const reference=await guest.locator('main strong').filter({hasText:/STY-/}).first().innerText();
+    expect(reference).toMatch(/^STY-[A-Z0-9]{10}$/);
+    await guest.reload();
+    await expect(guest.getByText(reference,{exact:true})).toBeVisible();
+    if(free) await expect(guest.getByText('Amount due ₹0.00')).toBeVisible();
+    await guest.getByRole('link',{name:'My Trips',exact:true}).click();
+    await expect(guest.locator('article').filter({hasText:reference})).toBeVisible();
+    await guest.getByRole('link',{name:'View booking'}).click();
+    await button('Cancel booking').click();
+    const cancel=guest.getByRole('dialog');
+    await expect(cancel).toContainText('Refund ₹0.00');
+    await expect(cancel).toContainText('Amount due ₹0.00');
+    await expect(button('Confirm cancellation')).toBeDisabled();
+    await cancel.getByLabel('I accept').check();
+    await button('Confirm cancellation').click();
+    await expect(guest.getByRole('heading',{name:'Booking cancelled'})).toBeVisible();
+    await guest.getByRole('link',{name:/← My Trips/}).click();
+    await expect(guest.locator('article').filter({hasText:reference})).toContainText('CANCELLED');
+    for(const width of [360,768,1440]){
+      await guest.setViewportSize({width,height:850});
+      await expect.poll(()=>guest.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+  };
+  await confirm(false);
+  await guest.goto(stayUrl);
+  await button('Select Suite for room 1').click();
+  await expect(button('Remove Suite for room 1')).toBeVisible();
+  await button('Select Suite for room 2').click();
+  await guest.getByLabel('Check-out',{exact:true}).fill(date(4));
+  await expect(summary).toContainText(date(4));
+  await button('Continue to review').click();
+  await expect(summary).toContainText('online payment');
+  await expect(button('Continue to checkout')).toHaveCount(0);
+  await guest.getByLabel('Coupon code').fill(code);
+  await button('Apply coupon').click();
+  await expect(summary.locator('.total h3')).toHaveText('Stay total ₹0.00');
+  await confirm(true);
+  await click('Search');
+  await expect(row).toContainText('1 used · 0 reserved');
+  await row.getByText('Edit',{exact:true}).click();
+  await expect(dialog.getByLabel('Amount (₹)')).toBeDisabled();
+  await dialog.getByRole('button',{name:'Cancel'}).click();
   await admin.close();
   await guest.close();
   expect(await (await request.get(availability)).json()).toEqual(before);
