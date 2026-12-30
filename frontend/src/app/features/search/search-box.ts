@@ -5,7 +5,7 @@ import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, catchError, of, switchMap, timer } from 'rxjs';
 import { City } from '../../api';
-import { Discovery, dayAfter, defaults } from './discovery';
+import { Discovery, Party, dayAfter, defaults } from './discovery';
 
 @Component({
   selector:'stay-search',
@@ -30,6 +30,22 @@ import { Discovery, dayAfter, defaults } from './discovery';
         <label>Check-out<input name="departure" type="date" [min]="next()" [max]="latest()" [(ngModel)]="departure"/></label>
         <button class="primary" type="submit">Search hotels</button>
       </div>
+      <details>
+        <summary>{{rooms.length}} {{rooms.length===1?'room':'rooms'}} · {{guests()}} guests</summary>
+        @for(room of rooms; track $index; let i=$index) {
+          <fieldset class="party">
+            <legend>Room {{i+1}}</legend>
+            <label>Adults<input type="number" min="0" step="1" name="adults{{i}}" [(ngModel)]="room.adults"/></label>
+            <label>Children<input type="number" min="0" step="1" name="children{{i}}" [(ngModel)]="room.children"/></label>
+            @if (rooms.length>1) {
+              <button type="button" (click)="rooms.splice(i,1)">Remove room {{i+1}}</button>
+            }
+          </fieldset>
+        }
+        @if(rooms.length<4) {
+          <button type="button" (click)="rooms.push({adults:1,children:0})">Add room</button>
+        }
+      </details>
       @if(error()){ <p role="alert">{{error()}}</p> }
     </form>
   `
@@ -45,6 +61,8 @@ export class SearchBox {
   cityId='';
   arrival=this.dates.checkIn;
   departure=this.dates.checkOut;
+  rooms:Party[]=[];
+  guests() { return this.rooms.reduce((n,r)=>n+(r.adults||0)+(r.children||0),0); }
   cities=signal<City[]>([]);
   hint=signal('');
   error=signal('');
@@ -64,6 +82,11 @@ export class SearchBox {
       this.arrival=p.get('checkIn')??this.dates.checkIn;
       this.departure=p.get('checkOut')??this.dates.checkOut;
       this.cityId=p.get('cityId')??'';
+      this.rooms=p.getAll('room').slice(0,4).map(pair=>{
+        const [adults,children]=pair.split(',').map(Number);
+        return {adults,children};
+      });
+      if(!this.rooms.length) this.rooms.push({adults:2,children:0});
       this.text='';
       if(this.cityId) this.queries.next({text:'',restore:this.cityId});
     });
@@ -97,8 +120,14 @@ export class SearchBox {
     if(!this.arrival || this.arrival<this.dates.checkIn || !this.departure ||
       this.departure<this.next() || this.departure>this.latest())
       return this.error.set('Choose 1–30 nights with checkout within 180 days.');
+    if(this.rooms.some(r=>[r.adults,r.children].some(v=>!Number.isInteger(v)||v<0) || !r.adults&&!r.children)
+      || !this.rooms.some(r=>r.adults>0))
+      return this.error.set('Enter whole guest counts, at least one guest per room and one adult overall.');
     this.error.set('');
-    const queryParams={cityId:this.cityId,checkIn:this.arrival,checkOut:this.departure,room:['2,0'],page:0};
-    void this.router.navigate(['/search'],{queryParams,queryParamsHandling:'merge'});
+    const queryParams={cityId:this.cityId,checkIn:this.arrival,checkOut:this.departure,
+      room:this.rooms.map(r=>r.adults+','+r.children),page:0};
+    const url=this.router.createUrlTree(['/search'],{queryParams,queryParamsHandling:'merge'});
+    if(this.router.serializeUrl(url)===this.router.url) this.service.refresh.next();
+    else void this.router.navigateByUrl(url);
   }
 }

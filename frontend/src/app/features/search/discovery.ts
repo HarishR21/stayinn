@@ -1,10 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { ParamMap } from '@angular/router';
-import { EMPTY, expand, map, reduce } from 'rxjs';
+import { EMPTY, Subject, expand, map, reduce } from 'rxjs';
 import { CatalogService, SearchService, Amenity, City } from '../../api';
 
 export interface Party { adults: number; children: number }
-export interface Stay { cityId: string; checkIn: string; checkOut: string; room: string[] }
 export interface Filters { minPrice: string; maxPrice: string; minRating: string; amenityIds: string[] }
 
 export function dayAfter(date: string, days = 1) {
@@ -29,6 +28,7 @@ export function filters(params: ParamMap): Filters {
 
 @Injectable({providedIn:'root'})
 export class Discovery {
+  readonly refresh=new Subject<void>();
   private catalog = inject(CatalogService);
   private api = inject(SearchService);
 
