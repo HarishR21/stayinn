@@ -16,6 +16,10 @@ public class StayCapacity {
     // Types own disjoint physical rooms. Compute the maximum simultaneous demand
     // once per type, retaining even indirect conflicts with provisional stays.
     public Map<UUID,Integer> capacities(Map<UUID,Integer> limits, LocalDate start, LocalDate end) {
+        return capacities(limits,start,end,null);
+    }
+
+    public Map<UUID,Integer> capacities(Map<UUID,Integer> limits,LocalDate start,LocalDate end,UUID exclude) {
         var result = new HashMap<UUID,Integer>();
         if (limits.isEmpty()) return result;
         var rooms = new HashMap<UUID,List<UUID>>();
@@ -32,8 +36,9 @@ public class StayCapacity {
                     rs.getObject(3,LocalDate.class),rs.getObject(4,LocalDate.class)))).list();
         db.sql("""
             select type_id,id,room_id,arrival,departure,fixed from room_commitment
-            where type_id in (:ids) and released_at is null order by fixed desc,arrival,id
-            """).param("ids",limits.keySet()).query((rs,i) -> stays.computeIfAbsent(rs.getObject(1,UUID.class),
+            where type_id in (:ids) and released_at is null
+              and (cast(:exclude as uuid) is null or booking_id is distinct from :exclude) order by fixed desc,arrival,id
+            """).param("exclude",exclude).param("ids",limits.keySet()).query((rs,i) -> stays.computeIfAbsent(rs.getObject(1,UUID.class),
                 k -> new ArrayList<>()).add(new Stay(rs.getObject(2,UUID.class),rs.getObject(3,UUID.class),
                     rs.getObject(4,LocalDate.class),rs.getObject(5,LocalDate.class),0,0,rs.getBoolean(6)))).list();
         limits.forEach((id,limit) -> {
