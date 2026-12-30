@@ -20,6 +20,29 @@ import { AuthService, BookingsService, MovePreview, Trip } from '../../api';
       @if(!preview()){
         <button class="primary" [disabled]="busy()||!departure()||arrival()===trip().checkIn" (click)="review()">Review change</button>
       }
+      @if(preview()?.plan;as p){
+        <h3>Review your new stay</h3>
+        <dl class="settlement">
+          <dt>Original total</dt><dd>₹{{p.original?.totalPrice}}</dd>
+          @if(p.coupon){
+            <dt>{{p.coupon}} discount</dt><dd>₹{{p.oldDiscount}} → ₹{{p.newDiscount}}</dd>
+          }
+          <dt>New GST</dt><dd>₹{{p.replacement?.gst}}</dd>
+          <dt>New total</dt><dd>₹{{p.replacement?.totalPrice}}</dd>
+        </dl>
+        @if(p.coupon && p.newDiscount==='0.00'){<p>The coupon no longer reduces this price.</p>}
+        @if(p.deskBalance!=null){<p>Pay at Hotel · ₹{{p.deskBalance}} due on arrival</p>}
+        @else if(p.topUp!=='0.00'){
+          <p>Pay ₹{{p.topUp}} more. Your original dates remain confirmed until payment succeeds.
+            Complete payment within 10 minutes and before your original check-in.</p>
+        } @else if(p.refund!=='0.00'){<p>Refund ₹{{p.refund}} to your original payment after the move.</p>}
+        @else {<p>No additional payment or refund.</p>}
+        <label><input type="checkbox" [checked]="consent()" [disabled]="busy()"
+          (change)="consent.set($any($event.target).checked)"> I accept the new dates and price</label>
+        <button class="primary" [disabled]="busy()||!consent()" (click)="confirm()">
+          {{p.topUp==='0.00'?'Confirm date change':'Hold dates for payment'}}
+        </button>
+      }
       @if(error()){<p role="alert">{{error()}}</p>}
       <button [disabled]="busy()" (click)="modal.close()">Close</button>
     </dialog>
@@ -51,6 +74,21 @@ export class MoveDates {
     this.preview.set(null);
     this.consent.set(false);
     this.error.set('');
+  }
+  async confirm(){
+    const previewId=this.preview()?.previewId;
+    if(!previewId||!this.consent()||this.busy()) return;
+    this.busy.set(true);
+    try {
+      await firstValueFrom(this.auth.csrf().pipe(switchMap(()=>
+        this.api.changeDates(this.trip().bookingId!,{previewId,consent:true}))));
+      this.modal().nativeElement.close();
+      this.updated.emit();
+    } catch(e:any){
+      this.select(this.arrival());
+      this.error.set(e.status===409?'Availability or price changed. Review the change again.':
+        'Could not confirm the move. Check My Trips before retrying.');
+    } finally { this.busy.set(false); }
   }
   async review(){
     if(this.busy()||!this.departure()) return;

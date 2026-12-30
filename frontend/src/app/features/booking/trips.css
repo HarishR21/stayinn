@@ -20,5 +20,7 @@ dialog { max-height:90dvh; overflow:auto; }
 [role=alert],button.danger { color:#a11c2a; }
 dialog { margin:auto; width:min(92vw,30rem); padding:1.5rem; border-radius:1rem; color:inherit; }
 dialog::backdrop { background:#08204288; }
+dialog input[type=date] { display:block; max-width:100%; padding:.55rem; font:inherit; border:1px solid #568fcb; border-radius:.4rem; }
+dialog input[readonly] { background:#edf6ff; }
 dialog label { display:block; margin:1rem 0; }
 dialog button { margin:.4rem .4rem 0 0; }
