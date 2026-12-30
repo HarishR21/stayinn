@@ -17,12 +17,12 @@ import org.springframework.transaction.annotation.*;
 @Service
 @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
 @RequiredArgsConstructor
-class StayOptions {
+public class StayOptions {
     private final PublicHotel hotels;
     private final SearchInventory inventory;
     private final CouponService coupons;
 
-    record NightPrice(LocalDate date,String base,String override,String weekend,String surcharge,
+    public record NightPrice(LocalDate date,String base,String override,String weekend,String surcharge,
                       String reduction,String subtotal,String discount,String net,int gstPercent,String gst,String total) {
         static NightPrice of(SearchInventory.Stock stock,BigDecimal base,StayPricing.Night line) {
             return new NightPrice(stock.stayDate(),base.toPlainString(),stock.price()==null?null:stock.price().toPlainString(),
@@ -44,24 +44,24 @@ class StayOptions {
         }
     }
 
-    record RoomOption(UUID roomTypeId,String name,List<String> amenities,String totalPrice,String gst,List<NightPrice> nights) {}
+    public record RoomOption(UUID roomTypeId,String name,List<String> amenities,String totalPrice,String gst,List<NightPrice> nights) {}
     record RoomChoices(int room,UUID selected,List<RoomOption> options) {}
     record Snapshot(Criteria criteria,List<Offer> offers) {}
 
     // Validate the original numeric value before conversion to prevent fractional counts being truncated.
-    record RequestedRoom(@NotNull UUID roomTypeId,@NotNull @PositiveOrZero @Digits(integer=10,fraction=0) BigDecimal adults,
+    public record RequestedRoom(@NotNull UUID roomTypeId,@NotNull @PositiveOrZero @Digits(integer=10,fraction=0) BigDecimal adults,
                          @NotNull @PositiveOrZero @Digits(integer=10,fraction=0) BigDecimal children) {
         @JsonAnySetter public void unknown(String key,Object value) { throw new IllegalArgumentException(); }
     }
-    record QuoteRequest(@NotNull LocalDate checkIn,@NotNull LocalDate checkOut,
+    public record QuoteRequest(@NotNull LocalDate checkIn,@NotNull LocalDate checkOut,
                         @NotNull @Size(min=1,max=4) List<@Valid @NotNull RequestedRoom> rooms,
                         List<@NotNull UUID> amenityIds) {
         @JsonAnySetter public void unknown(String key,Object value) { throw new IllegalArgumentException(); }
     }
-    record StayQuote(UUID quoteId,UUID hotelId,LocalDate checkIn,LocalDate checkOut,
+    public record StayQuote(UUID quoteId,UUID hotelId,LocalDate checkIn,LocalDate checkOut,
                      List<RoomOption> rooms,String totalPrice,String gst) {}
 
-    record CouponPreview(String code,String discount,StayQuote original,StayQuote quote) {}
+    public record CouponPreview(String code,String discount,StayQuote original,StayQuote quote) {}
 
     CouponPreview preview(UUID guest,UUID hotel,String code,QuoteRequest request) {
         var original=quote(hotel,request);
