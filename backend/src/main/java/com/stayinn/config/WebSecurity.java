@@ -33,7 +33,7 @@ class WebSecurity {
                     "/v3/api-docs", "/v3/api-docs/**", "/actuator/health/**", "/actuator/metrics/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/password-resets",
                     "/api/v1/password-resets/complete").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/csrf","/api/v1/cities","/api/v1/amenities").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/csrf","/api/v1/cities","/api/v1/amenities","/api/v1/hotels").permitAll()
                 .requestMatchers(HttpMethod.POST,"/api/v1/cities","/api/v1/cities/*/deactivate",
                     "/api/v1/amenities").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PATCH,"/api/v1/cities/*","/api/v1/amenities/*").hasRole("ADMIN")

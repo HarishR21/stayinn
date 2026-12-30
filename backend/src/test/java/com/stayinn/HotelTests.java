@@ -389,6 +389,71 @@ class HotelTests {
         return hotel;
     }
 
+    LocalDate arrival=LocalDate.now(ZoneId.of("Asia/Kolkata")).plusWeeks(1)
+        .with(java.time.temporal.TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY));
+
+    org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder search(String... rooms) {
+        return get(root+"hotels").param("cityId",city.toString()).param("checkIn",arrival.toString())
+            .param("checkOut",arrival.plusDays(2).toString()).param("room",rooms);
+    }
+
+    @Test void liveSearchTotalsAndAmenities() throws Exception {
+        var spa=amenities.create(admin,new NewAmenity("Spa "+admin,Scope.ROOM_TYPE)).id();
+        var standard=new UnitType("Standard","View","3000",3,2,2,List.of(),List.of(),
+            List.of(new RoomNumber("1",null),new RoomNumber("2",null)));
+        var deluxe=new UnitType("Deluxe","View","4500",3,2,2,List.of(spa),List.of(),
+            List.of(new RoomNumber("3",null),new RoomNumber("4",null)));
+        UUID h=submissions.submit(owner,null,input(List.of("upload:0"),List.of(standard,deluxe),null),List.of(photo())).hotelId();
+        mvc.perform(search("2,0")).andExpect(jsonPath("$.totalElements").value(0));
+        reviews.decide(admin,h,0,null);
+        var type=db.sql("select id from room_type where hotel_id=? and name='Standard'").param(h).query(UUID.class).single();
+        mvc.perform(search("2,0","0,2").param("amenityIds",shared.toString()).param("minPrice","13440.00"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].totalPrice").value("13440.00"))
+            .andExpect(jsonPath("$.items[0].gst").value("1440.00")).andExpect(jsonPath("$.items[0].address").value("Bay Road"))
+            .andExpect(jsonPath("$.items[0].cover").exists()).andExpect(jsonPath("$.items[0].reviewCount").value(0))
+            .andExpect(jsonPath("$.items[0].ownerId").doesNotExist());
+        mvc.perform(search("3,0","1,0")).andExpect(jsonPath("$.totalElements").value(0));
+        db.sql("update nightly_inventory set held=1 where type_id=? and stay_date=?").params(type,arrival.plusDays(1)).update();
+        mvc.perform(search("2,0","1,0")).andExpect(jsonPath("$.items[0].totalPrice").value("16800.00"))
+            .andExpect(jsonPath("$.items[0].gst").value("1800.00"))
+            .andExpect(jsonPath("$.items[0].recommendation[1].name").value("Standard"));
+        mvc.perform(search("2,0","1,0").param("amenityIds",spa.toString()))
+            .andExpect(jsonPath("$.items[0].totalPrice").value("20160.00"));
+        mvc.perform(search("2,0","1,0").param("amenityIds",spa.toString()).param("maxPrice","20000"))
+            .andExpect(jsonPath("$.totalElements").value(0));
+        assertEquals(0,count("select count(*) from room_commitment where type_id=?",type));
+        db.sql("insert into price_override values (?,?,4000)").params(type,arrival).update();
+        mvc.perform(search("2,0")).andExpect(jsonPath("$.items[0].totalPrice").value("7840.00"));
+        db.sql("update hotel set status='SUSPENDED' where id=?").param(h).update();
+        mvc.perform(search("2,0")).andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test void searchBoundariesAndContinuity() throws Exception {
+        var h=approved();
+        var type=db.sql("select id from room_type where hotel_id=?").param(h).query(UUID.class).single();
+        mvc.perform(get(root+"hotels")).andExpect(status().isBadRequest());
+        for(String room:List.of("1","0,2","-1,1","0,0","a,b"))
+            mvc.perform(search(room)).andExpect(status().isBadRequest());
+        for(String room:List.of("5,0","4,4","6,2")) mvc.perform(search(room)).andExpect(jsonPath("$.totalElements").value(1));
+        for(String room:List.of("5,4","2,5")) mvc.perform(search(room)).andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(search("1,0").param("minRating","4")).andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(search("1,0").param("maxPrice","1.001")).andExpect(status().isBadRequest());
+        mvc.perform(search("1,0").param("sort","name,asc")).andExpect(status().isBadRequest());
+        mvc.perform(search("1,0").param("minPrice","2").param("maxPrice","1")).andExpect(status().isBadRequest());
+        db.sql("update room_type set max_adults=4 where id=?").param(type).update();
+        mvc.perform(search("5,0")).andExpect(jsonPath("$.totalElements").value(0));
+        db.sql("insert into physical_room(id,hotel_id,type_id,number) values (?,?,?,'002')")
+            .params(UUID.randomUUID(),h,type).update();
+        db.sql("update nightly_inventory set total=2,blocked=1 where type_id=?").param(type).update();
+        int offset=0;
+        for(var room:db.sql("select id from physical_room where type_id=?").param(type).query(UUID.class).list()) {
+            var start=arrival.plusDays(offset++);
+            db.sql("insert into room_block(id,room_id,starts,ends,reason,actor_id,created_at) values (?,?,?,?,'repair',?,now())")
+                .params(UUID.randomUUID(),room,start,start.plusDays(1),owner).update();
+        }
+        mvc.perform(search("2,0")).andExpect(jsonPath("$.totalElements").value(0));
+    }
+
     TypeEdit managed(long version,String name,int adults,List<String> refs) {
         return new TypeEdit(version,name,"View","8900.55",8,adults,4,true,List.of(shared),refs);
     }

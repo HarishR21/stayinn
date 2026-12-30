@@ -50,6 +50,14 @@ Open [StayInn](https://localhost:8443), [About](https://localhost:8443/about), [
 
 See [the settings template](infrastructure/.env.example). TLS_DIR holds localhost.crt and localhost.key. HTTPS_PORT and MAILPIT_PORT select loopback ports. DB_USER and DB_PASSWORD initialize PostgreSQL. Compose supplies DB_URL, the development profile, SMTP_HOST and SMTP_PORT. MINIO_ROOT_USER, MINIO_ROOT_PASSWORD and MINIO_BUCKET initialize private development storage. The pinned Bitnami legacy MinIO package is for isolated development only. Supply hosted storage, SMTP, OTP, test payment and demo credentials separately when those features arrive.
 
+## Try live hotel search
+
+Use the catalog and hotel approval instructions below to publish a hotel with an active room. On [Home](https://localhost:8443), type part of the city or state and choose a suggestion. Select dates and expand the room summary for up to four rooms. Enter guests per room, including at least one adult across the stay.
+
+Search compares the cheapest available combination at each hotel. Totals include GST before coupons. Filter by price, rating or amenities, then share the results URL. A refresh reads current inventory and rates. On mobile, use **Filters** and **Apply filters**. Search reserves nothing.
+
+Hotels show **New** until reviews are published. Any minimum rating excludes unrated hotels. Details and manual room selection follow in US05-02. The isolated hotel browser journey also covers live search and a Partner inventory change.
+
 ## Try Guest registration
 
 Run the settings script again on an existing scaffold checkout to add OTP_SECRET, a random 32-byte hex key outside Git. Existing passwords and certificates are retained. Rebuild the local stack as above.

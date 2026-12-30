@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.8 |
+| Version | 1.9 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -112,6 +112,10 @@ See [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java), [
 
 [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) covers API-PRC-01 to 03 and AC-INV-03 with PostgreSQL fixtures for held and sold nights, concurrent edits, ownership, rate history and current base restoration. [Rate editor tests](../../frontend/src/app/features/inventory/rates.spec.ts) and [TC-US04-03](../../frontend/e2e/hotel.spec.ts) cover Friday selection, range preview, confirmation and removal. Verify guest search and quote calculations in US05-01 and US05-02 and real booking snapshots in US06-02.
 
+### US05-01 verification scope
+
+[HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java), [SearchTests](../../backend/src/test/java/com/stayinn/search/SearchTests.java) and [StayPricingTests](../../backend/src/test/java/com/stayinn/pricing/StayPricingTests.java) cover API-SRC-01, occupancy, whole-stay matching, rating fixtures, ordering, price adjustments and GST. [Angular tests](../../frontend/src/app/features/search/search.spec.ts), [shared navigation](../../frontend/e2e/search.spec.ts) and the [live hotel journey](../../frontend/e2e/hotel.spec.ts) exercise AC-SRC-01 to 07. See DEC-253 to 255. Complete Back from details in US05-02, real coupon and booking replay for AC-PRC-03 in EP-06 and published ratings in US09-01.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -126,3 +130,4 @@ See [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java), [
 | 1.6 | 2026-12-30 | Harish R | Trace room management tests and deferred integrations. |
 | 1.7 | 2026-12-30 | Harish R | Trace availability, maintenance and repeatable daily preparation. |
 | 1.8 | 2026-12-30 | Harish R | Trace nightly override tests and dependent pricing checks. |
+| 1.9 | 2026-12-30 | Harish R | Trace live hotel search tests and later integrations. |
