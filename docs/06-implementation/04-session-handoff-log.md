@@ -271,3 +271,9 @@ Short chronological log so each new Codex conversation knows where the previous 
 - Resume after SES-038 on feature/ep07-payments-and-trip-changes. T25 db8b45d corrects rejected-refund recovery under ERR-034. T26 6e1cc84 adds provider browser coverage and README instructions. See DEC-265/266, backend booking/, HotelTests, frontend/e2e/coupons.spec.ts and the US07-01 verification record. T27 records completion.
 - Maven 136/136 plus two focused reruns, Angular 97/97, API consistency, production build, regular Chromium 8 enabled, isolated 4/4, separate interrupted-payment recovery, HTTPS and restart persistence passed. Razorpay Test Mode only. The isolated stack is stopped with a confirmed test stay retained 45 days out from this run. Leave volumes, ignored credentials and untracked frontend/public/test/ intact.
 - Discuss US07-02 Refund settlement next on the same branch. Cover multiple portions, fresh consent, failure and duplicate outcomes. US07-03 owns replacement holds. No merge yet. Image boundaries and search burst remain release checks.
+
+### SES-040 - 2026-12-30 - US07-02 complete · Harish R
+
+- Continue on feature/ep07-payments-and-trip-changes. DEC-267, V18 and PaidBalance allocate refunds latest payment first. API-CAN-01/02 require consent for the current allocation. API-PAY-03 lists independent refunds. See ERR-035 and T17 a9fdb24 in 01-implementation-status.md for TC-US07-02 results.
+- Razorpay Test Mode verified single-payment cancellation through processing and restart. HotelTests#settlement* covers multi-payment fixtures. Regular Compose healthy on 8443. Isolated stack stopped with data preserved.
+- Discuss US07-03 Move dates before editing. Include replacement holds, top-up expiry and cheaper moves using the existing refund commitments. Keep EP-03/04 real-image boundaries and EP-05 burst verification for release testing.

@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | API-001 |
 | Status | Approved |
-| Version | 1.9 |
+| Version | 1.10 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -169,9 +169,9 @@ API-SRC-04 requires CSRF and a JSON body with `checkIn`, `checkOut`, optional `a
 | API-BKG-03 | GET | `/api/v1/bookings/{bookingId}` | G | Read own snapshot, allowed actions, balance, deadline, move and refund progress. |
 | API-PAY-01 | POST | `/api/v1/bookings/{bookingId}/payment-attempts` | G | Start a Razorpay test order for an eligible original hold or date change difference. |
 | API-PAY-02 | POST | `/api/v1/payment-attempts/{attemptId}/verify` | G | Submit checkout evidence. Verify the provider result server-side and reconcile once. |
-| API-PAY-03 | GET | `/api/v1/bookings/{bookingId}/payments` | G | Read attempt outcomes and linked refund amounts and statuses. |
-| API-CAN-01 | GET | `/api/v1/bookings/{bookingId}/cancellation-preview` | G | Preview the exact refund, retained charge and outstanding balance for the whole booking. |
-| API-CAN-02 | POST | `/api/v1/bookings/{bookingId}/cancel` | G | Revalidate consent, cancel once and release applicable capacity and coupon reservation. |
+| API-PAY-03 | GET | `/api/v1/bookings/{bookingId}/payments` | G | Read own attempts and applied flags. Each receipt has a newest-first refunds array with references, amounts, reasons, statuses, timestamps and failure details. Legacy scalar fields show the latest refund. |
+| API-CAN-01 | GET | `/api/v1/bookings/{bookingId}/cancellation-preview` | G | Preview collected and previouslyCommitted amounts, retained charge, refund, amountDue and latest-first portions with paymentId and amount. INR strings. Valid for five minutes subject to revalidation. |
+| API-CAN-02 | POST | `/api/v1/bookings/{bookingId}/cancel` | G | Revalidate previewId and consent. Reject changed allocations or charges with 409 PREVIEW_STALE. Cancel once, release capacity and any reserved coupon, and commit each refundable portion. Return trip totals collected, refundCommitted, refunded, retainedCharge and amountDue. |
 | API-CHG-01 | POST | `/api/v1/bookings/{bookingId}/date-change-previews` | G | Quote a new arrival for the original duration, including coupon eligibility and settlement. |
 | API-CHG-02 | POST | `/api/v1/bookings/{bookingId}/change-dates` | G | Apply the accepted move or hold replacement capacity pending a top-up. |
 | API-REV-02 | POST | `/api/v1/bookings/{bookingId}/reviews` | G | Publish one immutable rating and optional text after checkout. |
@@ -235,3 +235,4 @@ Serve Swagger UI assets and configuration through the same proxy under [ARC-006]
 | 1.7 | 2026-12-30 | Harish R | Document preview, confirmation, revisions and removal for US04-03. |
 | 1.8 | 2026-12-30 | Harish R | Specify live public search parameters, recommendations and results for US05-01. |
 | 1.9 | 2026-12-30 | Harish R | Document public details, review pages, constrained choices and provisional quotes. |
+| 1.10 | 2026-12-30 | Harish R | Describe cancellation allocation and independent refund history. |
