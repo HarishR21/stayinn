@@ -688,6 +688,130 @@ class HotelTests {
             .param(next).query(String.class).single());
     }
 
+    @Autowired com.stayinn.booking.Cancellation cancellation;
+    @Autowired com.stayinn.booking.NoShows noShows;
+
+    @Test void bookingCancelPreviewReplayAndCouponRetention() throws Exception {
+        setupBooking();
+        var code=offer(1,1,"1000");
+        var id=booked(checkout(arrival,2,code));
+        var path="bookings/"+id;
+        var other=login(UUID.randomUUID(),"GUEST","ACTIVE");
+        mvc.perform(get(root+path+"/cancellation-preview").cookie(other)).andExpect(status().isNotFound());
+        var preview=mvc.perform(get(root+path+"/cancellation-preview").cookie(customer))
+            .andExpect(jsonPath("$.refund").value("0.00")).andExpect(jsonPath("$.amountDue").value("0.00"))
+            .andReturn().getResponse();
+        String token=json.readTree(preview.getContentAsString()).get("previewId").asString();
+        change(customer,path+"/cancel",Map.of("previewId",token,"consent",false)).andExpect(status().isBadRequest());
+        var stale=cancellation.preview(buyer,id);
+        db.sql("update cancellation_preview set expires_at=now() where id=?").param(stale.previewId()).update();
+        assertEquals("PREVIEW_STALE",assertThrows(AuthFailure.class,()->cancellation.cancel(buyer,id,stale.previewId())).getMessage());
+        for(int i=0;i<2;i++)
+            change(customer,path+"/cancel",Map.of("previewId",token,"consent",true)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("CANCELLED")).andExpect(jsonPath("$.amountDue").value("0.00"));
+        assertEquals(0,count("select sum(sold) from nightly_inventory where type_id=?",unit));
+        assertEquals(1,count("select count(*) from coupon_use where state='CONSUMED' and booking_id=?",id));
+        assertEquals(2,count("select count(*) from booking_history where booking_id=?",id));
+        assertEquals(1,trips.list(buyer,"OTHERS","",0).totalElements());
+        assertEquals(0,trips.list(buyer,"UPCOMING","",0).totalElements());
+    }
+
+    @Test void bookingNoShowSweepAndCutoff() throws Exception {
+        setupBooking();
+        var id=booked(checkout(arrival,3,null));
+        var preview=cancellation.preview(buyer,id);
+        cancellation.noShow(buyer,id);
+        assertEquals("CONFIRMED",trips.detail(buyer,id).state());
+        db.sql("update booked_stay set no_show_at=now()-interval '1 day' where booking_id=?").param(id).update();
+        assertFalse(trips.detail(buyer,id).canCancel());
+        assertEquals("INVALID_TRANSITION",assertThrows(AuthFailure.class,()->cancellation.cancel(buyer,id,preview.previewId())).getMessage());
+        noShows.sweep();
+        noShows.sweep();
+        assertEquals("NO_SHOW",trips.detail(buyer,id).state());
+        assertEquals("5600.00",trips.detail(buyer,id).amountDue());
+        assertEquals(1,count("select sum(sold) from nightly_inventory where type_id=?",unit));
+        assertEquals(1,count("select count(*) from booking_history where actor_type='SYSTEM' and booking_id=?",id));
+        assertEquals(1,count("select count(*) from notification_event where event_type='BOOKING_NO_SHOW' and target_id=?",id));
+    }
+
+    @Test void bookingAllTripGroupsAndZeroCancellation() throws Exception {
+        setupBooking();
+        var id=booked(checkout(arrival,4,offer(1,1,"999999")));
+        var preview=cancellation.preview(buyer,id);
+        assertEquals("0.00",preview.amountDue());
+        cancellation.cancel(buyer,id,preview.previewId());
+        assertEquals(0,count("select sum(sold) from nightly_inventory where type_id=?",unit));
+        var groups=Map.of("PENDING_PAYMENT","PENDING","CONFIRMED","UPCOMING","CHECKED_IN","ACTIVE",
+            "CHECKED_OUT","PAST","CANCELLED","OTHERS","EXPIRED","OTHERS","NO_SHOW","OTHERS");
+        for(var entry:groups.entrySet()){
+            db.sql("update booked_stay set state=? where booking_id=?").params(entry.getKey(),id).update();
+            for(String group:new HashSet<>(groups.values()))
+                assertEquals(group.equals(entry.getValue())?1:0,trips.list(buyer,group,"",0).totalElements());
+            if(entry.getKey().equals("CHECKED_IN")) assertThrows(AuthFailure.class,()->cancellation.preview(buyer,id));
+        }
+    }
+
+    @Test void bookingFourRoomsThirtyNightsAndDates() throws Exception {
+        setupBooking();
+        for(int i=1;i<=3;i++) inventory.room(owner,property,null,new RoomEdit((long)i,unit,"10"+i,null,true));
+        var today=LocalDate.now(ZoneId.of("Asia/Kolkata"));
+        var rooms=List.of(Map.of("roomTypeId",unit,"adults",5,"children",0),
+            Map.of("roomTypeId",unit,"adults",4,"children",4),Map.of("roomTypeId",unit,"adults",6,"children",2),
+            Map.of("roomTypeId",unit,"adults",1,"children",0));
+        var stay=Map.of("checkIn",today.plusDays(150),"checkOut",today.plusDays(180),"rooms",rooms);
+        var code=offer(1,1,"9999999");
+        var preview=change(customer,"coupon-previews",Map.of("hotelId",property,"code",code,"stay",stay))
+            .andExpect(status().isOk()).andReturn().getResponse();
+        var body=checkout(arrival,1,null);
+        body.put("quoteId",json.readTree(preview.getContentAsString()).get("quote").get("quoteId").asString());
+        body.put("method","ZERO_DUE");
+        body.put("coupon",code);
+        for(var dates:List.of(new int[]{-1,1},new int[]{151,181},new int[]{1,32},new int[]{2,2})){
+            body.put("stay",Map.of("checkIn",today.plusDays(dates[0]),"checkOut",today.plusDays(dates[1]),"rooms",rooms));
+            reserve(customer,UUID.randomUUID(),body).andExpect(status().isBadRequest());
+        }
+        body.put("stay",Map.of("checkIn",today.plusDays(150),"checkOut",today.plusDays(180),
+            "rooms",Collections.nCopies(5,rooms.getFirst())));
+        reserve(customer,UUID.randomUUID(),body).andExpect(status().isBadRequest());
+        body.put("stay",stay);
+        var id=booked(body);
+        assertEquals(4,count("select count(distinct room_id) from room_commitment where booking_id=?",id));
+        assertEquals(120,count("select sum(sold) from nightly_inventory where type_id=?",unit));
+        var saved=trips.detail(buyer,id);
+        db.sql("update room_type set base_price=999 where id=?").param(unit).update();
+        assertEquals(saved.quote(),trips.detail(buyer,id).quote());
+    }
+
+    @Autowired org.springframework.context.ApplicationContext context;
+    @Autowired org.springframework.transaction.support.TransactionTemplate bookingTx;
+
+    @Test void bookingCancellationTimeBoundaries() throws Exception {
+        setupBooking();
+        var id=booked(checkout(arrival,2,null));
+        var zone=ZoneId.of("Asia/Kolkata");
+        var noon=arrival.atTime(12,0).atZone(zone).toInstant();
+        var cutoff=arrival.atTime(23,59).atZone(zone).toInstant();
+        var clock=mock(Clock.class);
+        var service=new com.stayinn.booking.Cancellation(db,clock,
+            context.getBean(com.stayinn.booking.BookingInventory.class),context);
+        bookingTx.executeWithoutResult(tx->{
+            when(clock.instant()).thenReturn(noon.minusSeconds(86401));
+            var free=service.preview(buyer,id);
+            assertEquals("0.00",free.retained());
+            when(clock.instant()).thenReturn(noon.minusSeconds(86400));
+            assertEquals("PREVIEW_STALE",assertThrows(AuthFailure.class,()->service.cancel(buyer,id,free.previewId())).getMessage());
+            assertEquals("5600.00",service.preview(buyer,id).amountDue());
+            when(clock.instant()).thenReturn(cutoff.minusSeconds(1));
+            var late=service.preview(buyer,id);
+            when(clock.instant()).thenReturn(cutoff);
+            assertEquals("INVALID_TRANSITION",assertThrows(AuthFailure.class,()->service.cancel(buyer,id,late.previewId())).getMessage());
+            when(clock.instant()).thenReturn(cutoff.minusSeconds(1));
+            service.cancel(buyer,id,late.previewId());
+        });
+        assertEquals("5600.00",trips.detail(buyer,id).amountDue());
+        assertEquals(0,count("select sum(sold) from nightly_inventory where type_id=?",unit));
+    }
+
     @Test void exactRoomQuoteRepricesWithoutHolds() throws Exception {
         var h=approved();
         var type=db.sql("select id from room_type where hotel_id=?").param(h).query(UUID.class).single();

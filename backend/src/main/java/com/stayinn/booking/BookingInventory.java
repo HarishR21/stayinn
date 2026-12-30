@@ -13,7 +13,7 @@ import tools.jackson.databind.ObjectMapper;
 
 @Component
 @RequiredArgsConstructor
-class BookingInventory {
+public class BookingInventory {
     private final JdbcClient db;
     private final NightlyStock stock;
     private final ObjectMapper json;
