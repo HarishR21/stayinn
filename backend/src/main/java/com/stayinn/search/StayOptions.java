@@ -90,8 +90,19 @@ public class StayOptions {
 
     StayQuote quote(UUID hotel,QuoteRequest request) {
         var parties=request.rooms.stream().map(r->r.adults+","+r.children).toArray(String[]::new);
+        return matchQuote(hotel,request,read(hotel,request.checkIn,request.checkOut,parties,request.amenityIds));
+    }
+
+    @Transactional(propagation=Propagation.MANDATORY)
+    public StayQuote replacement(UUID booking,UUID hotel,UUID city,QuoteRequest request) {
+        var parties=request.rooms.stream().map(r->r.adults+","+r.children).toArray(String[]::new);
+        var q=Criteria.parse(city,request.checkIn,request.checkOut,parties,null,null,null,List.of(),"totalPrice,asc",0);
+        var offers=inventory.load(q,hotel,booking).stream().findFirst().map(SearchInventory.Candidate::offers).orElse(List.of());
+        return matchQuote(hotel,request,new Snapshot(q,offers));
+    }
+
+    private StayQuote matchQuote(UUID hotel,QuoteRequest request,Snapshot stay) {
         var required=request.rooms.stream().map(RequestedRoom::roomTypeId).toArray(UUID[]::new);
-        var stay=read(hotel,request.checkIn,request.checkOut,parties,request.amenityIds);
         var match=Recommendation.match(stay.criteria.rooms(),stay.offers,required)
             .orElseThrow(()->new AuthFailure(409,"ROOMS_UNAVAILABLE"));
         var rooms=Arrays.stream(match.rooms()).map(StayOptions::option).toList();
