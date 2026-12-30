@@ -101,4 +101,15 @@ public class NightlyRates {
             on conflict(type_id,stay_date) do update set price=excluded.price
             """).params(type,revision).update();
     }
+
+    @Transactional
+    public void remove(UUID actor,UUID type,LocalDate start,LocalDate end,long version,long rateVersion,
+                       boolean confirmed) {
+        var current=locked(actor,type,start,end,version,rateVersion);
+        if (current.overrides.isEmpty()) return;
+        if (!confirmed) throw new AuthFailure(409,"RATE_CONFIRMATION");
+        record(actor,type,current,current.overrides.keySet().stream().sorted().toList(),null);
+        db.sql("delete from price_override where type_id=? and stay_date>=? and stay_date<?")
+            .params(type,start,end).update();
+    }
 }
