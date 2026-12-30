@@ -132,3 +132,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-026 — Editing occupancy raced the second room render
 
 2026-12-30 · Harish R · TC-US05-01 filled the last adult control before Room 2 appeared, leaving Room 1 empty. Scope both controls to the Room 2 fieldset and verify the guest total before submitting. All three isolated Chromium tests passed in frontend/e2e/catalog.spec.ts and hotel.spec.ts.
+
+### ERR-027 — Angular home render timed out during coverage
+
+2026-12-30 · Harish R · frontend/src/app/app.spec.ts exceeded five seconds during the full suite under local memory pressure. Rerunning npm test -- --watch=false --coverage with VITEST_MAX_WORKERS=1 passed 85/85 without changing the timeout. Limit parallel workers on constrained machines.

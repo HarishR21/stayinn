@@ -428,6 +428,59 @@ class HotelTests {
         mvc.perform(get(path)).andExpect(status().isNotFound());
     }
 
+    @Autowired com.stayinn.coupon.CouponService coupons;
+
+    @Test void couponPreviewWithoutReservations() throws Exception {
+        var h=approved();
+        var type=db.sql("select id from room_type where hotel_id=?").param(h).query(UUID.class).single();
+        db.sql("update room_type set base_price=4000 where id=?").param(type).update();
+        var guest=UUID.randomUUID();
+        var cookie=login(guest,"GUEST","ACTIVE");
+        var code=h.toString().substring(0,12);
+        var terms=new com.stayinn.coupon.CouponTerms(com.stayinn.coupon.CouponTerms.Kind.PERCENT,
+            "20","500","4000",1,null,null,2,1);
+        var coupon=coupons.create(admin,code,terms,true);
+        var room=Map.of("roomTypeId",type,"adults",2,"children",0);
+        var body=new HashMap<String,Object>();
+        body.put("stay",Map.of("checkIn",arrival,"checkOut",arrival.plusDays(1),"rooms",List.of(room)));
+        body.put("hotelId",h);
+        body.put("code",code);
+        var path=root+"coupon-previews";
+        mvc.perform(post(path).cookie(cookie)).andExpect(status().isForbidden());
+        mvc.perform(post(path).with(csrf())).andExpect(status().isUnauthorized());
+        for (var other:List.of(reviewer,partner))
+            mvc.perform(post(path).with(csrf()).cookie(other)).andExpect(status().isForbidden());
+        for (int i=0;i<2;i++)
+            mvc.perform(post(path).with(csrf()).cookie(cookie).contentType("application/json").content(json.writeValueAsBytes(body)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.discount").value("500.00"))
+                .andExpect(jsonPath("$.quote.rooms[0].nights[0].discount").value("500.00"))
+                .andExpect(jsonPath("$.quote.totalPrice").value("3920.00"))
+                .andExpect(jsonPath("$.original.totalPrice").value("4480.00"));
+        assertEquals(0,count("select count(*) from coupon_use where coupon_id=?",coupon.id()));
+        assertEquals(0,count("select sum(held+sold) from nightly_inventory where type_id=?",type));
+        assertEquals(0,count("select count(*) from room_commitment where type_id=?",type));
+        db.sql("insert into coupon_use values (?,?,?,'RESERVED',now()+interval '1 minute')")
+            .params(UUID.randomUUID(),coupon.id(),guest).update();
+        mvc.perform(post(path).with(csrf()).cookie(cookie).contentType("application/json").content(json.writeValueAsBytes(body)))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COUPON_UNAVAILABLE"));
+        db.sql("update coupon_use set expires_at=now() where coupon_id=?").param(coupon.id()).update();
+        mvc.perform(post(path).with(csrf()).cookie(cookie).contentType("application/json").content(json.writeValueAsBytes(body)))
+            .andExpect(status().isOk());
+        coupons.activate(admin,coupon.id(),1,false);
+        mvc.perform(post(path).with(csrf()).cookie(cookie).contentType("application/json").content(json.writeValueAsBytes(body)))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COUPON_UNAVAILABLE"));
+        body.put("code",code+",ABC");
+        mvc.perform(post(path).with(csrf()).cookie(cookie).contentType("application/json").content(json.writeValueAsBytes(body)))
+            .andExpect(status().isBadRequest());
+        body.put("code","FREE"+code);
+        coupons.create(admin,"FREE"+code,new com.stayinn.coupon.CouponTerms(com.stayinn.coupon.CouponTerms.Kind.FLAT,
+            "50000",null,null,null,null,null,null,null),true);
+        body.put("stay",Map.of("checkIn",arrival,"checkOut",arrival.plusDays(4),"rooms",List.of(room)));
+        mvc.perform(post(path).with(csrf()).cookie(cookie).contentType("application/json").content(json.writeValueAsBytes(body)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.quote.totalPrice").value("0.00"))
+            .andExpect(jsonPath("$.quote.gst").value("0.00"));
+    }
+
     @Test void exactRoomQuoteRepricesWithoutHolds() throws Exception {
         var h=approved();
         var type=db.sql("select id from room_type where hotel_id=?").param(h).query(UUID.class).single();

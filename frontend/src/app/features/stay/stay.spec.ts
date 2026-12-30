@@ -3,7 +3,7 @@ import { signal } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { firstValueFrom, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
-import { AuthService, DiscoveryService, StayQuote } from '../../api';
+import { AuthService, DiscoveryService, GuestCouponsService, StayQuote } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
 import { Picker, fromSearch } from './picker';
 import { Gallery } from './gallery';
@@ -23,7 +23,7 @@ describe('Stay details and quote',()=>{
   const saved={id,search:{page:1},selection:{...initial,choices:['A']},signature:signature(quote),total:quote.totalPrice};
   const page={profile:{id,name:'Bay'},types:[{id:'A',description:'Sea view'}],gallery:[{id:'cover'},{id:'room',typeId:'A'}]};
   function setup(resume?:string) {
-    const api={details:vi.fn(()=>of(page)),reviews:vi.fn().mockReturnValue(of({items:[]})),
+    const api={preview:vi.fn(),details:vi.fn(()=>of(page)),reviews:vi.fn().mockReturnValue(of({items:[]})),
       available:vi.fn().mockReturnValue(of([{room:1,options:[option]}])),quote:vi.fn().mockReturnValue(of(quote))};
     const session=signal({role:'GUEST',status:'ACTIVE'});
     TestBed.configureTestingModule({providers:[provideRouter([]),{provide:StayService,useValue:api},
@@ -149,11 +149,63 @@ describe('Stay details and quote',()=>{
     expect(reviews.componentInstance.error()).toBe(false);
   });
 
+  it('applies, replaces and removes a coupon without losing rooms',()=>{
+    const {api}=setup();
+    const f=TestBed.createComponent(Stay);
+    f.detectChanges();
+    const stay=f.componentInstance;
+    stay.update(request);
+    stay.review();
+    const revised={...quote,totalPrice:'0.00',gst:'0.00'};
+    api.preview.mockReturnValue(of({code:'FREE',original:quote,quote:revised,discount:'4830.00'}));
+    stay.apply(' free ');
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('FREE applied');
+    expect(stay.displayed()).toEqual(revised);
+    stay.removeCoupon();
+    expect(stay.displayed()).toEqual(quote);
+    stay.apply('TWO CODES');
+    expect(api.preview).toHaveBeenCalledTimes(1);
+    api.preview.mockReturnValue(throwError(()=>({status:409,error:{detail:'Expired'}})));
+    stay.apply('OLD');
+    expect(stay.couponError()).toBe('Expired');
+    expect(stay.request).toEqual(request);
+    expect(stay.displayed()).toEqual(quote);
+  });
+
+  it('cancels stale previews and rechecks underlying price changes',()=>{
+    const {api}=setup();
+    const stay=TestBed.createComponent(Stay).componentInstance;
+    stay.update(request);
+    stay.review();
+    const pending=new Subject();
+    api.preview.mockReturnValueOnce(pending).mockReturnValueOnce(of({}));
+    stay.apply('SAVE');
+    stay.apply('NEXT');
+    expect(pending.observed).toBe(false);
+    expect(stay.couponError()).toContain('incomplete');
+    const changed={...quote,totalPrice:'5500.00'};
+    api.preview.mockReturnValueOnce(of({code:'SAVE',original:changed,quote,discount:'1.00'}));
+    api.quote.mockReturnValueOnce(of(changed));
+    stay.apply('SAVE');
+    expect(stay.previous()).toBe(quote.totalPrice);
+    expect(stay.applied()).toBeNull();
+    expect(stay.reviewing()).toBe(false);
+    stay.review();
+    api.preview.mockReturnValueOnce(pending);
+    stay.apply('SAVE');
+    stay.update(null);
+    expect(pending.observed).toBe(false);
+    expect(stay.checking()).toBe(false);
+  });
+
   it('encodes indexed selections and obtains CSRF before the quote',async()=>{
     const api={stayOptions:vi.fn(()=>of([])),quoteStay:vi.fn(()=>of(quote)),publishedReviews:vi.fn(()=>of({})),
       publishedHotel:vi.fn(()=>of(page))};
     const csrf=new Subject();
+    const coupons={previewCoupon:vi.fn(()=>of({}))};
     TestBed.configureTestingModule({providers:[{provide:DiscoveryService,useValue:api},
+      {provide:GuestCouponsService,useValue:coupons},
       {provide:AuthService,useValue:{csrf:()=>csrf}}]});
     const service=TestBed.inject(StayService);
     await firstValueFrom(service.available(id,'start','end',['2,0','0,1'],[],['','A']));
@@ -162,6 +214,11 @@ describe('Stay details and quote',()=>{
     expect(api.quoteStay).not.toHaveBeenCalled();
     csrf.next({});
     expect(await result).toEqual(quote);
+    const preview=firstValueFrom(service.preview(id,request,'SAVE'));
+    expect(coupons.previewCoupon).not.toHaveBeenCalled();
+    csrf.next({});
+    await preview;
+    expect(coupons.previewCoupon).toHaveBeenCalledWith({hotelId:id,stay:request,code:'SAVE'});
     await firstValueFrom(service.details(id));
     await firstValueFrom(service.reviews(id,0));
   });

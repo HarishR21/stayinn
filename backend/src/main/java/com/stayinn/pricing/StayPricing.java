@@ -29,7 +29,12 @@ public final class StayPricing {
         amount = amount.add(surcharge);
         var reduction = !arrival.isAfter(today.plusDays(2)) && sold * 2L < sellable
             ? amount.multiply(new BigDecimal("0.10")) : BigDecimal.ZERO;
-        amount = amount.subtract(reduction);
+        return settle(start,weekend,surcharge,reduction,discount);
+    }
+
+    public static Night settle(BigDecimal start,BigDecimal weekend,BigDecimal surcharge,BigDecimal reduction,
+                               BigDecimal discount) {
+        var amount=start.add(weekend).add(surcharge).subtract(reduction);
         if (discount.signum() < 0 || discount.compareTo(amount) > 0) throw new IllegalArgumentException();
         var net = amount.subtract(discount).setScale(2, HALF_UP);
         var rate = BigDecimal.valueOf(band(net),2);

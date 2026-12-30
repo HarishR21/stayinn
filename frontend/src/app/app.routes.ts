@@ -14,6 +14,7 @@ export const routes: Routes = [
   { path:'partner/hotels/:id/edit', canActivate:[partnerGuard], canDeactivate:[(view:{canLeave():boolean})=>view.canLeave()],
     title:'Edit hotel | StayInn', loadComponent:()=>import('./features/hotel/editor') },
   { path:'partner/hotels/:id/correct', canActivate:[partnerGuard], title:'Correct listing | StayInn', loadComponent:()=>import('./features/hotel/wizard') },
+  { path:'admin/coupons', canActivate:[adminGuard], title:'Coupons | StayInn', loadComponent:()=>import('./features/coupons/coupons') },
   { path:'admin/catalogs', canActivate:[adminGuard], title:'Catalogs | StayInn', loadComponent:()=>import('./features/catalog/catalogs') },
   { path:'partner/hotels/:id', canActivate:[partnerGuard], title:'Hotel details | StayInn', loadComponent:()=>import('./features/hotel/detail') },
   { path:'partner/hotels', canActivate:[partnerGuard], title:'My hotels | StayInn', loadComponent:()=>import('./features/partner/hotels') },
