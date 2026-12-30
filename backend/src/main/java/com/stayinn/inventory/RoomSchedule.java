@@ -121,8 +121,8 @@ class RoomSchedule {
         var alternatives=db.sql("""
             select m.id as move,c.id as commitment,c.move_id is not null as extra,m.arrival,m.departure
             from room_commitment c join stay_move m on m.booking_id=c.booking_id
-            where c.type_id=? and c.released_at is null and m.status='HELD'
-            """).param(type).query(Replacement.class).list();
+            where c.type_id=? and c.released_at is null and m.status='HELD' and m.expires_at>?
+            """).params(type,Timestamp.from(clock.instant())).query(Replacement.class).list();
         if(alternatives.isEmpty()) return;
         var plans=new HashMap<UUID,Map<UUID,Replacement>>();
         for(var row:alternatives)
@@ -150,7 +150,8 @@ class RoomSchedule {
         for (Stay stay:stays) {
             var available=new ArrayList<UUID>();
             for (UUID room:rooms) {
-                if (arriving.contains(stay.id) && occupied.contains(room)) continue;
+                // Search probes have no persisted commitment identity.
+                if (stay.id!=null && arriving.contains(stay.id) && occupied.contains(room)) continue;
                 if (stay.fixed && !room.equals(stay.roomId)) continue;
                 if (blocks.stream().anyMatch(b->b.roomId.equals(room) && b.overlaps(stay))) continue;
                 if (room.equals(stay.roomId)) available.addFirst(room);
