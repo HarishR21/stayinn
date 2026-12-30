@@ -10,6 +10,7 @@
       @for(size of [10,25,50];track size){<option [ngValue]="size">{{size}}</option>}
     </select></label>
     <button matButton="filled" [disabled]="busy()">Search</button>
+    <button type="button" matButton="outlined" [disabled]="busy()" (click)="open()">Create coupon</button>
   </form>
   @if(error()){<p role="alert" class="error">{{error()}}</p>}
   @if(notice()){<p role="status">{{notice()}}</p>}
@@ -17,7 +18,7 @@
   @if(data();as result){
     @if(result.items?.length){
       <table aria-label="Coupons">
-        <thead><tr><th>Code and discount</th><th>Eligibility</th><th>Usage</th></tr></thead>
+        <thead><tr><th>Code and discount</th><th>Eligibility</th><th>Usage</th><th>Actions</th></tr></thead>
         <tbody>
         @for(row of result.items;track row.id){
           @let t=row.terms!;
@@ -30,6 +31,10 @@
             <td>{{t.minimum?'Minimum ₹'+t.minimum:'No minimum spend'}}<br>
               {{t.nights??1}} night(s) minimum<small>Per Guest · {{t.guestLimit??'Unlimited'}}</small></td>
             <td>{{row.consumed}} used · {{row.reserved}} reserved<small>Total limit · {{t.totalLimit??'Unlimited'}}</small></td>
+            <td><div class="actions">
+              <button class="link" [disabled]="busy()" (click)="open(row)">Edit</button>
+              <button class="link" [disabled]="busy()" (click)="open(row,true)">{{row.active?'Deactivate':'Activate'}}</button>
+            </div></td>
           </tr>
         }
         </tbody>
@@ -42,3 +47,38 @@
     } @else {<p>No coupons found.</p>}
   }
 </section>
+<dialog #dialog aria-labelledby="coupon-title" (cancel)="busy()?$event.preventDefault():null">
+  <form [formGroup]="form" (ngSubmit)="save()">
+    @if(transition()){
+      <h2 id="coupon-title">{{selected()?.active?'Deactivate':'Activate'}} {{selected()?.code}}?</h2>
+      <p>{{selected()?.active?'New applications will stop. Existing bookings keep their price.':'Guests can apply this code during its validity period.'}}</p>
+    } @else {
+      <h2 id="coupon-title">{{selected()?'Edit '+selected()?.code:'Create coupon'}}</h2>
+      @if(!selected()){
+        <label>Coupon code<input formControlName="code" maxlength="32" autofocus required></label>
+        <small>Use 3–32 letters, digits, hyphens or underscores. The code cannot change after creation.</small>
+      }
+      @if(selected()?.locked){<p>Financial terms are locked after the first reservation or redemption.</p>}
+      <fieldset [disabled]="!!selected()?.locked">
+        <label>Discount type<select formControlName="kind"><option value="FLAT">Flat amount</option><option value="PERCENT">Percentage</option></select></label>
+        <label>{{form.controls.kind.value==='FLAT'?'Amount (₹)':'Percentage (%)'}}<input formControlName="amount" inputmode="decimal" required></label>
+        @if(form.controls.kind.value==='PERCENT'){
+          <label>Maximum discount (₹)<input formControlName="cap" inputmode="decimal" required></label>
+        }
+        <label>Minimum spend (₹)<input formControlName="minimum" inputmode="decimal" placeholder="No minimum"></label>
+        <label>Minimum nights<input formControlName="nights" inputmode="numeric" placeholder="1"></label>
+      </fieldset>
+      <fieldset>
+        <label>Starts at (IST)<input type="datetime-local" step="any" formControlName="startsAt"></label>
+        <label>Ends at (IST)<input type="datetime-local" step="any" formControlName="endsAt"></label>
+        <label>Total uses<input formControlName="totalLimit" inputmode="numeric" placeholder="Unlimited"></label>
+        <label>Uses per Guest<input formControlName="guestLimit" inputmode="numeric" placeholder="Unlimited"></label>
+      </fieldset>
+      <small>Leave dates and limits blank for no restriction. The end time is excluded.</small>
+      @if(!selected()){<label><input type="checkbox" formControlName="active">Activate on creation</label>}
+    }
+    @if(dialogError()){<p class="error" role="alert">{{dialogError()}}</p>}
+    <button matButton="filled" [disabled]="busy()">{{transition()?'Confirm':'Save coupon'}}</button>
+    <button type="button" class="link" [disabled]="busy()" (click)="dialog.close()">Cancel</button>
+  </form>
+</dialog>
