@@ -23,11 +23,11 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, inventory, discovery, pricing, coupons, online, desk and zero-due bookings, My Trips, cancellation and no-shows verified locally | Extended refund settlement, trip changes, desk operations, other features, seed and hosting pending. |
+| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, inventory, discovery, pricing, coupons, online, desk and zero-due bookings, My Trips, cancellation and no-shows verified locally | Trip changes, desk operations, other features, seed and hosting pending. |
 
 ## Implementation queue
 
-**Next** Discuss US07-02 Refund settlement on feature/ep07-payments-and-trip-changes before editing. EP-07 remains open.
+**Next** Discuss US07-03 Move dates on feature/ep07-payments-and-trip-changes before editing. EP-07 remains open.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -48,7 +48,8 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US06-01 | Done | TC-US06-01 passed locally. See SES-035 and dependent booking checks below. |
 | US06-02 | Done | TC-US06-02 and both EP-06 journeys passed locally. See SES-036, SES-037 and the remaining payment and front-desk checks below. |
 | US07-01 | Done | See SES-039 for provider verification and post-restart results. |
-| US07-02 through US10-02 | Planned | Follow the backlog in order. |
+| US07-02 | Done | TC-US07-02 passed locally. See SES-040 and the verification below. |
+| US07-03 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
@@ -232,3 +233,10 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - Maven offline verify with jacoco.append=false passed 136/136. Measure-BackendCoverage.ps1 reported 2499/2607 overall (95.86%) and 2158/2226 business lines (96.95%). After tightening AC-PAY-02 to INR 5,000.00, HotelTests.onlineExpiryRacesCaptureAndRecovery and onlineRefundRejectionAndRetry passed 2/2 separately. npm.cmd run api:check passed on the final export. Angular 97/97 and production build from SES-038 remain applicable.
 - Regular npx.cmd playwright test e2e --workers=1 with STAYINN_RESTART_CHECK=1 passed 8/8 enabled tests with six gated skips. Both restart checks passed. All four HTTPS routes returned 200 after applying the corrected image. Isolated e2e/coupons.spec.ts passed 4/4 with coupon, booking, payment, Razorpay and capture flags. TC-US07-01 exercised the test checkout modal, signed verification, paid cancellation, release, full refund and reload. With STAYINN_RECONCILE_TEST=1, blocking verification recovered a confirmed INR 22,178.46 stay through the worker in 2.9 minutes.
 - Razorpay Test Mode reported one matching processed INR 20,162.24 refund for each of three cancelled test stays. Restarting the isolated backend preserved the three completed refunds, zero remaining commitments for those cancellations, two commitments for the recovered stay and one confirmation per booking. Stopped isolated services without removing volumes. All five regular services healthy. No real money moved.
+
+### US07-02 verification complete · Harish R · 2026-12-30
+
+- BR-REF-01 and DEC-267. Maven offline verify passed 141/141 before the final two integration cases. scripts/Measure-BackendCoverage.ps1 reported 2565/2671 overall (96.03%) and 2224/2290 business lines (97.12%). HotelTests#settlement* then passed all six including both additions after ERR-035.
+- SettlementTests and HotelTests exercise the exact 24-hour cutoff, stale consent, desk amounts, cancellation races and retries with earlier refunds. settlementTwoRoomsWholeStayOnly verifies INR 9,000 paid, 5,600 retained and 3,400 refundable. Multiple payments use PostgreSQL fixtures and simulated gateway responses pending US07-03.
+- Angular passed 100/100 across 18 files with 2643/2804 lines (94.25%). Production build, npm.cmd run api:check and Compose builds passed. Regular Chromium passed eight with seven gated skips, including successful Partner and registration restarts among the eight. HTTPS returned 200 for /, /about, /swagger-ui.html and /v3/api-docs.
+- Isolated frontend/e2e/coupons.spec.ts passed 4/4. TC-US07-02 used a simulated stale response, fresh consent and one Razorpay Test Mode capture and processed refund of INR 20,162.24. Restart preserved four cancelled stays with one processed transition each and no active commitments, plus the prior confirmed stay with two commitments. Isolated services stopped with volumes preserved. All five regular services healthy.
