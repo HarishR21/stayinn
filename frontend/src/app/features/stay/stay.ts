@@ -7,7 +7,8 @@ import { GuestAccess } from '../../core/guest-access';
 import { saveStay, signature, takeStay } from './resume';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, Subject, catchError, startWith, switchMap } from 'rxjs';
-import { HotelPage, QuoteRequest, StayQuote } from '../../api';
+import { CouponPreview, HotelPage, QuoteRequest, StayQuote } from '../../api';
+import { Subscription } from 'rxjs';
 import { Breakdown } from './breakdown';
 import { StayService } from './stay-service';
 
@@ -52,11 +53,60 @@ export default class Stay {
   readonly summary=viewChild<ElementRef<HTMLElement>>('summary');
   readonly guest=computed(()=>this.access.session()?.role==='GUEST' && this.access.session()?.status==='ACTIVE');
   readonly reviewing=signal(false);
+  readonly applied=signal<CouponPreview|null>(null);
+  readonly displayed=computed(()=>this.guest()?this.applied()?.quote??this.quote():this.quote());
+  readonly couponError=signal('');
+  readonly checking=signal(false);
+  private preview?:Subscription;
+  private untilDestroyed=takeUntilDestroyed<CouponPreview>();
+
+  removeCoupon(){
+    this.preview?.unsubscribe();
+    this.checking.set(false);
+    this.applied.set(null);
+    this.couponError.set('');
+  }
+
+  apply(code:string){
+    const body=this.request,original=this.quote();
+    if(!this.guest()||!this.reviewing()||!body||!original) return;
+    this.removeCoupon();
+    code=code.trim();
+    if(!/^[a-zA-Z0-9_-]{3,32}$/.test(code)){
+      this.couponError.set('Enter one code with 3–32 letters, digits, hyphens or underscores.');
+      return;
+    }
+    this.checking.set(true);
+    this.preview=this.api.preview(this.id,body,code).pipe(this.untilDestroyed).subscribe({
+      next:result=>{
+        this.checking.set(false);
+        const q=result.quote;
+        if(!result.original||!result.discount||result.code!==code.toUpperCase()||!q?.quoteId||
+           !q.totalPrice||!q.gst||q.hotelId!==this.id||q.checkIn!==body.checkIn||q.checkOut!==body.checkOut||
+           q.rooms?.length!==body.rooms.length||q.rooms.some((r,i)=>r.roomTypeId!==body.rooms[i].roomTypeId||!r.nights?.length)){
+          this.couponError.set('The preview was incomplete. Please retry.');
+          return;
+        }
+        if(signature(result.original)!==signature(original)){
+          this.review();
+          return;
+        }
+        this.applied.set(result);
+      },
+      error:err=>{
+        this.checking.set(false);
+        if(err.error?.code==='ROOMS_UNAVAILABLE'||err.status===404) this.review();
+        else if(err.status===401||err.status===403) this.access.expire();
+        else this.couponError.set(err.error?.detail??'Could not check this coupon. Try again.');
+      }
+    });
+  }
   readonly previous=signal('');
   private compare=this.saved ? {signature:this.saved.signature,total:this.saved.total}:null;
   private continuing=!!this.saved;
 
   update(request:QuoteRequest|null){
+    this.removeCoupon();
     if(this.request && !request){
       this.continuing=false;
       this.compare=null;

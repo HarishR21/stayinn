@@ -30,7 +30,7 @@
       @else if(quoteError()){
         <p role="alert">{{quoteError()}}</p>
         <button (click)="picker.check()">Refresh availability</button>
-      } @else if(quote(); as q){
+      } @else if(displayed(); as q){
         <p>{{q.checkIn}} → {{q.checkOut}}</p>
         @for(room of q.rooms; track $index; let i=$index){
           <article>
@@ -39,6 +39,24 @@
             <strong>₹{{room.totalPrice}}</strong>
             <night-breakdown [room]="room"/>
           </article>
+        }
+        @if(guest()&&reviewing()){
+          <form class="coupon" (submit)="$event.preventDefault();apply(code.value)">
+            <label for="coupon-code">Coupon code</label>
+            <input #code id="coupon-code" maxlength="32" autocomplete="off" [disabled]="checking()"
+              (input)="removeCoupon()" placeholder="Enter one code">
+            <div>
+              <button type="submit" [disabled]="checking()">{{checking()?'Checking…':'Apply coupon'}}</button>
+              @if(applied()||checking()){
+                <button type="button" (click)="removeCoupon();code.value='';code.focus()">Remove coupon</button>
+              }
+            </div>
+            @if(couponError()){<p role="alert">{{couponError()}}</p>}
+            @if(applied();as offer){
+              <p role="status">{{offer.code}} applied · ₹{{offer.discount}} off before GST</p>
+              <small>Original total ₹{{quote()?.totalPrice}}. Coupon availability is checked again at booking.</small>
+            }
+          </form>
         }
         <div class="total">
           <h3>Stay total ₹{{q.totalPrice}}</h3>
@@ -64,7 +82,7 @@
         </div>
       } @else { <p>Select a room type for each room to see the full quote.</p> }
     </aside>
-    @if(quote(); as q){
+    @if(displayed(); as q){
       <button class="mobile-total primary" (click)="focusSummary()">₹{{q.totalPrice}} · View stay summary</button>
     }
   </div>
