@@ -483,6 +483,98 @@ class HotelTests {
             .andExpect(jsonPath("$.quote.gst").value("0.00"));
     }
 
+    @Autowired com.stayinn.booking.BookingService bookings;
+    @Autowired com.stayinn.booking.Trips trips;
+    UUID buyer=UUID.randomUUID();
+    Cookie customer;
+    UUID property,unit;
+
+    void setupBooking() throws Exception {
+        customer=login(buyer,"GUEST","ACTIVE");
+        property=approved();
+        unit=db.sql("select id from room_type where hotel_id=?").param(property).query(UUID.class).single();
+        db.sql("update room_type set base_price=5000 where id=?").param(unit).update();
+    }
+
+    Map<String,Object> selection(LocalDate start,int nights,UUID type,int adults,int children) {
+        return Map.of("checkIn",start,"checkOut",start.plusDays(nights),
+            "rooms",List.of(Map.of("roomTypeId",type,"adults",adults,"children",children)));
+    }
+
+    Map<String,Object> checkout(LocalDate start,int nights,String code) throws Exception {
+        var stay=selection(start,nights,unit,2,0);
+        var quote=code==null?change(customer,"hotels/"+property+"/quotes",stay)
+            :change(customer,"coupon-previews",Map.of("hotelId",property,"code",code,"stay",stay));
+        var data=json.readTree(quote.andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        if(code!=null) data=data.get("quote");
+        var body=new HashMap<String,Object>();
+        body.put("hotelId",property);
+        body.put("stay",stay);
+        body.put("primaryName","Guest One");
+        body.put("mobile","0123456789");
+        body.put("consent",true);
+        body.put("quoteId",data.get("quoteId").asString());
+        body.put("method",data.get("totalPrice").asString().equals("0.00")?"ZERO_DUE":"PAY_AT_HOTEL");
+        if(code!=null) body.put("coupon",code);
+        return body;
+    }
+
+    ResultActions reserve(Cookie user,UUID key,Object body) throws Exception {
+        return mvc.perform(post(root+"bookings").cookie(user).header("Idempotency-Key",key).with(csrf())
+            .contentType("application/json").content(json.writeValueAsBytes(body)));
+    }
+
+    UUID booked(Map<String,Object> body) throws Exception {
+        var response=reserve(customer,UUID.randomUUID(),body).andExpect(status().isCreated())
+            .andExpect(jsonPath("$.state").value("CONFIRMED")).andReturn().getResponse();
+        return UUID.fromString(json.readTree(response.getContentAsString()).get("bookingId").asString());
+    }
+
+    @Test void bookingDeskAndOwnership() throws Exception {
+        setupBooking();
+        var body=checkout(arrival,2,null);
+        var id=booked(body);
+        var path=root+"bookings/"+id;
+        mvc.perform(get(path).cookie(customer)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.bookingReference").value(org.hamcrest.Matchers.matchesPattern("STY-[A-Z2-9]{10}")))
+            .andExpect(jsonPath("$.amountDue").value("11200.00")).andExpect(jsonPath("$.email").value(buyer+"@example.test"));
+        mvc.perform(get(root+"bookings").cookie(customer)).andExpect(jsonPath("$.totalElements").value(1));
+        var other=login(UUID.randomUUID(),"GUEST","ACTIVE");
+        mvc.perform(get(path).cookie(other)).andExpect(status().isNotFound());
+        mvc.perform(get(root+"bookings").cookie(other)).andExpect(jsonPath("$.totalElements").value(0));
+        assertEquals("1500.00",db.sql("select commission::text from booked_stay where booking_id=?").param(id).query(String.class).single());
+        assertEquals(2,count("select sum(sold) from nightly_inventory where type_id=?",unit));
+        assertEquals(1,count("select count(*) from booking_history where booking_id=?",id));
+        assertEquals(4,count("select count(*) from notification_delivery d join notification_event e on d.event_id=e.id where e.target_id=?",id));
+        for(var account:List.of(buyer,owner))
+            change(reviewer,"users/"+account+"/deactivate",Map.of("reason","Paused")).andExpect(status().isConflict());
+        change(customer,"users/"+buyer+"/deactivate",Map.of("currentPassword",password)).andExpect(status().isConflict());
+        reserve(customer,UUID.randomUUID(),body).andExpect(jsonPath("$.code").value("GUEST_OVERLAP"));
+        booked(checkout(arrival.plusDays(2),3,null));
+    }
+
+    @Test void bookingValidationAndStalePrice() throws Exception {
+        setupBooking();
+        var body=checkout(arrival,1,null);
+        mvc.perform(post(root+"bookings").cookie(customer)).andExpect(status().isForbidden());
+        mvc.perform(get(root+"bookings")).andExpect(status().isUnauthorized());
+        for(var denied:List.of(partner,reviewer)) reserve(denied,UUID.randomUUID(),body).andExpect(status().isForbidden());
+        for(var entry:Map.<String,Object>of("primaryName"," ","mobile","123","consent",false,"guestId",owner,
+                "occupants",List.of("Two","Three"),"method","ZERO_DUE","requests","x".repeat(501)).entrySet()) {
+            var invalid=new HashMap<>(body);
+            invalid.put(entry.getKey(),entry.getValue());
+            reserve(customer,UUID.randomUUID(),invalid).andExpect(status().isBadRequest());
+        }
+        reserve(customer,UUID.randomUUID(),checkout(arrival,4,null)).andExpect(status().isBadRequest());
+        db.sql("update room_type set base_price=7000 where id=?").param(unit).update();
+        reserve(customer,UUID.randomUUID(),body).andExpect(jsonPath("$.code").value("PRICE_CHANGED"));
+        for(int[] party:List.of(new int[]{5,4},new int[]{2,5},new int[]{0,1})) {
+            body.put("stay",selection(arrival,1,unit,party[0],party[1]));
+            reserve(customer,UUID.randomUUID(),body).andExpect(status().is4xxClientError());
+        }
+        assertEquals(0,count("select count(*) from booking where guest_id=?",buyer));
+    }
+
     @Test void exactRoomQuoteRepricesWithoutHolds() throws Exception {
         var h=approved();
         var type=db.sql("select id from room_type where hotel_id=?").param(h).query(UUID.class).single();
