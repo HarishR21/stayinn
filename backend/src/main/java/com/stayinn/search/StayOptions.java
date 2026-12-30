@@ -13,7 +13,7 @@ class StayOptions {
     private final SearchInventory inventory;
 
     record RoomOption(UUID roomTypeId,String name,List<String> amenities,String totalPrice,String gst) {}
-    record RoomChoices(int room,List<RoomOption> options) {}
+    record RoomChoices(int room,UUID selected,List<RoomOption> options) {}
     record Snapshot(Criteria criteria,List<Offer> offers) {}
 
     Snapshot read(UUID hotel,LocalDate start,LocalDate end,String[] rooms,List<UUID> amenities) {
@@ -29,12 +29,45 @@ class StayOptions {
             offer.total().toPlainString(),offer.gst().toPlainString());
     }
 
-    List<RoomChoices> available(Snapshot stay) {
+    // Keep the largest still-feasible subset of explicit choices. Never fill an empty slot.
+    private UUID[] retain(Snapshot stay,List<String> selected) {
+        int size=stay.criteria.rooms().size();
+        var requested=new UUID[size];
+        int mask=0;
+        for (String entry:selected) {
+            if (!entry.matches("[1-4]:[a-fA-F0-9-]{36}")) throw Criteria.invalid();
+            int i=entry.charAt(0)-'1';
+            if (i>=size || requested[i]!=null) throw Criteria.invalid();
+            try { requested[i]=UUID.fromString(entry.substring(2)); }
+            catch (IllegalArgumentException ex) { throw Criteria.invalid(); }
+            mask|=1<<i;
+        }
+        var best=new UUID[size];
+        int kept=0;
+        for (int subset=1;subset<=mask;subset++) {
+            if ((subset & mask)!=subset || Integer.bitCount(subset)<=kept) continue;
+            var required=requested.clone();
+            for (int i=0;i<size;i++) if ((subset & (1<<i))==0) required[i]=null;
+            if (Recommendation.match(stay.criteria.rooms(),stay.offers,required).isPresent()) {
+                best=required;
+                kept=Integer.bitCount(subset);
+            }
+        }
+        return best;
+    }
+
+    List<RoomChoices> available(Snapshot stay,List<String> selected) {
+        var retained=retain(stay,selected==null?List.of():selected);
         var result=new ArrayList<RoomChoices>();
-        for (var party:stay.criteria.rooms()) {
-            var options=stay.offers.stream().filter(o->party.fits(o.type().maxOccupancy(),
-                o.type().maxAdults(),o.type().maxChildren())).map(StayOptions::option).toList();
-            result.add(new RoomChoices(result.size()+1,options));
+        for (int i=0;i<retained.length;i++) {
+            var required=retained.clone();
+            var options=new ArrayList<RoomOption>();
+            for (var offer:stay.offers) {
+                required[i]=offer.type().id();
+                if (Recommendation.match(stay.criteria.rooms(),stay.offers,required).isPresent())
+                    options.add(option(offer));
+            }
+            result.add(new RoomChoices(i+1,retained[i],options));
         }
         return result;
     }

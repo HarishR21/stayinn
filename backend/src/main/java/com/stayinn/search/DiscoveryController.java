@@ -20,11 +20,13 @@ public class DiscoveryController {
 
     @GetMapping("/availability")
     @Operation(summary="API-SRC-03 Live choices per room for the full stay",
-        description="Use ordered room=adults,children pairs and optional repeated amenityIds. Checkout is exclusive.")
+        description="Use ordered room=adults,children pairs, optional repeated amenityIds and selected=1:typeUUID pairs. "
+            + "Room numbers start at one. Only explicit choices can be retained. Checkout is exclusive.")
     public List<StayOptions.RoomChoices> stayOptions(@PathVariable UUID hotelId,@RequestParam LocalDate checkIn,
         @RequestParam LocalDate checkOut,@RequestParam String[] room,
-        @RequestParam(required=false) List<UUID> amenityIds,HttpServletRequest request) {
-        return stays.available(stays.read(hotelId,checkIn,checkOut,request.getParameterValues("room"),amenityIds));
+        @RequestParam(required=false) List<UUID> amenityIds,@RequestParam(required=false) List<String> selected,
+        HttpServletRequest request) {
+        return stays.available(stays.read(hotelId,checkIn,checkOut,request.getParameterValues("room"),amenityIds),selected);
     }
 
     public record PublishedReview(String firstName,String stayMonth,int rating,String text) {}
