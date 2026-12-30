@@ -15,6 +15,18 @@ import org.springframework.web.bind.annotation.*;
 public class DiscoveryController {
     private final PublicHotel hotels;
 
+    public record PublishedReview(String firstName,String stayMonth,int rating,String text) {}
+    public record ReviewPage(List<PublishedReview> items,int page,int size,String sort,int totalElements) {}
+
+    @GetMapping("/reviews")
+    @Operation(summary="API-REV-01 Published reviews, newest first, ten per zero-based page")
+    public ReviewPage publishedReviews(@PathVariable UUID hotelId,@RequestParam(defaultValue="0") int page) {
+        if (page<0) throw Criteria.invalid();
+        hotels.require(hotelId);
+        // US09-01 introduces publication and the source of hotel rating summaries.
+        return new ReviewPage(List.of(),page,10,"publishedAt,desc",0);
+    }
+
     @GetMapping
     @Operation(summary="API-SRC-02 Read a published property")
     public PublicHotel.HotelPage publishedHotel(@PathVariable UUID hotelId) {
