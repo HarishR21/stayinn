@@ -37,6 +37,7 @@
           <p>Up to {{info?.maxOccupancy}} guests · {{info?.maxAdults}} adults max · {{info?.maxChildren}} children max</p>
           <p>{{option.amenities?.join(' · ')}}</p>
           <strong>₹{{option.totalPrice}} including ₹{{option.gst}} GST</strong>
+          <night-breakdown [room]="option"/>
           <button [class.primary]="!chosen" [attr.aria-pressed]="chosen" [disabled]="loading()"
             (click)="choose(i,option.roomTypeId!)">{{chosen?'Remove':'Select'}} {{option.name}} for room {{row.room}}</button>
         </div>

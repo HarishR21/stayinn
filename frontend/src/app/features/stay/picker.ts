@@ -6,6 +6,7 @@ import { EMPTY, Subject, catchError, switchMap } from 'rxjs';
 import { HotelPage, RoomChoices, RoomOption, QuoteRequest } from '../../api';
 import { defaults, dayAfter, Party } from '../search/discovery';
 import { Gallery } from './gallery';
+import { Breakdown } from './breakdown';
 import { StayService } from './stay-service';
 
 export interface Selection {
@@ -29,7 +30,7 @@ export function fromSearch(params:ParamMap):Selection {
 
 @Component({
   selector:'stay-picker',
-  imports:[FormsModule,Gallery],
+  imports:[FormsModule,Gallery,Breakdown],
   styleUrls:['../search/search.css','stay.css'],
   templateUrl:'picker.html'
 })
