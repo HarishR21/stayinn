@@ -29,8 +29,15 @@ public class CommissionController {
         }
     }
 
+    public static class Percentage extends StdConverter<Object,String> {
+        @Override public String convert(Object value) {
+            if (value instanceof String rate) return rate;
+            throw new IllegalArgumentException("Expected a decimal string");
+        }
+    }
+
     public record CommissionEdit(@NotNull @PositiveOrZero @JsonDeserialize(converter=Revision.class) Integer version,
-                                 @NotBlank @Size(max=6) String rate) {}
+                                 @NotBlank @Size(max=6) @JsonDeserialize(converter=Percentage.class) String rate) {}
 
     @GetMapping
     @Operation(summary="API-COM-01 Read current hotel commission and newest changes first")

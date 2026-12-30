@@ -829,6 +829,7 @@ class HotelTests {
     @Test void onlineRetryAndPrepaidCancellation() throws Exception {
         setupBooking();
         var id=pending(checkout(arrival,4,offer(1,1,"100")));
+        commissions.change(admin,property,0,"0");
         var trip=trips.detail(buyer,id);
         assertEquals(trip.createdAt().plusSeconds(600),trip.expiresAt());
         assertEquals(4,count("select sum(held) from nightly_inventory where type_id=?",unit));
@@ -842,6 +843,7 @@ class HotelTests {
         receive(paid);
         receive(paid);
         assertEquals("CONFIRMED",trips.detail(buyer,id).state());
+        assertSettlement(id,"15.00/19900.00/2985.00/16915.00");
         assertEquals(4,count("select sum(sold) from nightly_inventory where type_id=?",unit));
         assertEquals(0,count("select sum(held) from nightly_inventory where type_id=?",unit));
         var preview=cancellation.preview(buyer,id);
@@ -850,6 +852,7 @@ class HotelTests {
         cancellation.cancel(buyer,id,preview.previewId());
         assertEquals(1,count("select count(*) from coupon_use where booking_id=? and state='CONSUMED'",id));
         assertEquals(1,payments.history(id).stream().filter(p->preview.refund().equals(p.refundAmount())).count());
+        assertSettlement(id,"15.00/0.00/0.00/0.00");
         assertEquals(0,count("select sum(sold) from nightly_inventory where type_id=?",unit));
     }
 
@@ -1247,6 +1250,7 @@ class HotelTests {
             first.get();second.get();cancel.get();
         }
         assertEquals("EXPIRED",trips.detail(buyer,id).state());
+        assertSettlement(id,"15.00/0.00/0.00/0.00");
         assertEquals(1,count("select count(*) from booking_history where booking_id=? and next_state='EXPIRED'",id));
         assertEquals(1,count("select count(*) from coupon_use where booking_id=? and state='RELEASED'",id));
         assertEquals(0,count("select sum(held+sold) from nightly_inventory where type_id=?",unit));
@@ -1921,6 +1925,140 @@ class HotelTests {
         assertEquals(2,count("select count(*) from booked_stay where hotel_id=? and coupon_terms is not null",property));
     }
 
+    @Autowired com.stayinn.commission.Commissions commissions;
+
+    ResultActions setCommission(Cookie caller,Object body) throws Exception {
+        return mvc.perform(put(root+"hotels/"+property+"/commission").cookie(caller).with(csrf())
+            .contentType("application/json").content(json.writeValueAsBytes(body)));
+    }
+
+    void assertSettlement(UUID id,String expected) {
+        assertEquals(expected,db.sql("""
+            select commission_rate||'/'||retained_net||'/'||commission||'/'||payout
+            from booked_stay where booking_id=?
+            """).param(id).query(String.class).single());
+    }
+
+    @Test void commissionAccessHistoryAndDelivery() throws Exception {
+        setupBooking();
+        var url=root+"hotels/"+property+"/commission";
+        var edit=Map.of("version",0,"rate","12.75");
+        mvc.perform(get(url)).andExpect(status().isUnauthorized());
+        for(var user:List.of(customer,partner)) {
+            mvc.perform(get(url).cookie(user)).andExpect(status().isForbidden());
+            setCommission(user,edit).andExpect(status().isForbidden());
+        }
+        mvc.perform(put(url).cookie(reviewer).contentType("application/json").content(json.writeValueAsBytes(edit)))
+            .andExpect(status().isForbidden());
+        mvc.perform(get(root+"hotels/"+UUID.randomUUID()+"/commission").cookie(reviewer)).andExpect(status().isNotFound());
+        mvc.perform(get(url).cookie(reviewer)).andExpect(status().isOk()).andExpect(jsonPath("$.rate").value("15.00"))
+            .andExpect(jsonPath("$.version").value(0)).andExpect(jsonPath("$.history").isEmpty());
+        for(String rate:List.of("-1","100.01","101","3.456","10.000","2e1","NaN","12%"," ","+10"))
+            setCommission(reviewer,Map.of("rate",rate,"version",0)).andExpect(status().isBadRequest());
+        for(Object bad:List.of(Map.of("rate","1"),Map.of("version",0),Map.of("version",0.2,"rate","10"),
+                Map.of("version",-1,"rate","10"),Map.of("version",0,"rate",12.75),Map.of("version",0,"rate","1","actorId",owner)))
+            setCommission(reviewer,bad).andExpect(status().isBadRequest());
+        setCommission(reviewer,edit).andExpect(status().isOk()).andExpect(jsonPath("$.rate").value("12.75"))
+            .andExpect(jsonPath("$.history[0].previousRate").value("15.00"))
+            .andExpect(jsonPath("$.history[0].newRate").value("12.75"))
+            .andExpect(jsonPath("$.history[0].actorId").value(admin.toString()))
+            .andExpect(jsonPath("$.history[0].occurredAt").isNotEmpty());
+        setCommission(reviewer,edit).andExpect(status().isConflict());
+        setCommission(reviewer,Map.of("version",1,"rate","12.75")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.version").value(1));
+        setCommission(reviewer,Map.of("version",1,"rate","0")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.rate").value("0.00"));
+        setCommission(reviewer,Map.of("version",2,"rate","100")).andExpect(status().isOk());
+        mvc.perform(get(url).cookie(reviewer)).andExpect(jsonPath("$.rate").value("100.00"))
+            .andExpect(jsonPath("$.history.length()").value(3)).andExpect(jsonPath("$.history[0].version").value(3))
+            .andExpect(jsonPath("$.history[0].previousRate").value("0.00"));
+        assertEquals(1,count("select version from hotel where id=?",property));
+        var deliveries=db.sql("""
+            select d.recipient||'/'||d.channel from notification_delivery d join notification_event e on e.id=d.event_id
+            where e.target_id=? and e.event_type='COMMISSION_CHANGED' order by d.channel
+            """).param(property).query(String.class).list();
+        assertEquals(List.of(owner+"/EMAIL",owner+"/EMAIL",owner+"/EMAIL",owner+"/INBOX",owner+"/INBOX",owner+"/INBOX"),deliveries);
+    }
+
+    @Test void commissionConcurrentEditorsAndRollback() throws Exception {
+        setupBooking();
+        bookingTx.executeWithoutResult(tx->{
+            commissions.change(admin,property,0,"10");
+            tx.setRollbackOnly();
+        });
+        assertEquals("15.00",commissions.read(property).rate());
+        assertEquals(0,count("select count(*) from notification_event where target_id=? and event_type='COMMISSION_CHANGED'",property));
+        race(()->commissions.change(admin,property,0,"20"),()->commissions.change(admin,property,0,"25"));
+        var result=commissions.read(property);
+        assertEquals(1,result.history().size());
+        assertEquals(result.rate(),result.history().getFirst().newRate());
+        assertEquals(1,count("select count(*) from notification_event where target_id=? and event_type='COMMISSION_CHANGED'",property));
+    }
+
+    @Test void commissionSnapshotAcrossMoveAndNewBooking() throws Exception {
+        setupBooking();
+        var original=booked(checkout(arrival,2,null));
+        var discounted=booked(checkout(arrival.plusWeeks(2),2,offer(1,1,"1000")));
+        assertSettlement(discounted,"15.00/9000.00/1350.00/7650.00");
+        setCommission(reviewer,Map.of("version",0,"rate","20")).andExpect(status().isOk());
+        var plan=movePreviews.preview(buyer,original,arrival.plusWeeks(1));
+        moves.confirm(buyer,original,plan.previewId());
+        assertEquals(arrival.plusWeeks(1),trips.detail(buyer,original).checkIn());
+        assertSettlement(original,"15.00/10000.00/1500.00/8500.00");
+        var fresh=booked(checkout(arrival,2,null));
+        assertSettlement(fresh,"20.00/10000.00/2000.00/8000.00");
+        cancellation.cancel(buyer,fresh,cancellation.preview(buyer,fresh).previewId());
+        assertSettlement(fresh,"20.00/0.00/0.00/0.00");
+    }
+
+    @Test void commissionBookingRaceAndBoundaryRates() throws Exception {
+        setupBooking();
+        commissions.change(admin,property,0,"0");
+        var first=booked(checkout(arrival,1,null));
+        assertSettlement(first,"0.00/5000.00/0.00/5000.00");
+        var input=inputFor(checkout(arrival.plusWeeks(1),1,null));
+        try(var pool=Executors.newFixedThreadPool(2)) {
+            var barrier=new CyclicBarrier(2);
+            var creation=pool.submit(()->{
+                barrier.await(10,TimeUnit.SECONDS);
+                return bookings.create(buyer,UUID.randomUUID(),input);
+            });
+            var update=pool.submit(()->{
+                barrier.await(10,TimeUnit.SECONDS);
+                return commissions.change(admin,property,1,"100");
+            });
+            var id=creation.get(30,TimeUnit.SECONDS);
+            assertEquals("100.00",update.get(30,TimeUnit.SECONDS).rate());
+            var rate=db.sql("select commission_rate::text from booked_stay where booking_id=?").param(id).query(String.class).single();
+            assertSettlement(id,rate.equals("0.00")?"0.00/5000.00/0.00/5000.00":"100.00/5000.00/5000.00/0.00");
+        }
+        var last=booked(checkout(arrival.plusWeeks(2),1,null));
+        assertSettlement(last,"100.00/5000.00/5000.00/0.00");
+        assertSettlement(first,"0.00/5000.00/0.00/5000.00");
+    }
+
+    @Test void commissionEarlyRefundAndRetention() throws Exception {
+        setupBooking();
+        reprice(2000);
+        var refunded=booked(checkout(arrival,3,null));
+        var retained=booked(checkout(arrival.plusWeeks(1),3,null));
+        commissions.change(admin,property,0,"100");
+        for(var id:List.of(refunded,retained)) {
+            var start=trips.detail(buyer,id).checkIn();
+            atDesk(start,12,0,0);
+            desk.checkIn(owner,property,id,assignment(id,"6720.00"));
+            atDesk(start.plusDays(2),11,0,0);
+            var plan=departures.preview(owner,property,id);
+            var cash=new com.stayinn.booking.Arrivals.DeskPayment("2240.00",com.stayinn.booking.Arrivals.Tender.CASH,null);
+            departures.complete(owner,property,id,new com.stayinn.booking.Departures.CheckOut(
+                plan.previewId(),id.equals(refunded),id.equals(refunded)?cash:null));
+            assertEquals(start.plusDays(2),db.sql("select used_until from booked_stay where booking_id=?")
+                .param(id).query(LocalDate.class).single());
+        }
+        assertSettlement(refunded,"15.00/4000.00/600.00/3400.00");
+        assertSettlement(retained,"15.00/6000.00/900.00/5100.00");
+    }
+
     @Test void bookingConcurrentReplayZeroAndCommission() throws Exception {
         setupBooking();
         var code=offer(1,1,"1000000");
@@ -1933,6 +2071,7 @@ class HotelTests {
             var results=pool.invokeAll(List.of(submit,submit));
             var id=results.getFirst().get();
             assertEquals(id,results.getLast().get());
+            assertSettlement(id,"15.00/0.00/0.00/0.00");
             reserve(customer,key,body).andExpect(status().isCreated()).andExpect(jsonPath("$.amountDue").value("0.00"));
             assertEquals(1,count("select count(*) from booking_payment where amount=0 and outcome='SUCCESS' and booking_id=?",id));
             assertEquals(1,count("select count(*) from coupon_use where booking_id=?",id));
@@ -1941,7 +2080,7 @@ class HotelTests {
             body.put("requests","changed");
             reserve(customer,key,body).andExpect(jsonPath("$.code").value("IDEMPOTENCY_CONFLICT"));
         }
-        db.sql("update hotel set commission=10 where id=?").param(property).update();
+        commissions.change(admin,property,0,"10");
         var next=booked(checkout(arrival.plusWeeks(1),2,offer(2,1,"1000")));
         assertEquals("900.00/8100.00",db.sql("select commission||'/'||payout from booked_stay where booking_id=?")
             .param(next).query(String.class).single());
@@ -1999,6 +2138,7 @@ class HotelTests {
         var trip=trips.detail(buyer,id);
         assertEquals("NO_SHOW",trip.state());
         assertEquals("9281.88",trip.amountDue());
+        assertSettlement(id,"15.00/7866.00/1179.90/6686.10");
         assertEquals(List.of(10,8,4),db.sql("""
             select sold from nightly_inventory where type_id=? and stay_date between ? and ? order by stay_date
             """).params(unit,friday,friday.plusDays(2)).query(Integer.class).list());
@@ -2223,6 +2363,7 @@ class HotelTests {
             service.cancel(buyer,id,late.previewId());
         });
         assertEquals("5600.00",trips.detail(buyer,id).amountDue());
+        assertSettlement(id,"15.00/5000.00/750.00/4250.00");
         assertEquals(0,count("select sum(sold) from nightly_inventory where type_id=?",unit));
     }
 
