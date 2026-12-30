@@ -92,3 +92,11 @@ Records errors, bugs, build/migration failures, concurrency surprises, and deplo
 ### ERR-018 — Browser timeouts during simultaneous local checks
 
 2026-12-30 · Harish R · With two Compose stacks and Angular coverage running, five-second assertions expired during catalog navigation, Partner review and password change. frontend/e2e/catalog.spec.ts now allows 20 seconds for assertions. Run the catalog check separately as in README.md. It passed with a backend restart, then all seven existing Chromium checks passed unchanged after stopping the isolated stack.
+
+### ERR-019 — Concurrent hotel decisions
+
+2026-12-30 · Harish R · HotelTests.concurrentReviewAndCityChange exposed a deadlock between approval and rejection. Approval locked the owner before the hotel. Rejection locked the hotel first and could require an owner key-share lock through a recipient reference. HotelReview.decide now locks the owner first on both paths. Verify one successful transition, one 409 and only one new history row.
+
+### ERR-020 — Angular timeout during parallel verification
+
+2026-12-30 · Harish R · The empty portfolio case in frontend/src/app/features/partner/partner.spec.ts exceeded five seconds during a simultaneous Compose rebuild and Maven verification. The unchanged suite passed 41/41 in isolation. Run resource-intensive checks sequentially on this development host.
