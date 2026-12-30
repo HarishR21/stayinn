@@ -15,6 +15,7 @@ import tools.jackson.databind.JsonNode;
 @Service
 @RequiredArgsConstructor
 public class Payments {
+    private final DateMoves moves;
     private final Refunds refunds;
     private final PaymentHolds holds;
     private final RazorpayGateway gateway;
@@ -30,32 +31,45 @@ public class Payments {
     private Timestamp now() { return Timestamp.from(clock.instant()); }
 
     public CheckoutOrder start(UUID guest,UUID booking) {
+        return start(guest,booking,null);
+    }
+
+    private DateMoves.Charge charge(UUID guest,UUID booking,UUID move) {
+        if(move!=null) {
+            var top=moves.charge(guest,booking);
+            return top!=null && move.equals(top.id())?top:null;
+        }
+        var h=holds.lock(guest,booking);
+        return holds.live(h)?new DateMoves.Charge(null,h.expiresAt(),h.total()):null;
+    }
+
+    public CheckoutOrder start(UUID guest,UUID booking,UUID move) {
         var id=UUID.randomUUID();
         var hold=tx.execute(s->{
-            var h=holds.lock(guest,booking);
-            if(!holds.live(h)) return null;
+            var h=charge(guest,booking,move);
+            if(h==null) return null;
             var time=now();
             db.sql("""
-                insert into payment_attempt(id,booking_id,amount,status,created_at,updated_at)
-                values (?,?,?,'STARTING',?,?)
-                """).params(id,booking,h.total(),time,time).update();
+                insert into payment_attempt(id,booking_id,amount,status,created_at,updated_at,move_id)
+                values (?,?,?,'STARTING',?,?,?)
+                """).params(id,booking,h.amount(),time,time,move).update();
             return h;
         });
         if(hold==null) throw new AuthFailure(409,"HOLD_CLOSED");
         String order;
-        try { order=gateway.order(id,hold.total()); }
+        try { order=gateway.order(id,hold.amount()); }
         catch(AuthFailure ex) {
             tx.executeWithoutResult(s->fail(id,guest,booking,"ORDER_FAILED"));
             throw ex;
         }
         boolean live=tx.execute(s->{
-            var h=holds.lock(guest,booking);
+            var h=charge(guest,booking,move);
             db.sql("update payment_attempt set order_id=?,status='OPEN',updated_at=? where id=?")
                 .params(order,now(),id).update();
-            return holds.live(h);
+            return h!=null;
         });
         if(!live) throw new AuthFailure(409,"HOLD_CLOSED");
-        return new CheckoutOrder(id,order,settings.key,RazorpayGateway.paise(hold.total()),hold.expiresAt());
+        return new CheckoutOrder(id,order,settings.key,RazorpayGateway.paise(hold.amount()),hold.expiresAt());
     }
 
     private void fail(UUID id,UUID guest,UUID booking,String reason) {

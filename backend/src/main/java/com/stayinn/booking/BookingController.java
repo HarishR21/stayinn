@@ -45,8 +45,8 @@ public class BookingController {
 
     @PostMapping("/bookings/{bookingId}/payment-attempts")
     @Operation(summary="API-PAY-01 Start a Razorpay test order for an unexpired owned hold")
-    public Payments.CheckoutOrder startPayment(@PathVariable UUID bookingId,HttpSession session,Authentication auth) {
-        return payments.start(guest(session,auth),bookingId);
+    public Payments.CheckoutOrder startPayment(@PathVariable UUID bookingId,@RequestParam(required=false) UUID moveId,HttpSession session,Authentication auth) {
+        return payments.start(guest(session,auth),bookingId,moveId);
     }
 
     @PostMapping("/payment-attempts/{attemptId}/verify")
