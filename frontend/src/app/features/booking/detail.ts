@@ -67,16 +67,34 @@ import { Breakdown } from '../stay/breakdown';
       }
       @if(t.canCancel){
         <h2>Cancellation policy</h2>
-        <p>Cancel more than 24 hours before check-in for no charge. Later cancellations and no-shows cost the first night for every room. Cancellation closes at check-in or 23:59 on arrival, whichever comes first.</p>
+        @if(t.state==='PENDING_PAYMENT'){
+          <p>Cancel this unpaid hold at no charge. Any payment received later will be refunded.</p>
+        } @else {
+          <p>Cancel more than 24 hours before local noon on arrival for no charge. Later cancellations and no-shows cost the first night for every room. Cancellation closes at check-in or 23:59 on arrival, whichever comes first.</p>
+        }
         <button class="danger" [disabled]="busy()" (click)="preview()">Cancel booking</button>
         <dialog #cancelDialog aria-labelledby="cancel-title" (cancel)="busy()?$event.preventDefault():null">
           <h2 id="cancel-title">Cancel the entire stay?</h2>
           <p>{{t.hotelName}} · {{t.bookingReference}}</p>
           @if(amounts();as value){
+            @if(value.collected){
+              <p>Collected for this stay ₹{{value.collected}}</p>
+              <p>Already refunded or committed ₹{{value.previouslyCommitted}}</p>
+            }
             <p>Retained charge ₹{{value.retained}}</p>
             <p>Refund ₹{{value.refund}}</p>
             <p>Amount due ₹{{value.amountDue}}</p>
-            @if(t.selection?.coupon){<p>The coupon use will remain consumed.</p>}
+            @if(value.portions?.length){
+              <h3>Return to original payments</h3>
+              <ul aria-label="Refund allocation">
+                @for(part of value.portions;track part.paymentId){
+                  <li>₹{{part.amount}} · {{part.paymentId}}</li>
+                }
+              </ul>
+            }
+            @if(t.selection?.coupon){
+              <p>{{t.state==='PENDING_PAYMENT'?'The reserved coupon will be released.':'The coupon use will remain consumed.'}}</p>
+            }
             <label><input type="checkbox" [checked]="consent()" (change)="consent.set($any($event.target).checked)"> I accept these amounts and want to cancel all rooms.</label>
             <button class="danger" [disabled]="busy()||!consent()" (click)="confirm()">Confirm cancellation</button>
           }
