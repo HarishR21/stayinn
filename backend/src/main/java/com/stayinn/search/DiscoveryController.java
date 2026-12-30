@@ -18,6 +18,15 @@ public class DiscoveryController {
     private final PublicHotel hotels;
     private final StayOptions stays;
 
+    @PostMapping(value="/quotes",consumes="application/json")
+    @Operation(summary="API-SRC-04 Quote the exact ordered room types",
+        description="Requires CSRF. Prices and quote IDs are provisional. Invalid input returns 400. "
+            + "A selection that cannot be fulfilled returns 409 without substitution or reservation.")
+    public StayOptions.StayQuote quoteStay(@PathVariable UUID hotelId,
+        @jakarta.validation.Valid @RequestBody StayOptions.QuoteRequest request) {
+        return stays.quote(hotelId,request);
+    }
+
     @GetMapping("/availability")
     @Operation(summary="API-SRC-03 Live choices per room for the full stay",
         description="Use ordered room=adults,children pairs, optional repeated amenityIds and selected=1:typeUUID pairs. "

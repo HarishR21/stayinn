@@ -51,6 +51,7 @@ public class ApiErrors {
             error.setProperty("references",conflict.references);
         }
         error.setDetail(switch (failure.getMessage()) {
+            case "ROOMS_UNAVAILABLE" -> "These rooms are no longer available for this stay. Review the current choices.";
             case "INVALID_RATE" -> "Enter a positive nightly rate with up to two decimal places.";
             case "RATE_DATES" -> "Choose one or more nights within the next 180 nights.";
             case "RATE_STALE" -> "Rates changed. Refresh availability and review the dates again.";

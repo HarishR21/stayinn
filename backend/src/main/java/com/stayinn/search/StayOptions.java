@@ -4,6 +4,10 @@ import com.stayinn.search.SearchInventory.Offer;
 import java.time.LocalDate;
 import java.math.BigDecimal;
 import com.stayinn.pricing.StayPricing;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
+import com.stayinn.auth.AuthFailure;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,6 +36,29 @@ class StayOptions {
     record RoomOption(UUID roomTypeId,String name,List<String> amenities,String totalPrice,String gst,List<NightPrice> nights) {}
     record RoomChoices(int room,UUID selected,List<RoomOption> options) {}
     record Snapshot(Criteria criteria,List<Offer> offers) {}
+
+    record RequestedRoom(@NotNull UUID roomTypeId,@NotNull @PositiveOrZero Integer adults,
+                         @NotNull @PositiveOrZero Integer children) {
+        @JsonAnySetter public void unknown(String key,Object value) { throw new IllegalArgumentException(); }
+    }
+    record QuoteRequest(@NotNull LocalDate checkIn,@NotNull LocalDate checkOut,
+                        @NotNull @Size(min=1,max=4) List<@Valid @NotNull RequestedRoom> rooms,
+                        List<@NotNull UUID> amenityIds) {
+        @JsonAnySetter public void unknown(String key,Object value) { throw new IllegalArgumentException(); }
+    }
+    record StayQuote(UUID quoteId,UUID hotelId,LocalDate checkIn,LocalDate checkOut,
+                     List<RoomOption> rooms,String totalPrice,String gst) {}
+
+    StayQuote quote(UUID hotel,QuoteRequest request) {
+        var parties=request.rooms.stream().map(r->r.adults+","+r.children).toArray(String[]::new);
+        var required=request.rooms.stream().map(RequestedRoom::roomTypeId).toArray(UUID[]::new);
+        var stay=read(hotel,request.checkIn,request.checkOut,parties,request.amenityIds);
+        var match=Recommendation.match(stay.criteria.rooms(),stay.offers,required)
+            .orElseThrow(()->new AuthFailure(409,"ROOMS_UNAVAILABLE"));
+        return new StayQuote(UUID.randomUUID(),hotel,request.checkIn,request.checkOut,
+            Arrays.stream(match.rooms()).map(StayOptions::option).toList(),
+            match.total().toPlainString(),match.gst().toPlainString());
+    }
 
     Snapshot read(UUID hotel,LocalDate start,LocalDate end,String[] rooms,List<UUID> amenities) {
         var profile=hotels.require(hotel);
