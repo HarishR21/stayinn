@@ -2,20 +2,38 @@ import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EMPTY, catchError, startWith, switchMap } from 'rxjs';
-import { HotelCard } from '../../api';
-import { Discovery } from './discovery';
+import { Amenity, HotelCard } from '../../api';
+import { Discovery, Filters, filters } from './discovery';
+import { FilterPanel } from './filters';
 import { SearchBox } from './search-box';
 
 @Component({
-  imports:[SearchBox],
+  imports:[SearchBox,FilterPanel],
   styleUrls:['search.css','results.css'],
   template:`
     <stay-search/>
+    @if(catalogError()) { <p role="alert">Amenities unavailable. <button (click)="loadAmenities()">Retry amenities</button></p> }
+    <dialog #drawer (close)="opened.set(false)" aria-label="Search filters">
+      <button (click)="drawer.close()">Close</button>
+      @if(opened()){
+        <stay-filters [mobile]="true" [amenities]="amenities()" (update)="apply($event); drawer.close()"/>
+      }
+    </dialog>
     <div class="layout">
+      <aside class="box"><stay-filters [amenities]="amenities()" (update)="apply($event)"/></aside>
       <section>
         <div class="toolbar">
           <h1 aria-live="polite">{{loading()?'Checking availability…':error()?'Search unavailable':
             count()+' '+(count()===1?'stay':'stays')+' found'}}</h1>
+          <button class="mobile" (click)="opened.set(true); drawer.showModal()">Filters ({{applied()}})</button>
+          <label>Sort by
+            <select #order [value]="sort()" (change)="change({sort:order.value,page:0})">
+              <option value="totalPrice,asc">Lowest price</option>
+              <option value="totalPrice,desc">Highest price</option>
+              <option value="rating,desc">Highest rating</option>
+              <option value="rating,asc">Lowest rating</option>
+            </select>
+          </label>
         </div>
         @if(error()) {
           <p role="alert">{{error()}}</p>
@@ -44,6 +62,13 @@ import { SearchBox } from './search-box';
             </div>
           </article>
         }
+        @if(!loading() && !error() && (count()>10 || page()>0)){
+          <nav class="toolbar" aria-label="Result pages">
+            <button [disabled]="page()===0" (click)="change({page:page()-1})">Previous</button>
+            Page {{page()+1}}
+            <button [disabled]="(page()+1)*10>=count()" (click)="change({page:page()+1})">Next</button>
+          </nav>
+        }
       </section>
     </div>
   `
@@ -56,11 +81,35 @@ export default class Results {
   count=signal(0);
   loading=signal(false);
   error=signal('');
+  catalogError=signal(false);
+  amenities=signal<Amenity[]>([]);
+  opened=signal(false);
+  sort=signal('');
+  applied=signal(0);
+  page=signal(0);
+
+  loadAmenities(){
+    this.catalogError.set(false);
+    this.service.amenities().subscribe({next:data=>this.amenities.set(data),error:()=>this.catalogError.set(true)});
+  }
+
+  apply(f:Filters) {
+    this.change({minPrice:f.minPrice||null,maxPrice:f.maxPrice||null,minRating:f.minRating||null,
+      amenityIds:f.amenityIds.length?f.amenityIds:null,page:0});
+  }
+
+  change(queryParams:Record<string,unknown>) {
+    void this.router.navigate([],{relativeTo:this.route,queryParams,queryParamsHandling:'merge'});
+  }
 
   constructor() {
+    this.loadAmenities();
     this.route.queryParamMap.pipe(
       switchMap(params=>this.service.refresh.pipe(startWith(undefined),switchMap(()=>{
         this.loading.set(true);
+        this.sort.set(params.get('sort')??'totalPrice,asc');
+        const f=filters(params);
+        this.applied.set([f.minPrice,f.maxPrice,f.minRating,...f.amenityIds].filter(Boolean).length);
         this.error.set('');
         this.items.set([]);
         return this.service.results(params).pipe(catchError(err=>{
@@ -72,6 +121,7 @@ export default class Results {
     ).subscribe(data=>{
       this.loading.set(false);
       this.items.set(data.items);
+      this.page.set(data.page);
       this.count.set(data.count);
     });
   }
