@@ -1,9 +1,9 @@
 import { Component, computed, inject, input, output, signal, ElementRef, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators as V } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
-import { AuthService, BookingInput, GuestProfile, QuoteRequest, StayQuote } from '../../api';
+import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom, switchMap } from 'rxjs';
+import { AuthService, BookingInput, BookingsService, GuestProfile, QuoteRequest, StayQuote } from '../../api';
 
 @Component({
   selector:'stay-checkout',
@@ -33,6 +33,8 @@ export class Checkout {
   readonly message=signal('');
   readonly stale=signal(false);
   private auth=inject(AuthService);
+  private api=inject(BookingsService);
+  private router=inject(Router);
   readonly form=inject(FormBuilder).nonNullable.group({
     primaryName:['',[V.required,V.pattern(/\S/),V.maxLength(100)]],
     mobile:['',[V.required,V.pattern(/^\d{10}$/)]],occupants:'',requests:['',V.maxLength(500)],consent:[false,V.requiredTrue]
@@ -50,6 +52,28 @@ export class Checkout {
       this.form.reset({primaryName:profile.fullName??'',mobile:profile.mobile?.slice(-10)??''});
     } catch {
       this.message.set('Could not load your profile. Close this window and try again.');
+    } finally { this.busy.set(false); }
+  }
+
+  private retry?:{key:string;body:string};
+
+  async submit(){
+    if(this.busy()||this.stale()||!this.profile()) return;
+    const input=this.details();
+    if(!input) return;
+    const body=JSON.stringify(input);
+    if(this.retry?.body!==body) this.retry={key:crypto.randomUUID(),body};
+    const key=this.retry.key;
+    this.busy.set(true);
+    this.message.set('');
+    try {
+      const trip=await firstValueFrom(this.auth.csrf().pipe(switchMap(()=>this.api.createBooking(key,input))));
+      if(!trip.bookingId) throw new Error('Missing reference');
+      this.dialog().nativeElement.close();
+      await this.router.navigate(['/my-trips',trip.bookingId]);
+    } catch(e:any) {
+      this.stale.set([400,404,409].includes(e.status));
+      this.message.set(e.error?.detail??'Confirmation is uncertain. Check My Trips or retry with the same details.');
     } finally { this.busy.set(false); }
   }
 

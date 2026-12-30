@@ -10,10 +10,11 @@ import { EMPTY, Subject, catchError, startWith, switchMap } from 'rxjs';
 import { CouponPreview, HotelPage, QuoteRequest, StayQuote } from '../../api';
 import { Subscription } from 'rxjs';
 import { Breakdown } from './breakdown';
+import { Checkout } from '../booking/checkout';
 import { StayService } from './stay-service';
 
 @Component({
-  imports:[RouterLink,Gallery,Reviews,Picker,Breakdown],
+  imports:[RouterLink,Gallery,Reviews,Picker,Breakdown,Checkout],
   styleUrls:['../search/search.css','stay.css'],
   templateUrl:'stay.html'
 })

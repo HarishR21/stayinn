@@ -10,7 +10,7 @@
     <p>Room {{i+1}} · {{room.name}} · {{stay().rooms[i].adults}} adults · {{stay().rooms[i].children}} children</p>
   }
   @if(profile(); as guest){
-    <form [formGroup]="form">
+    <form [formGroup]="form" (ngSubmit)="submit()">
       <fieldset [disabled]="busy()||stale()">
         <label>Primary guest<input formControlName="primaryName" maxlength="100" required></label>
         <label>Account email<input [value]="guest.email" readonly></label>
@@ -27,6 +27,7 @@
       </div>
       <p>Cancel more than 24 hours before local noon on arrival for no charge. Later cancellations and no-shows cost the first night for every room. Cancellation closes at check-in or 23:59 on arrival, whichever comes first.</p>
       <label><input type="checkbox" formControlName="consent">I accept the cancellation policy and this total.</label>
+      @if(!stale()){<button matButton="filled" [disabled]="busy()">Confirm booking</button>}
     </form>
   }
   @if(busy()){<p role="status">Please wait…</p>}

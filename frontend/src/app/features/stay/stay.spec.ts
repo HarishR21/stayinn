@@ -3,7 +3,7 @@ import { signal } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { firstValueFrom, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
-import { AuthService, DiscoveryService, GuestCouponsService, StayQuote } from '../../api';
+import { AuthService, BookingsService, DiscoveryService, GuestCouponsService, StayQuote } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
 import { Picker, fromSearch } from './picker';
 import { Gallery } from './gallery';
@@ -27,6 +27,7 @@ describe('Stay details and quote',()=>{
       available:vi.fn().mockReturnValue(of([{room:1,options:[option]}])),quote:vi.fn().mockReturnValue(of(quote))};
     const session=signal({role:'GUEST',status:'ACTIVE'});
     TestBed.configureTestingModule({providers:[provideRouter([]),{provide:StayService,useValue:api},
+      {provide:AuthService,useValue:{}},{provide:BookingsService,useValue:{}},
       {provide:GuestAccess,useValue:{session,refresh:vi.fn(),signedIn:()=>!!session()}},
       {provide:ActivatedRoute,useValue:{snapshot:{queryParams:{page:1},paramMap:convertToParamMap({id}),
         queryParamMap:convertToParamMap(resume?{resume}:{})}}}]});
