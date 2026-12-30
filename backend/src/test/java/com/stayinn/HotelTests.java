@@ -1263,6 +1263,136 @@ class HotelTests {
     }
 
 
+
+    @Autowired com.stayinn.booking.Departures departures;
+
+    UUID deskArrival(int nights) throws Exception {
+        setupBooking();
+        var id=booked(checkout(arrival,nights,null));
+        atDesk(arrival,12,0,0);
+        desk.checkIn(owner,property,id,assignment(id,trips.detail(buyer,id).amountDue()));
+        return id;
+    }
+
+    int soldNights() {
+        return count("select sum(sold) from nightly_inventory where type_id=?",unit);
+    }
+
+    @Test void departureManualReceiptAndOwnership() throws Exception {
+        var id=deskArrival(3);
+        atDesk(arrival.plusDays(1),11,0,0);
+        var path="bookings/"+id+"/check-out";
+        var url=root+path+"-preview?hotelId="+property;
+        var foreign=login(UUID.randomUUID(),"PARTNER","ACTIVE");
+        var guest=signInAgain(buyer+"@example.test");
+        mvc.perform(get(url).cookie(guest)).andExpect(status().isForbidden());
+        mvc.perform(get(url).cookie(foreign)).andExpect(status().isNotFound());
+        var preview=mvc.perform(get(url).cookie(partner)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.refundable").value("11200.00"))
+            .andExpect(jsonPath("$.unusedNights.length()").value(2))
+            .andExpect(jsonPath("$.unusedNights[0].gst").value("600.00")).andReturn().getResponse();
+        var token=json.readTree(preview.getContentAsString()).get("previewId").asString();
+        var command=path+"?hotelId="+property;
+        var body=new HashMap<String,Object>();
+        body.put("previewId",token);
+        change(partner,command,body).andExpect(status().isBadRequest());
+        body.put("refundUnused",true);
+        change(guest,command,body).andExpect(status().isForbidden());
+        change(foreign,command,body).andExpect(status().isNotFound());
+        change(partner,command,body).andExpect(status().isConflict());
+        body.put("manualRefund",Map.of("amount","5600.00","method","CASH"));
+        change(partner,command,body).andExpect(status().isConflict());
+        assertEquals(3,soldNights());
+        assertEquals("CHECKED_IN",trips.detail(buyer,id).state());
+        body.put("manualRefund",Map.of("amount","11200.00","method","UPI","reference","refund-1"));
+        change(partner,command,body).andExpect(status().isOk()).andExpect(jsonPath("$.state").value("CHECKED_OUT"))
+            .andExpect(jsonPath("$.releasedNights").value(2)).andExpect(jsonPath("$.retained").value("5600.00"));
+        change(partner,command,body).andExpect(status().isConflict());
+        assertEquals(1,soldNights());
+        var trip=trips.detail(buyer,id);
+        assertEquals("11200.00",trip.refunded());
+        assertEquals(trip.refunded(),trip.refundCommitted());
+        assertEquals(time.instant(),trip.checkedOutAt());
+        assertEquals(1,count("select count(*) from desk_refund where booking_id=?",id));
+        assertEquals(0,count("select count(*) from payment_refund r join payment_receipt p using(payment_id) where booking_id=?",id));
+        assertEquals(owner,db.sql("select actor_id from booking_history where booking_id=? and next_state='CHECKED_OUT'")
+            .param(id).query(UUID.class).single());
+        assertEquals("750.00",db.sql("select commission::text from booked_stay where booking_id=?").param(id).query(String.class).single());
+    }
+
+    @Test void departureCutoffAndStaleConsent() throws Exception {
+        var id=deskArrival(3);
+        atDesk(arrival.plusDays(1),11,0,0);
+        var first=departures.preview(owner,property,id);
+        time=Clock.fixed(time.instant().plusSeconds(1),ZoneOffset.UTC);
+        var stale=new com.stayinn.booking.Departures.CheckOut(first.previewId(),false,null);
+        assertThrows(AuthFailure.class,()->departures.complete(owner,property,id,stale));
+        var second=departures.preview(owner,property,id);
+        assertEquals("5600.00",second.refundable());
+        time=Clock.fixed(second.expiresAt(),ZoneOffset.UTC);
+        var expired=new com.stayinn.booking.Departures.CheckOut(second.previewId(),false,null);
+        assertThrows(AuthFailure.class,()->departures.complete(owner,property,id,expired));
+        assertEquals(3,soldNights());
+        var fresh=departures.preview(owner,property,id);
+        var decision=new com.stayinn.booking.Departures.CheckOut(fresh.previewId(),false,null);
+        race(()->departures.complete(owner,property,id,decision),()->departures.complete(owner,property,id,decision));
+        assertEquals(2,soldNights());
+        assertEquals("16800.00",trips.detail(buyer,id).retainedCharge());
+        assertEquals("0.00",trips.detail(buyer,id).refunded());
+        var room=db.sql("select room_id from room_commitment where booking_id=?").param(id).query(UUID.class).single();
+        assertThrows(AuthFailure.class,()->maintenance.block(owner,room,block(1,arrival.plusDays(1),1)));
+        maintenance.block(owner,room,block(1,arrival.plusDays(2),1));
+    }
+
+    @Test void departureOnlineFullRefund() throws Exception {
+        var id=paidStay(3);
+        atDesk(arrival,12,0,0);
+        desk.checkIn(owner,property,id,assignment(id,null));
+        atDesk(arrival.plusDays(1),11,0,1);
+        var plan=departures.preview(owner,property,id);
+        var decision=new com.stayinn.booking.Departures.CheckOut(plan.previewId(),true,null);
+        var result=departures.complete(owner,property,id,decision);
+        assertEquals("5600.00",result.refund());
+        assertEquals(2,soldNights());
+        assertEquals("5600.00",trips.detail(buyer,id).refundCommitted());
+        assertEquals(0,count("select count(*) from desk_refund where booking_id=?",id));
+        assertThrows(AuthFailure.class,()->departures.complete(owner,property,id,decision));
+    }
+
+    @Test void departureNoRefundAtEleven() throws Exception {
+        var id=deskArrival(3);
+        atDesk(arrival.plusDays(1),11,0,0);
+        var plan=departures.preview(owner,property,id);
+        var decision=new com.stayinn.booking.Departures.CheckOut(plan.previewId(),false,null);
+        assertEquals("0.00",departures.complete(owner,property,id,decision).refund());
+        assertEquals(1,soldNights());
+        assertEquals("2250.00",db.sql("select commission::text from booked_stay where booking_id=?").param(id).query(String.class).single());
+    }
+
+    @Test void departureOverdueUntilActualCheckout() throws Exception {
+        setupBooking();
+        var id=booked(checkout(arrival,1,null));
+        var other=login(UUID.randomUUID(),"GUEST","ACTIVE");
+        var next=checkout(other,property,unit,arrival.plusDays(1),1,null);
+        var booked=reserve(other,UUID.randomUUID(),next).andExpect(status().isCreated()).andReturn().getResponse();
+        var later=UUID.fromString(json.readTree(booked.getContentAsString()).get("bookingId").asString());
+        atDesk(arrival,12,0,0);
+        desk.checkIn(owner,property,id,assignment(id,"5600.00"));
+        atDesk(arrival.plusDays(1),11,0,0);
+        var url=root+"hotels/"+property+"/front-desk?queue=DEPARTURES";
+        mvc.perform(get(url).cookie(partner)).andExpect(jsonPath("$.items[0].overdue").value(false));
+        time=Clock.fixed(time.instant().plusSeconds(1),ZoneOffset.UTC);
+        mvc.perform(get(url).cookie(partner)).andExpect(jsonPath("$.items[0].overdue").value(true));
+        atDesk(arrival.plusDays(1),12,0,0);
+        assertThrows(AuthFailure.class,()->desk.options(owner,property,later,List.of()));
+        var plan=departures.preview(owner,property,id);
+        assertTrue(plan.unusedNights().isEmpty());
+        var decision=new com.stayinn.booking.Departures.CheckOut(plan.previewId(),false,null);
+        assertEquals("5600.00",departures.complete(owner,property,id,decision).retained());
+        assertEquals(1,desk.options(owner,property,later,List.of()).size());
+        assertEquals(2,soldNights());
+    }
+
     @Test void deskPrepaidAndOverdueRoom() throws Exception {
         var id=paidStay(1);
         var nextGuest=login(UUID.randomUUID(),"GUEST","ACTIVE");

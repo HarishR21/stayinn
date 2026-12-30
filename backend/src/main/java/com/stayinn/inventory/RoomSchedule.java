@@ -28,12 +28,17 @@ class RoomSchedule {
     void movable(UUID room,LocalDate today) {
         if (db.sql("""
             select exists(select from room_block where room_id=? and released_at is null and ends>?)
-                or exists(select from room_commitment where room_id=? and fixed and released_at is null)
-            """).params(room,today,room).query(Boolean.class).single()) throw conflict();
+                or exists(select from room_commitment where room_id=? and fixed and released_at is null
+                    and (retained_until is null or retained_until>?))
+            """).params(room,today,room,Timestamp.from(clock.instant())).query(Boolean.class).single()) throw conflict();
     }
 
     void expire(UUID type) {
         var now=Timestamp.from(clock.instant());
+        db.sql("""
+            update room_commitment set released_at=retained_until
+            where type_id=? and released_at is null and retained_until<=?
+            """).params(type,now).update();
         var expired=db.sql("""
             update room_commitment set released_at=? where type_id=? and released_at is null and hold_until<=?
             returning room_id,arrival as starts,departure as ends

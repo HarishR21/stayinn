@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.16 |
+| Version | 1.17 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -142,6 +142,10 @@ BR-CHG-01 through 03 and DEC-268 link API-CHG-01/02, API-BKG-03 and API-PAY-01 t
 
 For BR-DSK-01/02, BR-INV-03 and BR-MNT-01 see [DeskController](../../backend/src/main/java/com/stayinn/frontdesk/DeskController.java), [Arrivals](../../backend/src/main/java/com/stayinn/booking/Arrivals.java) and [ArrivalRooms](../../backend/src/main/java/com/stayinn/inventory/ArrivalRooms.java). [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) links AC-DSK-01 to deskAccessSearchAndReceipt, AC-DSK-02 to deskCutoffAndRetainedDebt and ArrivalsTests.localWindow, AC-DSK-03 and AC-BKG-07 to deskPairAndConcurrentCheckIn, deskPrepaidAndOverdueRoom and deskBlockedRoomAndMaintenanceRace, and AC-DSK-04 to deskMovedBalanceAndSuspension. See [desk.spec.ts](../../frontend/src/app/features/partner/desk.spec.ts), [TC-US08-01](../../frontend/e2e/hotel.spec.ts) and [actual verification](../06-implementation/01-implementation-status.md).
 
+### US08-02 departure verification
+
+BR-DSK-03/04 and DEC-271 link API-DSK-05/06 to [Departures](../../backend/src/main/java/com/stayinn/booking/Departures.java) and [DepartureSettlement](../../backend/src/main/java/com/stayinn/booking/DepartureSettlement.java). AC-DSK-05 uses DepartureAmountsTests.inclusiveBoundaryAndRetainedNights and [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) departureManualReceiptAndOwnership, departureCutoffAndStaleConsent, departureNoRefundAtEleven and departureOnlineFullRefund. AC-DSK-06 uses departureOverdueUntilActualCheckout and the maintenance checks. See [Partner tests](../../frontend/src/app/features/partner/departure.spec.ts), [TC-US08-02](../../frontend/e2e/hotel.spec.ts) and [verification](../06-implementation/01-implementation-status.md).
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -164,3 +168,4 @@ For BR-DSK-01/02, BR-INV-03 and BR-MNT-01 see [DeskController](../../backend/src
 | 1.14 | 2026-12-30 | Harish R | Trace US07-02 settlement and retry verification. |
 | 1.15 | 2026-12-30 | Harish R | Trace fixed-duration moves, inventory and top-up outcomes. |
 | 1.16 | 2026-12-30 | Harish R | Trace arrival checks and room assignment to the Partner desk. |
+| 1.17 | 2026-12-30 | Harish R | Trace whole-stay checkout, settlement and overdue occupancy. |

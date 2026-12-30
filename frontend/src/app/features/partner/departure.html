@@ -1,0 +1,39 @@
+<dialog #panel aria-labelledby="departure-title" (cancel)="busy() && $event.preventDefault()">
+  <h2 id="departure-title">Review checkout</h2>
+  @if (stay(); as row) {
+    <p>{{row.guest}} · {{row.reference}}</p>
+    <p>Rooms {{row.numbers}} · Scheduled departure {{row.departure}} at 11:00</p>
+    @if (row.overdue) { <p class="error">Overdue · No late fee</p> }
+  }
+  @if (busy()) { <p role="status">Updating checkout…</p> }
+  @if (error()) { <p role="alert" class="error">{{error()}}</p> }
+  @if (preview(); as plan) {
+    <p>Checked in {{local(plan.checkedInAt!,plan.zone!)}} · {{plan.zone}}</p>
+    <fieldset [disabled]="busy()">
+      <legend>Unused nights across all rooms</legend>
+      @for (night of plan.unusedNights; track night.date) {
+        <p>{{night.date}} · ₹{{night.net}} + ₹{{night.gst}} GST = ₹{{night.total}}</p>
+      } @empty { <p>No unused nights.</p> }
+    <p>Booked total ₹{{stay()?.total}} · Outstanding ₹{{stay()?.due}}</p>
+    <p class="notice">Refundable ₹{{plan.refundable}} including GST</p>
+      @if (plan.refundable!=='0.00') {
+        <p>All unused nights will be released with either choice.</p>
+        <label class="received"><input type="radio" name="refund" [value]="true" [(ngModel)]="choice"/>Refund ₹{{plan.refundable}} in full</label>
+        <label class="received"><input type="radio" name="refund" [value]="false" [(ngModel)]="choice" (ngModelChange)="returned=false"/>No refund</label>
+        @if (manual(plan)) {
+          <label>Refund method<select [(ngModel)]="tender" (ngModelChange)="returned=false">
+            <option value="CASH">Cash</option><option value="UPI">UPI</option><option value="CARD">Card</option>
+          </select></label>
+          <label>Transaction reference (optional)<input maxlength="80" [(ngModel)]="reference"/></label>
+          <label class="received"><input type="checkbox" [(ngModel)]="returned"/> I returned ₹{{plan.refundable}} in full</label>
+        } @else if (choice) { <p>Refund to the original online payment method.</p> }
+      }
+      <small>Preview expires {{local(plan.expiresAt!,plan.zone!)}} hotel time. The amount may change after 11:00.</small>
+    </fieldset>
+  }
+  <div class="actions">
+    <button matButton="outlined" [disabled]="busy()" (click)="panel.close()">Close</button>
+    <button matButton="filled" [disabled]="busy() || !preview() || choice===null || (manual(preview()!) && !returned)"
+      (click)="confirm()">Confirm checkout</button>
+  </div>
+</dialog>

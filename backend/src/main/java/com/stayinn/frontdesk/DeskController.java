@@ -2,6 +2,8 @@ package com.stayinn.frontdesk;
 
 import com.stayinn.auth.*;
 import com.stayinn.booking.Arrivals;
+import com.stayinn.booking.Departures;
+import com.stayinn.booking.DepartureSettlement;
 import com.stayinn.inventory.ArrivalRooms;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,6 +23,22 @@ public class DeskController {
     private final SessionService sessions;
     private final DeskQueries queries;
     private final Arrivals arrivals;
+    private final Departures departures;
+
+    @GetMapping("/bookings/{bookingId}/check-out-preview")
+    @Operation(summary="API-DSK-05 Preview all unused nights with locked discounts and GST for five minutes")
+    public DepartureSettlement.DeparturePreview checkOutPreview(@PathVariable UUID bookingId,@RequestParam UUID hotelId,
+        HttpSession session,Authentication auth) {
+        return departures.preview(partner(session,auth),hotelId,bookingId);
+    }
+
+    @PostMapping("/bookings/{bookingId}/check-out")
+    @Operation(summary="API-DSK-06 End occupancy and release unused nights",
+        description="Send previewId and refundUnused. Include manualRefund only for a full Pay at Hotel refund. A changed decision basis requires a fresh preview.")
+    public Departures.DepartureResult checkOut(@PathVariable UUID bookingId,@RequestParam UUID hotelId,
+        @Valid @RequestBody Departures.CheckOut input,HttpSession session,Authentication auth) {
+        return departures.complete(partner(session,auth),hotelId,bookingId,input);
+    }
 
     private UUID partner(HttpSession session,Authentication auth) {
         var user=sessions.current(session,auth);

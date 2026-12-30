@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { DeskPage, DeskPayment, DeskStay, FrontDeskService, RoomChoice } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
 import { Switcher } from '../hotel/switcher';
+import { Departure } from './departure';
 
 const queues = [
   ['ARRIVALS','Arrivals'], ['DEPARTURES','Departures'], ['CURRENT','Current stays'],
@@ -15,7 +16,7 @@ const queues = [
 type Queue = typeof queues[number][0];
 
 @Component({
-  imports:[RouterLink,FormsModule,MatButton,Switcher],
+  imports:[RouterLink,FormsModule,MatButton,Switcher,Departure],
   styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css','./desk.css'],
   templateUrl:'./desk.html',
 })

@@ -21,7 +21,8 @@ public class Trips {
                        String state,String totalPrice,String amountDue,String method,Instant createdAt,Instant expiresAt,
                        boolean canCancel,String email,BookingInput selection,StayQuote quote,
                        String collected,String refundCommitted,String refunded,String retainedCharge,
-                       boolean canChange,boolean datesChanged,PendingMove pendingMove) {}
+                       boolean canChange,boolean datesChanged,PendingMove pendingMove,
+                       Instant checkedOutAt,String checkoutRefund,String zone) {}
     public record PendingMove(UUID moveId,Instant expiresAt,MovePricing.Plan plan) {}
     public record TripPage(List<Trip> items,int page,int size,long totalElements) {}
     private static final Map<String,List<String>> GROUPS=Map.of(
@@ -37,9 +38,11 @@ public class Trips {
             exists(select from stay_move where booking_id=b.id and status='APPLIED') dates_changed,
             (select coalesce(sum(amount),0.00) from payment_receipt where booking_id=b.id and applied)
               + coalesce((select amount from desk_receipt where booking_id=b.id),0.00) collected,
-            (select coalesce(sum(committed),0.00) from payment_receipt where booking_id=b.id and applied) refund_committed,
+            (select coalesce(sum(committed),0.00) from payment_receipt where booking_id=b.id and applied)
+              + coalesce((select amount from desk_refund where booking_id=b.id),0.00) refund_committed,
             (select coalesce(sum(r.amount),0.00) from payment_refund r join payment_receipt p using(payment_id)
-                where p.booking_id=b.id and p.applied and r.status='PROCESSED') refunded
+                where p.booking_id=b.id and p.applied and r.status='PROCESSED')
+              + coalesce((select amount from desk_refund where booking_id=b.id),0.00) refunded
         """;
 
     private Trip map(java.sql.ResultSet rs,int index) throws java.sql.SQLException {
@@ -56,7 +59,9 @@ public class Trips {
             json.readValue(rs.getString("quote"),StayQuote.class),rs.getString("collected"),rs.getString("refund_committed"),
             rs.getString("refunded"),rs.getString("retained_charge"),
             !changed && pending==null && state.equals("CONFIRMED") && clock.instant().isBefore(cutoff),
-            changed,pending==null?null:json.readValue(pending,PendingMove.class));
+            changed,pending==null?null:json.readValue(pending,PendingMove.class),
+            rs.getTimestamp("checked_out_at")==null?null:rs.getTimestamp("checked_out_at").toInstant(),
+            rs.getString("checkout_refund"),rs.getString("zone"));
     }
 
     public Trip detail(UUID guest,UUID id) {

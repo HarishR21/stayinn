@@ -23,11 +23,11 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, inventory, discovery, pricing, coupons, online, desk and zero-due bookings, My Trips, cancellation, refunds, date changes, arrivals and room assignment verified locally | Departures, remaining no-show checks, other features, seed and hosting pending. |
+| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, inventory, discovery, pricing, coupons, online, desk and zero-due bookings, My Trips, cancellation, refunds, date changes, arrivals, room assignment and departures verified locally | Remaining no-show checks, other features, seed and hosting pending. |
 
 ## Implementation queue
 
-**Next** Discuss US08-02 Departures on feature/ep08-front-desk-and-no-shows. See SES-042.
+**Next** Discuss US08-03 Missed arrivals on feature/ep08-front-desk-and-no-shows. See SES-043.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -51,7 +51,8 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US07-02 | Done | TC-US07-02 passed locally. See SES-040 and the verification below. |
 | US07-03 | Done | See SES-041. EP-07 merged at 99a093c. |
 | US08-01 | Done | TC-US08-01 passed. See SES-042 and the verification below. |
-| US08-02 through US10-02 | Planned | Follow the backlog in order. |
+| US08-02 | Done | TC-US08-02 passed. See SES-043 and the verification below. |
+| US08-03 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
@@ -263,3 +264,11 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 
 - 9e4acf9. Both Compose images built. On stayinn-catalog, STAYINN_DESK_TEST and STAYINN_DESK_RESTART enabled TC-US08-01 within npx.cmd playwright test e2e/hotel.spec.ts -g TC-US03-03 --workers=1. Passed 1/1 including alternative selection, two rooms, UPI confirmation and both roles after restart. Used public/resort.jpg and public/test/room-valid.png. Isolated services stopped with volumes retained.
 - On stayinn-local, STAYINN_RESTART_CHECK=1 npx.cmd playwright test e2e --workers=1 passed 8 enabled cases with 8 gated skips. US08-02 owns departure actions. US08-03 owns the missed-arrival sweep race. Keep image boundaries and search burst for release testing.
+
+### US08-02 Departures · 2026-12-30 · Harish R
+
+- feature/ep08-front-desk-and-no-shows from dc06801. DEC-271, V21 and API-DSK-01/05/06. T01 d89bda7 through T04 d39e308 implement the locked quote calculation, settlement, occupancy release, Partner audit, API and generated client. T05 5640046 covers both portals. T06 c4e8c70 is the verified test revision.
+- backend/mvnw.cmd -B -o -ntp verify "-Djacoco.append=false" passed 169/169 including 86 HotelTests. scripts/Measure-BackendCoverage.ps1 reported 3059/3176 overall lines (96.32%) and 2696/2771 business lines (97.29%). AC-DSK-05 uses DepartureAmountsTests.inclusiveBoundaryAndRetainedNights (INR 3,360 at 11:00 and INR 2,240 at 11:00:01), departureManualReceiptAndOwnership, departureNoRefundAtEleven, departureOnlineFullRefund and departureCutoffAndStaleConsent. AC-DSK-06 uses departureOverdueUntilActualCheckout and retained-night maintenance checks. Online refund obligations were checked with the test gateway fixture. No additional Razorpay Test Mode transaction was submitted.
+- In frontend, npm.cmd run api:generate, npm.cmd run api:check and npm.cmd run build passed. VITEST_MAX_WORKERS=1 with npm.cmd test -- --watch=false --coverage passed 110/110 including departure.spec.ts with 2861/3032 frontend lines (94.36%) overall.
+- Both Compose images built. In stayinn-catalog, npx.cmd playwright test e2e/hotel.spec.ts -g TC-US03-03 --workers=1 with the README departure and restart flags passed 1/1 including TC-US08-02. Verified two rooms, two unused nights per room, manual UPI acknowledgement, empty current stays and Guest refund after restart. Reused public/resort.jpg and public/test/room-valid.png. Isolated services stopped with volumes retained.
+- On stayinn-local, STAYINN_RESTART_CHECK=1 npx.cmd playwright test e2e --workers=1 passed 8 enabled cases with 8 gated skips, including restart persistence and API documentation.
