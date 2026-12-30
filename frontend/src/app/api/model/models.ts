@@ -88,6 +88,7 @@ export * from './rejection';
 export * from './requestedRoom';
 export * from './resetCompletion';
 export * from './review';
+export * from './reviewInput';
 export * from './reviewPage';
 export * from './revision';
 export * from './roomChoice';
