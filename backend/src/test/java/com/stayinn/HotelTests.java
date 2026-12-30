@@ -636,8 +636,12 @@ class HotelTests {
         var move=holdMove(id);
         var order=attempt(id,move,"captured");
         time=Clock.fixed(order.expiresAt(),ZoneOffset.UTC);
-        moves.sweep();
-        moves.sweep();
+        try(var pool=Executors.newFixedThreadPool(2)) {
+            var one=pool.submit(moves::sweep);
+            var two=pool.submit(moves::sweep);
+            one.get(30,TimeUnit.SECONDS);
+            two.get(30,TimeUnit.SECONDS);
+        }
         receive(order);
         receive(order);
         var trip=trips.detail(buyer,id);
@@ -682,6 +686,65 @@ class HotelTests {
         assertEquals(next,trips.detail(buyer,id).checkIn());
         assertEquals(1,payments.history(id).size());
         assertTrue(payments.history(id).getFirst().refunds().isEmpty());
+    }
+
+    @Test void moveFailureAbandonAndCancel() throws Exception {
+        var id=paidStay(3);
+        var first=holdMove(id);
+        receive(attempt(id,first,"failed"));
+        assertTrue(trips.detail(buyer,id).canChange());
+        var second=holdMove(id);
+        var late=attempt(id,second,"captured");
+        moves.abandon(buyer,id,second);
+        var third=holdMove(id);
+        receive(late);
+        moves.abandon(buyer,id,second);
+        assertEquals(third,trips.detail(buyer,id).pendingMove().moveId());
+        var order=attempt(id,third,"captured");
+        cancellation.cancel(buyer,id,cancellation.preview(buyer,id).previewId());
+        receive(order);
+        var trip=trips.detail(buyer,id);
+        assertEquals("CANCELLED",trip.state());
+        assertNull(trip.pendingMove());
+        assertEquals(0,count("select sum(sold+held) from nightly_inventory where type_id=?",unit));
+        assertEquals(3,count("select count(*) from payment_refund join payment_receipt using(payment_id) where booking_id=?",id));
+    }
+
+    @Test void moveProtectsContinuousStayDuringMaintenance() throws Exception {
+        var id=paidStay(3);
+        var a=db.sql("select id from physical_room where type_id=?").param(unit).query(UUID.class).single();
+        var b=UUID.randomUUID();
+        db.sql("insert into physical_room(id,hotel_id,type_id,number) values (?,?,?,'002')")
+            .params(b,property,unit).update();
+        var move=holdMove(id);
+        maintenance.block(owner,a,block(1,arrival.plusDays(1),1));
+        // The original stay fits in B and the extra night fits in A, but the proposed stay needs B throughout.
+        assertThrows(com.stayinn.inventory.MaintenanceConflict.class,
+            ()->maintenance.block(owner,b,block(1,arrival.plusDays(3),1)));
+        receive(attempt(id,move,"captured"));
+        assertEquals(arrival.plusDays(1),trips.detail(buyer,id).checkIn());
+    }
+
+    @Test void moveConcurrentProposals() throws Exception {
+        var id=paidStay(2);
+        var a=movePreviews.preview(buyer,id,arrival.plusWeeks(1));
+        var b=movePreviews.preview(buyer,id,arrival.plusWeeks(2));
+        race(()->moves.confirm(buyer,id,a.previewId()),()->moves.confirm(buyer,id,b.previewId()));
+        assertEquals(1,count("select count(*) from stay_move where booking_id=? and status='APPLIED'",id));
+    }
+
+    @Test void moveOverlappingGuestAndUnavailableReplacement() throws Exception {
+        setupBooking();
+        var id=booked(checkout(arrival,2,null));
+        var other=booked(checkout(arrival.plusDays(4),2,null));
+        assertThrows(AuthFailure.class,()->movePreviews.preview(buyer,id,arrival.plusDays(3)));
+        cancellation.cancel(buyer,other,cancellation.preview(buyer,other).previewId());
+        var next=arrival.plusDays(4);
+        var preview=movePreviews.preview(buyer,id,next);
+        db.sql("update nightly_inventory set blocked=total where type_id=? and stay_date=?")
+            .params(unit,next).update();
+        assertThrows(AuthFailure.class,()->moves.confirm(buyer,id,preview.previewId()));
+        assertTrue(trips.detail(buyer,id).canChange());
     }
 
     UUID pending(Map<String,Object> body) throws Exception {

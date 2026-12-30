@@ -168,3 +168,15 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-035 - Arrival-day test lost the Guest session
 
 2026-12-30 · Harish R · In backend/src/test/java/com/stayinn/HotelTests.java, settlementTwoRoomsWholeStayOnly advanced the clock past session expiry. API-CAN-02 returned 401 before validating the extra roomTypeId. Sign in again after the time jump and assert 400, an unchanged confirmed stay and successful whole-stay cancellation (AC-CAN-02).
+
+### ERR-036 - Replacement quote failed outside the discovery view
+
+2026-12-30 · Harish R · The initial API-CHG-01 integration tests exposed a missing city alias after bypassing sellable_hotel for existing stays. SearchInventory now joins the city through the hotel and checks sellable_hotel for ordinary searches. HotelTests.moveDeskPreviewConsentAndSuspension and movePaidOverlapAndCapture verify both paths.
+
+### ERR-037 - Added nights alone did not protect continuous placement
+
+2026-12-30 · Harish R · A maintenance block could leave a different room available on the added night while making the full replacement impossible. RoomSchedule now checks the proposed continuous stay as well as the original plus incremental holds before accepting writes. See HotelTests.moveProtectsContinuousStayDuringMaintenance and AC-CHG-04.
+
+### ERR-038 - Scheduled expiry during mocked-clock setup
+
+2026-12-30 · Harish R · The scheduler ran DateMoves.sweep while a test clock returned null between fixtures. Disable stayinn.moves.cron in backend/src/test/resources/application.properties alongside the initial hold job. HotelTests.moveExpiryAndLateCapture exercises two concurrent sweeps explicitly. Production scheduling remains enabled.
