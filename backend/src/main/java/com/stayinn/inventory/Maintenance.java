@@ -71,4 +71,36 @@ public class Maintenance {
         stock.recountBlocks(target.type,start,end);
         return id;
     }
+
+    public record BlockHistory(UUID id,LocalDate starts,LocalDate ends,String reason,Instant createdAt,
+                               Instant releasedAt,LocalDate releaseFrom,String status) {}
+
+    @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
+    public List<BlockHistory> history(UUID actor,UUID room) {
+        var today=target(actor,room,null,false).today;
+        return db.sql("""
+            select id,starts,ends,reason,created_at,released_at,release_from,
+              case when released_at is not null then 'RELEASED'
+                   when ends<=? then 'COMPLETED' when starts>? then 'SCHEDULED' else 'ONGOING' end status
+            from room_block where room_id=? order by starts desc,created_at desc,id
+            """).params(today,today,room).query(BlockHistory.class).list();
+    }
+
+    private record Interval(LocalDate starts,LocalDate ends,boolean released) {}
+
+    @Transactional
+    public void release(UUID actor,UUID block) {
+        UUID room=db.sql("select room_id from room_block where id=?").param(block)
+            .query(UUID.class).optional().orElseThrow(Maintenance::missing);
+        var target=target(actor,room,null,true);
+        var interval=db.sql("""
+            select starts,ends,released_at is not null as released from room_block where id=? for update
+            """).param(block).query(Interval.class).single();
+        if (interval.released) return;
+        if (!interval.ends.isAfter(target.today)) throw new AuthFailure(409,"BLOCK_ENDED");
+        LocalDate from=interval.starts.isAfter(target.today) ? interval.starts : target.today;
+        db.sql("update room_block set released_at=?,released_by=?,release_from=? where id=?")
+            .params(Timestamp.from(clock.instant()),actor,from,block).update();
+        stock.recountBlocks(target.type,from,interval.ends);
+    }
 }
