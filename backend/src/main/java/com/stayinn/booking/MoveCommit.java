@@ -16,6 +16,7 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 @RequiredArgsConstructor
 class MoveCommit {
+    private final Refunds refunds;
     private final BookingInventory inventory;
     private final JdbcClient db;
     private final ObjectMapper json;
@@ -42,6 +43,11 @@ class MoveCommit {
         if(changed!=1) throw new AuthFailure(409,"CHANGE_UNAVAILABLE");
         db.sql("update stay_move set status='APPLIED',finished_at=? where id=?")
             .params(Timestamp.from(now),id).update();
+        var refund=new BigDecimal(plan.refund());
+        if(refund.signum()>0) {
+            for(var portion:PaidBalance.lock(db,source.id()).allocate(refund))
+                refunds.request(source.id(),portion.paymentId(),new BigDecimal(portion.amount()),"DATES_CHANGED");
+        }
         events.publishEvent(new BookingService.Changed(source.id(),source.guest(),source.owner(),source.reference(),
             source.version()+1,"CONFIRMED","CONFIRMED","DATES_CHANGED",now));
     }
