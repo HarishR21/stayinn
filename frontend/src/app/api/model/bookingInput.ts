@@ -25,7 +25,8 @@ export interface BookingInput {
 export namespace BookingInput {
     export const MethodEnum = {
         PayAtHotel: 'PAY_AT_HOTEL',
-        ZeroDue: 'ZERO_DUE'
+        ZeroDue: 'ZERO_DUE',
+        Online: 'ONLINE'
     } as const;
     export type MethodEnum = typeof MethodEnum[keyof typeof MethodEnum];
 }
