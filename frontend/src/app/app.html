@@ -18,6 +18,9 @@
         @if (access.session()?.role==='PARTNER') {
           <a routerLink="/partner/hotels" routerLinkActive="active" ariaCurrentWhenActive="page">My hotels</a>
         }
+        @if (access.session()?.role==='GUEST') {
+          <a routerLink="/my-trips" routerLinkActive="active" ariaCurrentWhenActive="page">My Trips</a>
+        }
         <a routerLink="/profile" routerLinkActive="active" ariaCurrentWhenActive="page">Profile</a>
       }
     } @else {

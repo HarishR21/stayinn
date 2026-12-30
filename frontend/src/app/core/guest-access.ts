@@ -72,6 +72,13 @@ export class GuestAccess {
   }
 }
 
+export async function tripsGuard() {
+  const access=inject(GuestAccess);
+  const router=inject(Router);
+  if(!await access.refresh()) return router.parseUrl('/login');
+  return access.session()?.role==='GUEST' || router.parseUrl('/profile');
+}
+
 export function guestGuard() {
   const router = inject(Router);
   const access = inject(GuestAccess);

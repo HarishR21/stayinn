@@ -1,0 +1,18 @@
+:host { display:block; width:min(52rem,100%); margin:2rem auto; align-self:start; min-width:0; color:#09224e; overflow-wrap:anywhere; }
+h1,h2 { font:750 1.4rem/1.25 'Plus Jakarta Sans Variable',sans-serif; margin:.7rem 0; }
+h1 { font-size:clamp(1.7rem,5vw,2.4rem); }
+nav { display:flex; gap:.5rem; flex-wrap:wrap; margin:1rem 0 1.6rem; }
+article,section { padding:clamp(.9rem,3vw,1.5rem); border:1px solid #d3dfed; border-radius:1rem; margin:1rem 0; }
+p { margin:.55rem 0; }
+a { color:#0059be; display:inline-block; padding:.6rem 0; font-weight:650; }
+button { background:white; border:1px solid #9eb1ca; padding:.65rem .9rem; border-radius:2rem; cursor:pointer; font-weight:650; }
+button[aria-pressed=true],button.primary { background:#0059be; color:white; border-color:#0059be; }
+button:focus-visible { outline:3px solid #036ee4; outline-offset:2px; }
+button:disabled { opacity:.65; cursor:default; }
+.badge { display:inline-block; font-size:.8rem; letter-spacing:.05em; background:#eef5ff; color:#134c90; padding:.35rem .65rem; border-radius:.5rem; font-weight:700; }
+.balance { background:#edf6ff; }
+[role=alert],button.danger { color:#a11c2a; }
+dialog { margin:auto; width:min(92vw,30rem); padding:1.5rem; border-radius:1rem; color:inherit; }
+dialog::backdrop { background:#08204288; }
+dialog label { display:block; margin:1rem 0; }
+dialog button { margin:.4rem .4rem 0 0; }
