@@ -27,7 +27,7 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 
 ## Implementation queue
 
-**Next for discussion** is [US04-01 Room management](../05-delivery/epics/04-inventory-and-rates.md#us04-01-room-management) after Harish R merges EP-03 and creates `feature/ep04-inventory-and-rates` from `development`. EP-01 remains partially complete under DEC-224.
+**In progress** US04-01 Room management on feature/ep04-inventory-and-rates from 1835003. Harish R approved DEC-247 and DEC-248. Verification pending.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -40,7 +40,7 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US03-02 | Done | TC-US03-02 passed locally. Live AC-CAT-01 dependencies verified in US03-03. See SES-027. |
 | US03-03 | Done | TC-US03-03 and AC-HTL-01 passed locally. See SES-028 and shared acceptance checks below. |
 | US03-04 | Done | TC-US03-04 passed. EP-03 verified locally. See SES-029 and the remaining shared scenarios below. |
-| US04-01 through US10-02 | Planned | Follow the backlog in order. |
+| US04-02 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 

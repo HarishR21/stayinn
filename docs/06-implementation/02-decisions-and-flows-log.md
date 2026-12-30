@@ -258,6 +258,8 @@ See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-m
 
 
 ---
+| DEC-247 | 2026-12-30 | Room management | After approval allow empty types and withdrawal of the last room when commitments permit. Inactive types retain room flags and cannot sell. Reserve inactive numbers until renamed. | Individual additions only. Active owners manage separate 0–5 image type galleries during approval status APPROVED or SUSPENDED. |
+| DEC-248 | 2026-12-30 | Room integrity | Use hotel version conflicts, owner-first locks and relational inventory to refresh the current profile atomically. Preserve history. Verify continuity with test commitments before booking integration. | Search and filter rooms with 10, 25 or 50 rows per page. |
 
 ## 2. Core Flows Summary
 
