@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | REQ-002 |
 | Status | Approved |
-| Version | 1.0 |
+| Version | 1.1 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-29 |
+| Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01, 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
 | Related Docs | [Business requirements](../01-product/04-business-requirements.md), [permissions](03-auth-and-rbac-matrix.md), [DEC-051 through DEC-157](../06-implementation/02-decisions-and-flows-log.md) |
 
@@ -19,9 +19,9 @@ Rounds 4 through 11 cover catalog, inventory, search, booking, pricing, coupons,
 | Rule | Decision | Requirement |
 |---|---|---|
 | BR-CAT-01 | DEC-051 | Admin can create, edit and deactivate Indian cities. Require city name, state, country India and active status. Record creation and update timestamps. Compare the city and state pair case-insensitively for uniqueness. |
-| BR-CAT-02 | DEC-052 | Refuse deactivation if any hotel in the city is APPROVED. A city edit must respect the approved hotel field restrictions in DEC-041. |
+| BR-CAT-02 | DEC-052 | Refuse deactivation if any hotel in the city is APPROVED. Protect city names and states referenced by approved or suspended hotels under DEC-041. |
 | BR-CAT-03 | DEC-053 | Admin manages a single amenity catalog. Only HOTEL and BOTH entries may be attached to hotels. Only ROOM_TYPE and BOTH entries may be attached to room types. |
-| BR-CAT-04 | DEC-054, DEC-165 | Partners upload files for their own listings. Require 1 to 10 hotel images at submission and allow up to 5 per room type. Enforce [NFR-UPL-01](04-non-functional-requirements.md#security-data-and-uploads) before storage. Preserve DEC-028 and DEC-041 restrictions on approved hotel images. |
+| BR-CAT-04 | DEC-054, DEC-165 | Partners upload files for their own listings. Require 1 to 10 hotel images at submission and allow up to 5 per room type. Enforce [NFR-UPL-01](04-non-functional-requirements.md#security-data-and-uploads) before storage. Under DEC-243 only active owners can change their approved or suspended hotel gallery. Count retained and new photos together. The first photo is the cover. Keep room galleries separate. |
 | BR-CAT-05 | DEC-055, DEC-088 | Require a partner-defined room type name unique within its hotel, description, base nightly price, maximum total occupancy, maximum adults, maximum children and active status. Default both category limits to the total for Partner confirmation or customization. Support amenities, optional images and a derived count. |
 | BR-CAT-06 | DEC-056 | Require a physical room number unique across the hotel, room type in the same hotel and active status. Support optional floor and maintenance schedules. Preserve identifiers such as 101, A-101 and G01 as text. |
 | BR-CAT-07 | DEC-057 | Derive each room type's count from its active physical rooms. A maintenance block temporarily reduces sellable inventory without changing that count. |
@@ -362,3 +362,4 @@ Authentication messages stay separate. Apply [authentication expiry and retry co
 | 0.8 | 2026-12-29 | Harish R | Round 11 recipient matrix, delivery, retention and job schedules. |
 | 0.9 | 2026-12-29 | Harish R | Round 12 confirmed image upload limits. |
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
+| 1.1 | 2026-12-30 | Harish R | Define gallery changes and protect suspended hotel locations. |

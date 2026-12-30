@@ -204,3 +204,9 @@ Short chronological log so each new Codex conversation knows where the previous 
 - On feature/ep03-partner-and-hotel-onboarding from 9d79ded through T16 3b65b56. See V10__hotel_submission.sql, backend/src/main/java/com/stayinn/hotel/ and inventory/, frontend/src/app/features/hotel/, frontend/e2e/hotel.spec.ts and README.md. DEC-240 to DEC-242, ERR-019 to ERR-020.
 - TC-US03-03 passed locally. Maven 68/68, Angular 41/41, Chromium 9/9 across separate runs. Local Compose running. Isolated catalog stack stopped with volumes retained. See 01-implementation-status.md for AC-NFR-05 fixture limits and AC-BKG-01 follow-ups. Use repository originals only. Do not generate images.
 - Discuss US03-04 Hotel controls before edits. Include approved-field restrictions, suspension, owner deactivation and account restoration under AC-HTL-02 and AC-AUT-04. EP-03 stays open. Harish R manages merges. RSK-01 remains high with 22 unverified stories.
+
+### SES-029 - 2026-12-30 - US03-04 Hotel controls and EP-03 verification · Harish R
+
+- feature/ep03-partner-and-hotel-onboarding from 9c9dc8d through T14 5a1447b. T15 is the documentation handoff. US03-01 through US03-04 verified locally. Maven 72/72, Angular 46/46, Chromium 9/9, build, API drift and smoke passed. Development stack running. Isolated stack stopped with volumes preserved.
+- See 01-implementation-status.md for exact evidence and dependent checks. DEC-243 allows active owners to change hotel photos after approval and during suspension. See HotelControls.java and frontend/src/app/features/hotel/editor.ts. Keep room images separate and preserve the 1–10 hotel photo limit. No generated images.
+- Harish R handles the EP-03 merge and creates feature/ep04-inventory-and-rates from updated development. Discuss US04-01 Room management before changes. Maintain consistency between room tables and hotel profile snapshots. RSK-01 remains high with 21 unverified stories.

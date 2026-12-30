@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | REQ-004 |
 | Status | Approved |
-| Version | 1.0 |
+| Version | 1.1 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-29 |
+| Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 02 and 04](../requirements/hotel-booking-platform.md) |
 | Related Docs | [DEC-158 through DEC-169](../06-implementation/02-decisions-and-flows-log.md), [access controls](03-auth-and-rbac-matrix.md), [acceptance criteria](06-acceptance-criteria.md) |
 
@@ -42,7 +42,7 @@ These requirements cover all three web portals, the API and scheduled work. Perf
 - **NFR-SEC-02 (DEC-162).** Validate input and uploads on the server, encode output for its rendering context and scan dependencies for vulnerabilities. Supply secrets through environment variables. Keep secrets out of version control, logs, error responses and metrics.
 - **NFR-DAT-01 (master section 04).** Use a persistent database and version-controlled migrations from the first schema change. Verify that an upgrade preserves records and historical snapshots.
 - **NFR-DAT-02 (master section 04).** Use exact decimal money throughout. Apply [pricing and allocation rules](02-business-rules.md#pricing-gst-and-commission) without floating-point conversion. Store timestamps in UTC and compute operational cutoffs using the hotel's time zone.
-- **NFR-UPL-01 (DEC-165).** Accept JPEG, PNG and WebP only. Validate actual file content, format, size and dimensions before storing. Maximum 5 MB per image and 4096 pixels on each axis. Generate unique storage filenames. Enforce 1 to 10 images per submitted hotel and 0 to 5 per room type, including previously stored images. Preserve the approved hotel edit restrictions.
+- **NFR-UPL-01 (DEC-165).** Accept JPEG, PNG and WebP only. Validate actual file content, format, size and dimensions before storing. Maximum 5 MB per image and 4096 pixels on each axis. Generate unique storage filenames. Enforce 1 to 10 images per submitted hotel and 0 to 5 per room type, including previously stored images. Apply the same limits to owner gallery edits under DEC-243. Removed references stop serving on commit.
 
 ## Operations and error handling
 
@@ -67,3 +67,4 @@ These requirements cover all three web portals, the API and scheduled work. Perf
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 12 engineering targets and implementation priorities. |
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
+| 1.1 | 2026-12-30 | Harish R | Clarify retained image rules on gallery edits. |

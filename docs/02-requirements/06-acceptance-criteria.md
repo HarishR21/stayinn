@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | REQ-006 |
 | Status | Approved |
-| Version | 1.0 |
+| Version | 1.1 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-29 |
+| Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
 | Related Docs | [SRS](01-srs.md), [rules](02-business-rules.md), [journeys](05-use-cases-and-user-journeys.md) |
 
@@ -147,7 +147,7 @@ Use [REQ-004](04-non-functional-requirements.md) for target values. Record measu
 | AC-PRT-01 | FR-AUT-03 | Pending Partners see status only. Rejected applicants can see the reason and correct their own application. Approval permits submission without automatically approving hotels. |
 | AC-CAT-01 | FR-CAT-01 | Reject duplicate city and state ignoring case. Refuse deactivation with approved hotels. Enforce amenity applicability for both hotel and type. |
 | AC-HTL-01 | FR-HTL-01 | Reject incomplete inventory or images. Require an Admin rejection reason. A corrected submission goes back to review. Approving one hotel leaves the others untouched. |
-| AC-HTL-02 | FR-HTL-02 | Deny restricted field changes and cross-owner access. Suspension prevents discovery and creation while preserving existing payments, eligible changes, cancellations, desk actions, reviews and reports. |
+| AC-HTL-02 | FR-HTL-02 | Verify owner upload, deletion and cover changes on approved and suspended hotels. Refuse an empty gallery, foreign references, Admin edits, identity changes and cross-owner access. Suspension prevents discovery and creation while preserving existing payments, eligible changes, cancellations, desk actions, reviews and reports. |
 | AC-INV-01 | FR-INV-01 | Reject repeated room numbers across types at one hotel, unsafe transfers and capacity reductions. Preserve type history and derive count from active rooms. |
 | AC-INV-02 | FR-INV-02 | Display today through day 29. Block and release a dated interval, recompute counts and reject a competing block that invalidates a commitment. Show affected dates and references only to its owner. |
 | AC-INV-03 | FR-INV-03 | Require confirmation to replace overrides. Removal restores the base price for new quotes. Existing booked nights retain their original amounts. |
@@ -169,3 +169,4 @@ Use [REQ-004](04-non-functional-requirements.md) for target values. Record measu
 | 0.8 | 2026-12-29 | Harish R | Round 12 non-functional verification and deferred recovery checks. |
 | 0.9 | 2026-12-29 | Harish R | Round 15. Add acceptance IDs for identity, listings, inventory and deployment. |
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
+| 1.1 | 2026-12-30 | Harish R | Verify owner photo changes and restricted access. |

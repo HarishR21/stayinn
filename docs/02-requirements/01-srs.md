@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | REQ-001 |
 | Status | Approved |
-| Version | 1.0 |
+| Version | 1.1 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-29 |
+| Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
 | Related Docs | [Rules](02-business-rules.md), [access](03-auth-and-rbac-matrix.md), [journeys](05-use-cases-and-user-journeys.md), [acceptance](06-acceptance-criteria.md) |
 
@@ -114,7 +114,7 @@ See [booking state machine and concurrency](../03-architecture/05-state-machines
 |---|---|---|
 | FR-CAT-01 | Admin maintains Indian cities and scoped amenities. Prevent duplicate cities and unsafe changes to active listings. | BR-CAT-01 to BR-CAT-03 |
 | FR-HTL-01 | An approved Partner submits complete hotels independently. Admin approves or rejects with a reason. Permit correction and resubmission without a persisted draft. | PRD-004, DEC-026, DEC-027 |
-| FR-HTL-02 | Restrict edits and images after approval, scope operations by owner and stop new sales on suspension. Preserve existing commitments and historical data. | DEC-028, DEC-029, DEC-041 |
+| FR-HTL-02 | Allow active owners to edit descriptions, amenities and hotel photos after approval and while suspended. Lock identity fields and stop new sales on suspension. Preserve existing commitments and historical data. | DEC-028, DEC-029, DEC-041, DEC-243 |
 | FR-INV-01 | Manage types, capacities, physical numbers, room images and active status. Preserve historical snapshots and existing commitments during changes. | BR-CAT-04 to BR-CAT-07, BR-INV-04, BR-INV-05 |
 | FR-INV-02 | Show the 30-day calendar, derive sellable and free capacity, maintain continuous allocations and reject unsafe maintenance with conflict details. | BR-INV-01 to BR-INV-03, BR-INV-06, BR-MNT-01, BR-MNT-02 |
 | FR-INV-03 | Set, confirm replacements for and remove overrides by local date or range. Protect accepted prices. | BR-PRC-01 |
@@ -133,3 +133,4 @@ See [booking state machine and concurrency](../03-architecture/05-state-machines
 | 0.8 | 2026-12-29 | Harish R | Round 12 link cross-cutting quality targets. |
 | 0.9 | 2026-12-29 | Harish R | Round 15. Index existing catalog and Partner rules for traceability. |
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
+| 1.1 | 2026-12-30 | Harish R | Clarify post-approval hotel photo rights. |
