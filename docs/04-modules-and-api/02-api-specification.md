@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | API-001 |
 | Status | Approved |
-| Version | 1.5 |
+| Version | 1.6 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -101,6 +101,10 @@ API-CAT-02 and 06 accept a name plus state or scope and return 201. India and ac
 - API-HTL-10 returns the original image with no-store caching. While private, only the active owner and Admin may preview it. Unavailable private images return 404. Publication requires approval, an active approved owner and an active city.
 
 ## Inventory, maintenance and pricing
+
+API-INV-07 through 10 require the active owner of an approved or suspended hotel. Calendar dates start today in the hotel zone. Rates are decimal strings. The calendar returns rooms, the hotel revision and the exclusive end of the 180-night window. Counts reflect physical inventory even for inactive types and suspended hotels. Status controls eligibility for new sales separately.
+
+For API-INV-09 send JSON with version, starts and ends (local YYYY-MM-DD, end exclusive) and reason (5–500 trimmed characters). Only active rooms may be blocked. Adjacent intervals are valid. HTTP 409 BLOCK_OVERLAP and MAINTENANCE_CONFLICT include dates and references, without guest details. API-INV-10 takes no body and releases from the later of today and the original start. Repeating a release succeeds without a second effect. Completed intervals cannot be released. Both writes return 204. Reload calendar and room history on success.
 
 API-INV-01 through 06 require an active owner and APPROVED or SUSPENDED hotel. Lists return the hotel version and all items for local filtering. Send the current version and complete editable fields on each write. Type writes accept multipart metadata (JSON) and optional files with ordered upload:N or same-type image IDs. Room writes accept JSON. Success returns 204. Refresh both lists after saving. Duplicate identifiers, stale revisions and unsafe changes return 409. DEC-247 and DEC-248 govern empty and inactive types.
 
@@ -207,3 +211,4 @@ Serve Swagger UI assets and configuration through the same proxy under [ARC-006]
 | 1.3 | 2026-12-30 | Harish R | Specify hotel uploads, corrections, versioned decisions and image access. |
 | 1.4 | 2026-12-30 | Harish R | Specify gallery edits and hotel status changes. |
 | 1.5 | 2026-12-30 | Harish R | Document US04-01 writes and conflicts. |
+| 1.6 | 2026-12-30 | Harish R | Specify calendar, maintenance conflicts and release behavior for US04-02. |

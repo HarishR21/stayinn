@@ -58,6 +58,8 @@ class WebSecurity {
                 .requestMatchers(HttpMethod.PATCH,"/api/v1/hotels/*").hasRole("PARTNER")
                 .requestMatchers(HttpMethod.POST,"/api/v1/hotels/*/suspend","/api/v1/hotels/*/reactivate").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST,"/api/v1/hotels/*/approve","/api/v1/hotels/*/reject").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET,"/api/v1/hotels/*/availability-calendar").hasRole("PARTNER")
+                .requestMatchers("/api/v1/rooms/*/maintenance-blocks","/api/v1/maintenance-blocks/*/release").hasRole("PARTNER")
                 .requestMatchers("/api/v1/hotels/*/room-types","/api/v1/hotels/*/rooms",
                     "/api/v1/rooms/*","/api/v1/room-types/*").hasRole("PARTNER")
                 .requestMatchers("/api/v1/**").denyAll()
@@ -66,7 +68,7 @@ class WebSecurity {
                 .authenticationEntryPoint((req, res, cause) -> {
                     if (req.getRequestURI().startsWith("/api/v1/") &&
                             !req.getRequestURI().startsWith("/api/v1/partner-applications") &&
-                            !req.getRequestURI().matches("/api/v1/(cities|amenities|hotels|room-types|rooms|hotel-submissions)(/.*)?") &&
+                            !req.getRequestURI().matches("/api/v1/(cities|amenities|hotels|room-types|rooms|maintenance-blocks|hotel-submissions)(/.*)?") &&
                             !java.util.Set.of("/api/v1/sessions/current","/api/v1/users/me","/api/v1/users/me/change-password").contains(req.getRequestURI()))
                         errors.write(res, 404, "RESOURCE_NOT_FOUND");
                     else errors.write(res, 401, "AUTHENTICATION_REQUIRED");

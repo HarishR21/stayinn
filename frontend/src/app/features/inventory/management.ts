@@ -23,6 +23,7 @@ import { MatButton } from '@angular/material/button';
         <button class="link" (click)="load()">Reload</button>
       } @else {
         <p class="lead">{{hotel}}</p>
+        <a class="link" [routerLink]="['/partner/hotels',id,'availability']">Availability</a>
         @if (message()) { <p role="status">{{message()}}</p> }
         <div class="actions my-4">
           <button [matButton]="physical?'outlined':'filled'" [attr.aria-pressed]="!physical" [disabled]="editing" (click)="physical=false">Room types</button>

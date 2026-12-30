@@ -1,6 +1,9 @@
 package com.stayinn;
 
 import com.stayinn.auth.AuthFailure;
+import com.stayinn.inventory.Availability;
+import com.stayinn.inventory.Maintenance;
+import com.stayinn.inventory.InventoryPreparation;
 import com.stayinn.inventory.RoomCatalog.TypeEdit;
 import com.stayinn.inventory.PhysicalRooms.RoomEdit;
 import com.stayinn.hotel.*;
@@ -534,5 +537,201 @@ class HotelTests {
             ()->controls.suspend(admin,h,new HotelControls.Suspension(3L,"Repairs")));
         assertEquals(4,inventory.types(owner,h).version());
         assertEquals(1,count("select count(*) from physical_room where hotel_id=? and number='003'",h));
+    }
+
+    @Autowired Availability availability;
+    @Autowired Maintenance maintenance;
+    @Autowired InventoryPreparation preparation;
+
+    private Maintenance.BlockRequest block(long version,LocalDate date,int nights) {
+        return new Maintenance.BlockRequest(version,date,date.plusDays(nights),"  Paint walls  ");
+    }
+
+    @Test void calendarAndMaintenanceApi() throws Exception {
+        UUID h=approved();
+        var data=availability.calendar(owner,h);
+        var today=data.today();
+        var room=data.rooms().getFirst();
+        String url=root+"hotels/"+h+"/availability-calendar";
+        String path="rooms/"+room.id()+"/maintenance-blocks";
+        mvc.perform(get(url).cookie(partner)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.types[0].nights.length()").value(30))
+            .andExpect(jsonPath("$.types[0].nights[0].date").value(today.toString()))
+            .andExpect(jsonPath("$.types[0].nights[29].date").value(today.plusDays(29).toString()))
+            .andExpect(jsonPath("$.types[0].nights[0].price").value("7500.10"));
+        for (var invalid:List.of(block(1,today.minusDays(1),1),block(1,today,0),block(1,today,-1),
+            block(1,today.plusDays(179),2),new Maintenance.BlockRequest(1L,today,today.plusDays(1),"    roof  "),
+            new Maintenance.BlockRequest(1L,today,today.plusDays(1),"a".repeat(501))))
+            change(partner,path,invalid).andExpect(status().isBadRequest());
+        change(partner,path,block(0,today,1)).andExpect(status().isConflict());
+        change(partner,path,block(1,today,2)).andExpect(status().isNoContent());
+        change(partner,path,block(1,today.plusDays(1),3)).andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code").value("BLOCK_OVERLAP"))
+            .andExpect(jsonPath("$.dates[0]").value(today.plusDays(1).toString()));
+        change(partner,path,block(1,today.plusDays(2),1)).andExpect(status().isNoContent());
+        change(partner,path,block(1,today.plusDays(179),1)).andExpect(status().isNoContent());
+        mvc.perform(get(root+path).cookie(partner)).andExpect(jsonPath("$[0].status").value("SCHEDULED"))
+            .andExpect(jsonPath("$[2].status").value("ONGOING")).andExpect(jsonPath("$[2].reason").value("Paint walls"));
+        var nights=availability.calendar(owner,h).types().getFirst().nights();
+        for (int i=0;i<30;i++) {
+            var n=nights.get(i);
+            assertEquals(1,n.total());
+            assertEquals(i<3?1:0,n.blocked());
+            assertEquals(1-n.blocked(),n.sellable());
+            assertEquals(n.sellable(),n.free());
+            assertEquals(i<3,n.soldOut());
+        }
+        var history=maintenance.history(owner,room.id());
+        for (var item:history) {
+            String release="maintenance-blocks/"+item.id()+"/release";
+            change(partner,release,null).andExpect(status().isNoContent());
+            change(partner,release,null).andExpect(status().isNoContent());
+        }
+        assertEquals(data,availability.calendar(owner,h));
+        assertTrue(maintenance.history(owner,room.id()).stream().allMatch(b->b.status().equals("RELEASED")));
+        assertEquals(3,count("select count(*) from room_block where released_by=actor_id and actor_id=?",owner));
+    }
+
+    @Test void maintenancePermissionsAndSuspension() throws Exception {
+        var h=create();
+        var url=root+"hotels/"+h+"/availability-calendar";
+        mvc.perform(get(url).cookie(partner)).andExpect(status().isConflict());
+        reviews.decide(admin,h,0,null);
+        var calendar=availability.calendar(owner,h);
+        UUID room=calendar.rooms().getFirst().id();
+        String path="rooms/"+room+"/maintenance-blocks";
+        var request=block(1,calendar.today(),1);
+        mvc.perform(post(root+path).cookie(partner).contentType("application/json")
+            .content(json.writeValueAsBytes(request))).andExpect(status().isForbidden());
+        UUID id=maintenance.block(owner,room,request);
+        String release="maintenance-blocks/"+id+"/release";
+        var other=login(UUID.randomUUID(),"PARTNER","ACTIVE");
+        for (var user:List.of(reviewer,other,login(UUID.randomUUID(),"GUEST","ACTIVE"),
+            login(UUID.randomUUID(),"PARTNER","PENDING_APPROVAL"))) {
+            int expected=user==other ? 404 : 403;
+            for (var result:List.of(mvc.perform(get(url).cookie(user)),mvc.perform(get(root+path).cookie(user)),
+                change(user,path,request),change(user,release,null)))
+                result.andExpect(status().is(expected)).andExpect(jsonPath("$.references").doesNotExist())
+                    .andExpect(jsonPath("$.dates").doesNotExist());
+        }
+        controls.suspend(admin,h,new HotelControls.Suspension(1L,"Repairs"));
+        assertEquals("SUSPENDED",availability.calendar(owner,h).status());
+        maintenance.release(owner,id);
+        maintenance.block(owner,room,block(2,calendar.today(),1));
+        assertThrows(AuthFailure.class,()->inventory.room(owner,h,room,new RoomEdit(2L,calendar.rooms().getFirst().typeId(),"001",null,false)));
+    }
+
+    private void reserve(UUID type,UUID room,LocalDate date,boolean fixed,boolean hold) {
+        db.sql("""
+            insert into room_commitment(id,type_id,room_id,arrival,departure,adults,children,fixed,
+                hold_until,snapshot,booking_reference)
+            values (?,?,?,?,?,1,0,?,case when ? then now()+interval '10 minutes' end,'{}','STAY-42')
+            """).params(UUID.randomUUID(),type,room,date,date.plusDays(2),fixed,hold).update();
+        db.sql("update nightly_inventory set held=?,sold=? where type_id=? and stay_date>=? and stay_date<?")
+            .params(hold?1:0,hold?0:1,type,date,date.plusDays(2)).update();
+    }
+
+    @Test void continuityAndOwnerConflictDetails() throws Exception {
+        UUID h=approved();
+        var first=inventory.rooms(owner,h).items().getFirst();
+        inventory.room(owner,h,null,new RoomEdit(1L,first.typeId(),"002",null,true));
+        var calendar=availability.calendar(owner,h);
+        var second=calendar.rooms().getLast();
+        var today=calendar.today();
+        reserve(first.typeId(),first.id(),today,true,false);
+        String path="rooms/"+first.id()+"/maintenance-blocks";
+        change(partner,path,block(2,today,1)).andExpect(status().isConflict())
+            .andExpect(jsonPath("$.references[0]").value("STAY-42")).andExpect(jsonPath("$.dates[0]").value(today.toString()));
+        db.sql("update room_commitment set fixed=false where type_id=?").param(first.typeId()).update();
+        change(partner,path,block(2,today,1)).andExpect(status().isNoContent());
+        assertEquals(second.id(),db.sql("select room_id from room_commitment where type_id=?").param(first.typeId()).query(UUID.class).single());
+        String secondPath="rooms/"+second.id()+"/maintenance-blocks";
+        for (int offset:List.of(0,1))
+            change(partner,secondPath,block(2,today.plusDays(offset),1)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("MAINTENANCE_CONFLICT"))
+                .andExpect(jsonPath("$.references[0]").value("STAY-42"))
+                .andExpect(jsonPath("$.dates[0]").value(today.plusDays(offset).toString()));
+        assertTrue(maintenance.history(owner,second.id()).isEmpty());
+        var nights=availability.calendar(owner,h).types().getFirst().nights();
+        assertEquals(1,nights.getFirst().sold());
+        assertEquals(0,nights.getFirst().free());
+        assertEquals(1,nights.get(1).free());
+    }
+
+    @Test void concurrentBlocksReleasesAndDailyPreparation() throws Exception {
+        UUID h=approved();
+        var first=inventory.rooms(owner,h).items().getFirst();
+        UUID type=first.typeId();
+        inventory.room(owner,h,null,new RoomEdit(1L,type,"002",null,true));
+        var data=availability.calendar(owner,h);
+        var start=data.today();
+        var second=data.rooms().getLast();
+        reserve(type,first.id(),start,false,true);
+        var req=block(2,start,2);
+        race(()->maintenance.block(owner,first.id(),req),()->maintenance.block(owner,second.id(),req));
+        UUID id=db.sql("select b.id from room_block b join physical_room r on r.id=b.room_id where r.type_id=?")
+            .param(type).query(UUID.class).single();
+        db.sql("delete from nightly_inventory where type_id=? and stay_date in (?,?)")
+            .params(type,start,start.plusDays(179)).update();
+        db.sql("update hotel set inventory_prepared_on=null where id=?").param(h).update();
+        try (var pool=Executors.newFixedThreadPool(2)) {
+            var a=pool.submit(preparation::daily);
+            var b=pool.submit(preparation::daily);
+            a.get(60,TimeUnit.SECONDS);
+            b.get(60,TimeUnit.SECONDS);
+            preparation.prepare(true);
+            assertEquals(180,count("select count(*) from nightly_inventory where type_id=?",type));
+            assertEquals(2,count("select count(*) from nightly_inventory where type_id=? and total=2 and held=1 and blocked=1",type));
+            var night=availability.calendar(owner,h).types().getFirst().nights().getFirst();
+            assertEquals(1,night.held());
+            assertEquals(0,night.free());
+            var x=pool.submit(()->maintenance.release(owner,id));
+            var y=pool.submit(()->maintenance.release(owner,id));
+            x.get(20,TimeUnit.SECONDS);
+            y.get(20,TimeUnit.SECONDS);
+        }
+        assertEquals(180,count("select count(*) from nightly_inventory where type_id=? and blocked=0",type));
+        db.sql("update room_commitment set hold_until=now() where type_id=?").param(type).update();
+        assertEquals(2,availability.calendar(owner,h).types().getFirst().nights().getFirst().free());
+        assertEquals(0,count("select count(*) from nightly_inventory where type_id=? and held>0",type));
+        Runnable add=()->maintenance.block(owner,first.id(),req);
+        race(add,add);
+    }
+
+    @Test void earlyReleasePreservesPastAndRejectsInactiveRooms() {
+        UUID h=approved();
+        var data=availability.calendar(owner,h);
+        var r=data.rooms().getFirst();
+        var today=data.today();
+        var id=maintenance.block(owner,r.id(),block(1,today,2));
+        db.sql("update room_block set starts=? where id=?").params(today.minusDays(1),id).update();
+        db.sql("insert into nightly_inventory(type_id,stay_date,total,blocked) values (?,?,1,1)")
+            .params(r.typeId(),today.minusDays(1)).update();
+        maintenance.release(owner,id);
+        assertEquals(today,maintenance.history(owner,r.id()).getFirst().releaseFrom());
+        assertEquals(1,count("select count(*) from nightly_inventory where type_id=? and blocked=1",r.typeId()));
+        UUID past=UUID.randomUUID();
+        db.sql("""
+            insert into room_block(id,room_id,starts,ends,reason,actor_id,created_at)
+            values (?,?,?,?,'Past work',?,now())
+            """).params(past,r.id(),today.minusDays(5),today,owner).update();
+        assertEquals("COMPLETED",maintenance.history(owner,r.id()).getLast().status());
+        assertThrows(AuthFailure.class,()->maintenance.release(owner,past));
+        inventory.room(owner,h,r.id(),new RoomEdit(1L,r.typeId(),"001",null,false));
+        assertThrows(AuthFailure.class,()->maintenance.block(owner,r.id(),block(2,today,1)));
+    }
+
+    @Test void maintenanceAndTransferSerialize() throws Exception {
+        UUID h=approved();
+        var r=inventory.rooms(owner,h).items().getFirst();
+        inventory.type(owner,h,null,managed(1,"Double",8,List.of()),List.of());
+        var data=availability.calendar(owner,h);
+        var target=data.types().getFirst().id();
+        race(()->maintenance.block(owner,r.id(),block(2,data.today(),1)),
+            ()->inventory.room(owner,h,r.id(),new RoomEdit(2L,target,r.number(),null,true)));
+        var after=availability.calendar(owner,h);
+        boolean moved=after.rooms().getFirst().typeId().equals(target);
+        assertEquals(moved,maintenance.history(owner,r.id()).isEmpty());
+        assertEquals(moved?0:1,after.types().getLast().nights().getFirst().blocked());
     }
 }

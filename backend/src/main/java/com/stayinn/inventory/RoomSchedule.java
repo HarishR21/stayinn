@@ -32,7 +32,7 @@ class RoomSchedule {
             """).params(room,today,room).query(Boolean.class).single()) throw conflict();
     }
 
-    void verify(UUID type,LocalDate today,int count) {
+    void expire(UUID type) {
         var now=Timestamp.from(clock.instant());
         var expired=db.sql("""
             update room_commitment set released_at=? where type_id=? and released_at is null and hold_until<=?
@@ -41,11 +41,51 @@ class RoomSchedule {
         for (var span:expired)
             db.sql("update nightly_inventory set held=held-1 where type_id=? and stay_date>=? and stay_date<?")
                 .params(type,span.starts,span.ends).update();
+    }
+
+    void verify(UUID type,LocalDate today,int count) {
+        expire(type);
         // Reject an overfull night before attempting any combinatorial placement search.
         if (db.sql("""
             select exists(select from nightly_inventory where type_id=? and stay_date>=?
                 and blocked+held+sold>?)
             """).params(type,today,count).query(Boolean.class).single()) throw conflict();
+        place(type,today);
+    }
+
+    // The proposed block is already visible inside the caller's transaction.
+    void checkBlock(UUID type,UUID room,LocalDate today,LocalDate start,LocalDate end) {
+        var dates=db.sql("""
+            select stay_date from nightly_inventory n
+            where type_id=? and stay_date>=? and stay_date<? and (
+                blocked+held+sold>=total or exists (
+                    select from room_commitment c where c.room_id=? and c.fixed and c.released_at is null
+                    and c.arrival<=n.stay_date and c.departure>n.stay_date))
+            order by stay_date
+            """).params(type,start,end,room).query(LocalDate.class).list();
+        if (dates.isEmpty()) {
+            try {
+                place(type,today);
+                return;
+            } catch (AuthFailure impossible) {
+                dates=db.sql("""
+                    select distinct stay_date from nightly_inventory n join room_commitment c on c.type_id=n.type_id
+                    where n.type_id=? and c.released_at is null and c.arrival<=stay_date and c.departure>stay_date
+                    and stay_date>=? and stay_date<? order by stay_date
+                    """).params(type,start,end).query(LocalDate.class).list();
+            }
+        }
+        if (dates.isEmpty()) dates=start.datesUntil(end).toList();
+        var references=db.sql("""
+            select distinct booking_reference from room_commitment c join nightly_inventory n on n.type_id=c.type_id
+            where c.type_id=:type and c.released_at is null and booking_reference is not null
+              and n.stay_date in (:dates) and c.arrival<=n.stay_date and c.departure>n.stay_date
+            order by booking_reference
+            """).param("type",type).param("dates",dates).query(String.class).list();
+        throw new MaintenanceConflict("MAINTENANCE_CONFLICT",dates,references);
+    }
+
+    private void place(UUID type,LocalDate today) {
         var stays=db.sql("""
             select id,room_id,arrival,departure,adults,children,fixed from room_commitment
             where type_id=? and released_at is null order by fixed desc,arrival,id for update

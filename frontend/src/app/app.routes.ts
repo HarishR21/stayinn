@@ -5,6 +5,8 @@ export const routes: Routes = [
   { path:'admin/hotel-submissions', data:{admin:true}, canActivate:[adminGuard], title:'Hotel submissions | StayInn', loadComponent:()=>import('./features/partner/hotels') },
   { path:'admin/hotel-submissions/:id', data:{admin:true}, canActivate:[adminGuard], title:'Hotel review | StayInn', loadComponent:()=>import('./features/hotel/detail') },
   { path:'partner/hotels/new', canActivate:[partnerGuard], title:'Add hotel | StayInn', loadComponent:()=>import('./features/hotel/wizard') },
+  { path:'partner/hotels/:id/availability', canActivate:[partnerGuard],
+    title:'Availability | StayInn', loadComponent:()=>import('./features/inventory/availability') },
   { path:'partner/hotels/:id/rooms', canActivate:[partnerGuard], canDeactivate:[(view:{canLeave():boolean})=>view.canLeave()],
     title:'Room management | StayInn', loadComponent:()=>import('./features/inventory/management') },
   { path:'partner/hotels/:id/edit', canActivate:[partnerGuard], canDeactivate:[(view:{canLeave():boolean})=>view.canLeave()],

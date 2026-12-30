@@ -255,6 +255,8 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | DEC-246 | 2026-12-30 | Hotel selection | Use searchable owned hotels and URL selection. Clear old details on switch and confirm before discarding edits. | Protect approved and suspended locations against indirect renames. |
 | DEC-247 | 2026-12-30 | Room management | After approval allow empty types and withdrawal of the last room when commitments permit. Inactive types retain room flags and cannot sell. Reserve inactive numbers until renamed. | Individual additions only. Active owners manage separate 0–5 image type galleries during approval status APPROVED or SUSPENDED. |
 | DEC-248 | 2026-12-30 | Room integrity | Use hotel version conflicts, owner-first locks and relational inventory to refresh the current profile atomically. Preserve history. Verify continuity with test commitments before booking integration. | Search and filter rooms with 10, 25 or 50 rows per page. |
+| DEC-249 | 2026-12-30 | Maintenance | Active owners of approved or suspended hotels may block active rooms within the rolling 180-night window. Require 5–500 trimmed characters. Allow adjacent intervals and reject overlaps. | Confirm early release from today or cancel a future interval. Preserve history and expose conflicting dates and references only to the owner. |
+| DEC-250 | 2026-12-30 | Availability | Show 30 local nights starting today with persistent labels and day details. Prepare missing inventory daily by hotel date and catch up on startup. | Preserve counts and schedules across retries. |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 
