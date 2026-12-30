@@ -35,4 +35,7 @@ export interface Trip {
     canChange?: boolean;
     datesChanged?: boolean;
     pendingMove?: PendingMove;
+    checkedOutAt?: string;
+    checkoutRefund?: string;
+    zone?: string;
 }
