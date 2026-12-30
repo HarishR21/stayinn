@@ -23,7 +23,7 @@ public class Cancellation {
 
     record Stay(UUID bookingId,UUID guestId,UUID hotelId,UUID ownerId,String reference,String state,int version,
                 LocalDate arrival,String zone,Instant noShowAt,BigDecimal firstTotal,BigDecimal firstNet,
-                BigDecimal commissionRate,BigDecimal due,BigDecimal paid) {}
+                BigDecimal commissionRate,BigDecimal due) {}
     public record RefundPortion(String paymentId,String amount) {}
     public record Preview(UUID previewId,Instant expiresAt,String retained,String refund,String amountDue) {}
     record Amounts(BigDecimal retained,BigDecimal net,BigDecimal due,BigDecimal refund) {}
@@ -42,7 +42,7 @@ public class Cancellation {
         if(stay.state.equals("CANCELLED") && db.sql("""
             select exists(select from cancellation_preview where id=? and booking_id=? and accepted_at is not null)
             """).params(token,id).query(Boolean.class).single()) return;
-        var amounts=assess(stay,now);
+        var amounts=assess(stay,now,PaidBalance.lock(db,id).available());
         int valid=db.sql("""
             update cancellation_preview set accepted_at=? where id=? and booking_id=? and version=?
                 and expires_at>? and retained=? and due=? and accepted_at is null
@@ -74,34 +74,35 @@ public class Cancellation {
         var now=clock.instant();
         if(!stay.state.equals("CONFIRMED") || now.isBefore(stay.noShowAt)) return;
         var zero=BigDecimal.ZERO.setScale(2);
-        finish(stay,new Amounts(stay.firstTotal,stay.firstNet,stay.firstTotal.subtract(stay.paid).max(zero),
-            stay.paid.subtract(stay.firstTotal).max(zero)),now,true);
+        var paid=PaidBalance.lock(db,id).available();
+        finish(stay,new Amounts(stay.firstTotal,stay.firstNet,stay.firstTotal.subtract(paid).max(zero),
+            paid.subtract(stay.firstTotal).max(zero)),now,true);
     }
 
     private Stay lock(UUID guest,UUID id) {
         return db.sql("""
             select s.booking_id,b.guest_id,s.hotel_id,h.owner_id,b.reference,s.state,s.version,s.arrival,
-                s.zone,s.no_show_at,s.first_total,s.first_net,s.commission_rate,s.due,coalesce((select amount from payment_receipt where booking_id=s.booking_id and applied),0.00) paid
+                s.zone,s.no_show_at,s.first_total,s.first_net,s.commission_rate,s.due
             from booked_stay s join booking b on s.booking_id=b.id join hotel h on h.id=s.hotel_id
             where s.booking_id=? and b.guest_id=? for update of s
             """).params(id,guest).query(Stay.class).optional().orElseThrow(()->new AuthFailure(404,"RESOURCE_NOT_FOUND"));
     }
 
-    private Amounts assess(Stay stay,Instant now) {
+    private Amounts assess(Stay stay,Instant now,BigDecimal paid) {
         if(stay.state.equals("PENDING_PAYMENT")) {
             var zero=BigDecimal.ZERO.setScale(2);
             return new Amounts(zero,zero,zero,zero);
         }
         if(!stay.state.equals("CONFIRMED") || !now.isBefore(stay.noShowAt)) throw new AuthFailure(409,"INVALID_TRANSITION");
         var noon=stay.arrival.atTime(12,0).atZone(ZoneId.of(stay.zone)).toInstant();
-        return calculate(now,noon,stay.firstTotal,stay.firstNet,stay.paid);
+        return calculate(now,noon,stay.firstTotal,stay.firstNet,paid);
     }
 
     @Transactional
     public Preview preview(UUID guest,UUID id) {
         var stay=lock(guest,id);
         var now=clock.instant();
-        var amounts=assess(stay,now);
+        var amounts=assess(stay,now,PaidBalance.lock(db,id).available());
         var token=UUID.randomUUID();
         var expiry=now.plusSeconds(300);
         db.sql("delete from cancellation_preview where booking_id=? and accepted_at is null and expires_at<=?")

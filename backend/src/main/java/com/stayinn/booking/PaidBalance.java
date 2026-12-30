@@ -36,4 +36,13 @@ record PaidBalance(List<Source> sources) {
         }
         return List.copyOf(result);
     }
+
+    // Called after locking the stay. Lock receipts in a deterministic latest-first order.
+    static PaidBalance lock(JdbcClient db,UUID booking) {
+        return new PaidBalance(db.sql("""
+            select payment_id,amount,committed from payment_receipt
+            where booking_id=? and applied order by received_at desc,stay_version desc,payment_id desc
+            for update
+            """).param(booking).query(Source.class).list());
+    }
 }
