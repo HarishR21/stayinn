@@ -1,0 +1,79 @@
+import { Component, HostListener, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { firstValueFrom, forkJoin } from 'rxjs';
+import { InventoryService, ManagedRoom, ManagedType } from '../../api';
+import { GuestAccess } from '../../core/guest-access';
+import { Switcher } from '../hotel/switcher';
+
+@Component({
+  imports:[RouterLink,Switcher],
+  styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css'],
+  template:`
+    <section class="directory">
+      <a class="link" [routerLink]="['/partner/hotels',id]">Back to hotel</a>
+      <hotel-switcher [current]="id"/>
+      <h1>Room management</h1>
+      @if (busy()) { <p role="status">Loading rooms…</p> }
+      @else if (error()) {
+        <p class="error" role="alert">{{error()}}</p>
+        <button class="link" (click)="load()">Reload</button>
+      } @else {
+        <p class="lead">{{hotel}}</p>
+        @if (message()) { <p role="status">{{message()}}</p> }
+        @for (type of types; track type.id) {
+          <article class="panel"><h2>{{type.name}}</h2>{{type.count}} active rooms</article>
+        }
+      }
+    </section>`
+})
+export default class Management {
+  private api=inject(InventoryService);
+  private access=inject(GuestAccess);
+  private sequence=0;
+  id='';
+  hotel='';
+  version=0;
+  types:ManagedType[]=[];
+  rooms:ManagedRoom[]=[];
+  editing=false;
+  readonly busy=signal(true);
+  readonly error=signal('');
+  readonly message=signal('');
+
+  constructor() {
+    inject(ActivatedRoute).paramMap.pipe(takeUntilDestroyed()).subscribe(params=>{
+      this.id=params.get('id')!;
+      void this.load();
+    });
+  }
+
+  canLeave() { return !this.editing || confirm('Discard your room changes?'); }
+  @HostListener('window:beforeunload',['$event'])
+  unload(event:BeforeUnloadEvent) { if (this.editing) event.preventDefault(); }
+
+  async load(message='') {
+    const seq=++this.sequence;
+    this.editing=false;
+    this.busy.set(true);
+    this.message.set(message);
+    this.error.set('');
+    this.types=[];
+    this.rooms=[];
+    try {
+      const [types,rooms]=await firstValueFrom(forkJoin([
+        this.api.listRoomTypes(this.id),this.api.listRooms(this.id)
+      ]));
+      if (seq!==this.sequence) return;
+      if (types.version!==rooms.version) return this.error.set('Inventory changed while loading. Reload to continue.');
+      this.hotel=types.hotelName!;
+      this.version=types.version!;
+      this.types=types.items??[];
+      this.rooms=rooms.items??[];
+    } catch (e:any) {
+      if (seq!==this.sequence) return;
+      if (e.status===401 || e.status===403) this.access.expire();
+      this.error.set('Unable to load rooms. Check that you own an approved or suspended hotel.');
+    } finally { if (seq===this.sequence) this.busy.set(false); }
+  }
+}
