@@ -1,0 +1,44 @@
+<section class="directory">
+  <h1>Coupons</h1>
+  <p class="lead">Manage discounts and track reservations and redemptions. All times are in IST.</p>
+  <form class="filters" [formGroup]="filters" (ngSubmit)="load()">
+    <label>Search by code<input formControlName="search" maxlength="32" type="search"></label>
+    <label>Status<select formControlName="filter">
+      <option value="">All</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option>
+    </select></label>
+    <label>Per page<select formControlName="size">
+      @for(size of [10,25,50];track size){<option [ngValue]="size">{{size}}</option>}
+    </select></label>
+    <button matButton="filled" [disabled]="busy()">Search</button>
+  </form>
+  @if(error()){<p role="alert" class="error">{{error()}}</p>}
+  @if(notice()){<p role="status">{{notice()}}</p>}
+  @if(busy()){<p role="status">Updating coupons…</p>}
+  @if(data();as result){
+    @if(result.items?.length){
+      <table aria-label="Coupons">
+        <thead><tr><th>Code and discount</th><th>Eligibility</th><th>Usage</th></tr></thead>
+        <tbody>
+        @for(row of result.items;track row.id){
+          @let t=row.terms!;
+          <tr>
+            <td><strong>{{row.code}}</strong> <span class="badge" [class.active]="row.active">{{row.active?'Active':'Inactive'}}</span>
+              <p>{{t.kind==='FLAT'?'₹'+t.amount+' off':t.amount+'% off up to ₹'+t.cap}}</p>
+              <small>From {{t.startsAt?(t.startsAt|date:'dd MMM y, HH:mm':'+0530'):'any time'}}</small>
+              <small>Until {{t.endsAt?(t.endsAt|date:'dd MMM y, HH:mm':'+0530'):'no expiry'}}</small>
+            </td>
+            <td>{{t.minimum?'Minimum ₹'+t.minimum:'No minimum spend'}}<br>
+              {{t.nights??1}} night(s) minimum<small>Per Guest · {{t.guestLimit??'Unlimited'}}</small></td>
+            <td>{{row.consumed}} used · {{row.reserved}} reserved<small>Total limit · {{t.totalLimit??'Unlimited'}}</small></td>
+          </tr>
+        }
+        </tbody>
+      </table>
+      <div class="pager">
+        <span>{{result.totalElements}} coupons · Page {{result.page!+1}}</span>
+        <button class="link" [disabled]="busy()||!result.page" (click)="load(result.page!-1,false)">Previous</button>
+        <button class="link" [disabled]="busy()||(result.page!+1)*result.size!>=result.totalElements!" (click)="load(result.page!+1,false)">Next</button>
+      </div>
+    } @else {<p>No coupons found.</p>}
+  }
+</section>
