@@ -1,7 +1,7 @@
 import { Component, DestroyRef, inject, signal, viewChild, ElementRef } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom, switchMap } from 'rxjs';
-import { AuthService, BookingsService, Trip, Preview } from '../../api';
+import { AuthService, BookingsService, Trip, Preview, PaymentEntry } from '../../api';
 import { RazorpayCheckout } from './razorpay-checkout';
 import { Breakdown } from '../stay/breakdown';
 
@@ -37,6 +37,22 @@ import { Breakdown } from '../stay/breakdown';
         <p role="status">Your hold expired. Any late payment will be refunded in full.</p>
       }
       @if(paymentMessage()){<p role="status">{{paymentMessage()}}</p>}
+      @if(t.method==='ONLINE'){
+        <section>
+          <h2>Payments and refunds</h2>
+          @if(historyError()){<p role="alert">Could not load payments.</p>}
+          @else if(!history()){<p role="status">Loading payments…</p>}
+          @else {
+            @for(entry of history();track entry.attemptId){
+              <p><strong>₹{{entry.amount}} · {{entry.status}}</strong> · {{entry.paymentId||entry.orderId||entry.attemptId}}</p>
+              @if(entry.refundId){
+                <p>Refund ₹{{entry.refundAmount}} · {{entry.refundStatus}} · {{entry.refundId}}</p>
+              }
+            } @empty {<p>No payment attempts yet.</p>}
+          }
+          <button [disabled]="busy()" (click)="load()">Refresh payments</button>
+        </section>
+      }
       <h2>Guest details</h2>
       <p>{{t.selection?.primaryName}} · {{t.email}} · +91 {{t.selection?.mobile}}</p>
       @if(t.selection?.occupants?.length){<p>Additional guests · {{t.selection?.occupants?.join(', ')}}</p>}
@@ -105,6 +121,7 @@ export default class TripDetail {
         this.api.cancelBooking(this.id,{previewId,consent:true}))));
       this.dialog().nativeElement.close();
       this.trip.set(trip);
+      await this.loadHistory();
     } catch(e:any){
       this.failure.set(e.error?.detail??'Could not confirm cancellation. Check the booking before retrying.');
     } finally {
@@ -112,6 +129,15 @@ export default class TripDetail {
       this.amounts.set(null);
       this.busy.set(false);
     }
+  }
+  readonly history=signal<PaymentEntry[]|null>(null);
+  readonly historyError=signal(false);
+  private async loadHistory(){
+    if(this.trip()?.method!=='ONLINE') return;
+    this.history.set(null);
+    this.historyError.set(false);
+    try { this.history.set(await firstValueFrom(this.api.paymentHistory(this.id))); }
+    catch { this.historyError.set(true); }
   }
   private id=inject(ActivatedRoute).snapshot.paramMap.get('id')!;
   readonly trip=signal<Trip|null>(null);
@@ -173,6 +199,7 @@ export default class TripDetail {
     this.error.set('');
     try { this.trip.set(await firstValueFrom(this.api.getBooking(this.id)));
       this.tick();
+      await this.loadHistory();
       if(this.trip()?.state!=='PENDING_PAYMENT') this.paymentMessage.set(''); }
     catch { this.error.set('Booking unavailable. Check your trips and try again.'); }
   }
