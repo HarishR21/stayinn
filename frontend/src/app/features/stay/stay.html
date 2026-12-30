@@ -4,9 +4,26 @@
   <button (click)="retry.next()">Retry hotel</button>
 } @else if(hotel(); as data) {
   <header>
+    <span class="badge">{{data.reviewCount?data.rating+' / 5 · '+data.reviewCount+' reviews':'New'}}</span>
     <h1>{{data.profile?.name}}</h1>
     <p>{{data.profile?.address}}, {{data.profile?.city}}, {{data.profile?.state}} {{data.profile?.pin}}</p>
   </header>
+  <div class="layout">
+    <div>
+      <stay-gallery [images]="covers()" [label]="data.profile?.name??'Hotel'"/>
+      <section>
+        <h2>About this hotel</h2>
+        <p>{{data.profile?.description}}</p>
+        @if(data.amenities?.length){ <p><strong>Amenities</strong> · {{data.amenities?.join(' · ')}}</p> }
+      </section>
+      <section>
+        <h2>Stay policies</h2>
+        <p>Check-in {{data.checkInTime}} · Check-out {{data.checkOutTime}} · {{data.profile?.zone}}</p>
+        <p>{{data.cancellation}}</p>
+      </section>
+      <stay-reviews [id]="id"/>
+    </div>
+  </div>
 } @else {
   <p role="status">Loading hotel…</p>
 }

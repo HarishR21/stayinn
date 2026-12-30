@@ -1,4 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { Reviews } from './reviews';
+import { Gallery } from './gallery';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, Subject, catchError, startWith, switchMap } from 'rxjs';
@@ -6,7 +8,7 @@ import { HotelPage } from '../../api';
 import { StayService } from './stay-service';
 
 @Component({
-  imports:[RouterLink],
+  imports:[RouterLink,Gallery,Reviews],
   styleUrls:['../search/search.css','stay.css'],
   templateUrl:'stay.html'
 })
@@ -16,6 +18,7 @@ export default class Stay {
   readonly id=this.route.snapshot.paramMap.get('id')!;
   readonly search=this.route.snapshot.queryParams;
   readonly hotel=signal<HotelPage|null>(null);
+  readonly covers=computed(()=>this.hotel()?.gallery?.filter(g=>!g.typeId)??[]);
   readonly retry=new Subject<void>();
   readonly error=signal('');
 
