@@ -6,7 +6,7 @@
 
 StayInn is a hotel booking platform for India. Guests compare stays and book rooms, hotel partners manage inventory and the front desk, and platform admins approve listings and monitor revenue.
 
-**Local application.** Register, verify your email, sign in by password or email code and manage your profile. Admins can manage accounts, properties and coupons. Guests can book eligible stays, review My Trips and cancel. Online checkout uses Razorpay Test Mode. Verified deployment and public hosting remain pending.
+**Local application.** Register, verify your email, sign in by password or email code and manage your profile. Admins can manage accounts, properties, coupons and hotel commission. Guests can book eligible stays, manage trips, cancel and review completed stays. Online checkout uses Razorpay Test Mode. Verified deployment and public hosting remain pending.
 
 [Documentation index](docs/README.md) · [Product backlog](docs/05-delivery/05-product-backlog.md) · [Implementation status](docs/06-implementation/01-implementation-status.md)
 
@@ -220,6 +220,10 @@ The hotel retains the first night for every room, including allocated discounts 
 For TC-US08-03 use the isolated TC-US08-01 setup with `STAYINN_NO_SHOW_TEST=1` instead of the departure flag. The test uses Docker to set only the new test account's confirmed desk booking deadline in `stayinn-catalog-db-1` to one minute ago. It waits up to 330 seconds for the scheduled sweep, checks both portals and records a test receipt. Leave this flag unset for regular runs.
 
 For TC-US09-01 start the isolated catalog below with a completed two-room stay from TC-US08-02. Set `STAYINN_REVIEW_TEST=1` and optionally `STAYINN_REVIEW_RESTART=1`. Run `npx.cmd playwright test e2e/reviews.spec.ts --workers=1` from frontend. The test registers a Guest, copies the booking and completed stay into the isolated database for that Guest, then publishes through My Trips and checks public reviews. This test fixture has no inventory or payment history. Exclude it from report reconciliation.
+
+To change commission, sign in as an Admin and open **Hotel submissions → View details** for the hotel. The default is 15%. Enter 0 to 100 with up to two decimal places and select **Save commission**. Expand **Commission history** to see previous rates, the Admin and UTC times. A change notifies the Partner and applies only to new bookings. Existing bookings keep their rate when dates change.
+
+For TC-US09-02 use the isolated setup below with the development Admin, `STAYINN_HOTEL_TEST=1` and `STAYINN_COMMISSION_TEST=1`. Run `npx.cmd playwright test e2e/hotel.spec.ts -g TC-US03-03 --workers=1` from frontend. This variant creates a Partner and hotel, books a future stay, updates commission, moves that stay and books the original dates again. It reads the isolated PostgreSQL settlement and inbox records and checks the Partner email in Mailpit.
 
 ## Isolated browser checks
 
