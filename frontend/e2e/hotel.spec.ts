@@ -155,8 +155,9 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
       const hotel=page.url().split('/').pop()!;
       const cities=await (await visitor.get('/api/v1/cities?search='+encodeURIComponent(city))).json();
       const local=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kolkata'}).format(new Date());
+      const departing=process.env.STAYINN_DEPARTURE_TEST==='1';
       const params=new URLSearchParams({cityId:cities.items[0].id,checkIn:local,
-        checkOut:new Date(Date.parse(local)+86400000).toISOString().slice(0,10)});
+        checkOut:new Date(Date.parse(local)+(departing?3:1)*86400000).toISOString().slice(0,10)});
       params.append('room','2,0');
       params.append('room','1,0');
       await guest.goto('/hotels/'+hotel+'?'+params);
@@ -204,16 +205,40 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
       await panel.getByLabel('I received').check();
       await confirm.click();
       await expect(page.getByText(/checked in\. Receipt/)).toBeVisible();
-      if(process.env.STAYINN_DESK_RESTART==='1') {
+      const restart=async()=>{
         execFileSync('docker',['restart','stayinn-catalog-backend-1'],{timeout:60000});
         await expect.poll(async ()=>(await page.request.get('/v3/api-docs')).status(),{timeout:180000}).toBe(200);
-      }
+      };
+      if(!departing && process.env.STAYINN_DESK_RESTART==='1') await restart();
       await page.reload();
       await page.getByRole('button',{name:/Current stays/}).click();
       await expect(page.locator('.stay')).toContainText('Arrival Guest');
       await expect(page.locator('.stay')).toContainText('0.00 due');
       await guest.reload();
       await expect(guest.getByText(/checked in/i).first()).toBeVisible();
+      if(departing) await test.step('TC-US08-02 Return unused nights and verify checkout after restart',async()=>{
+        await button(page,'Check out').click();
+        const checkout=page.getByRole('dialog',{name:'Review checkout'});
+        await expect(checkout.getByText(/Refundable ₹/)).toBeVisible();
+        const amount=(await checkout.getByText(/Refundable ₹/).innerText()).split('₹')[1].split(' ')[0];
+        expect(amount).not.toBe('0.00');
+        await expect(button(page,'Confirm checkout')).toBeDisabled();
+        await checkout.getByLabel('No refund').check();
+        await expect(button(page,'Confirm checkout')).toBeEnabled();
+        await checkout.getByLabel(/Refund ₹/).check();
+        await expect(button(page,'Confirm checkout')).toBeDisabled();
+        await checkout.getByLabel('Refund method').selectOption('UPI');
+        await checkout.getByLabel('I returned').check();
+        await button(page,'Confirm checkout').click();
+        await expect(page.getByText(/Nights released per room: 2/)).toContainText('Desk refund recorded ₹'+amount);
+        if(process.env.STAYINN_DESK_RESTART==='1') await restart();
+        await page.reload();
+        await page.getByRole('button',{name:/Current stays/}).click();
+        await expect(page.getByText('No stays match this queue.')).toBeVisible();
+        await guest.reload();
+        await expect(guest.getByText('CHECKED OUT',{exact:true})).toBeVisible();
+        await expect(guest.getByText('Checkout refund ₹'+amount)).toBeVisible();
+      });
       await guest.close();
     });
     return;
