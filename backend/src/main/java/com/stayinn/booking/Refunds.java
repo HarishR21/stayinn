@@ -80,6 +80,13 @@ public class Refunds {
                 }
             }
             if(item.providerId!=null) return;
+            for(var result:existing) {
+                boolean known=db.sql("""
+                    select exists(select from payment_refund where payment_id=? and id::text=? and provider_id=?)
+                    """).params(item.paymentId,result.path("receipt").asString(""),result.path("id").asString(""))
+                    .query(Boolean.class).single();
+                if(!known) return;
+            }
         }
         try {
             apply(item,gateway.refund(item.paymentId,item.id,item.amount));
@@ -102,8 +109,10 @@ public class Refunds {
         var status=switch(result.path("status").asString("")) {
             case "processed" -> "PROCESSED";
             case "failed" -> "FAILED";
-            default -> "PENDING";
+            case "pending" -> "PENDING";
+            default -> null;
         };
+        if(status==null) return;
         tx.executeWithoutResult(s->{
             int changed=db.sql("""
                 update payment_refund set provider_id=?,status=?,failure=?,updated_at=?
