@@ -21,6 +21,46 @@ describe('My Trips',()=>{
     return api;
   }
 
+  it('keeps feedback on failure and publishes only once for an eligible trip',async()=>{
+    const api=setup();
+    const publishReview=vi.fn().mockReturnValueOnce(throwError(()=>({status:503}))).mockReturnValue(of(null));
+    Object.assign(api,{publishReview});
+    api.getBooking.mockReturnValue(of({...trip,state:'CHECKED_OUT',canReview:true,canCancel:false}));
+    const f=TestBed.createComponent(TripDetail);
+    await f.whenStable();
+    f.detectChanges();
+    const c=f.componentInstance;
+    await c.publish();
+    c.rating.set(5);
+    c.feedback.set('🌟'.repeat(1001));
+    await c.publish();
+    expect(publishReview).not.toHaveBeenCalled();
+    c.feedback.set('🌟'.repeat(1000));
+    await c.publish();
+    expect(c.reviewError()).toBeTruthy();
+    expect(c.length()).toBe(1000);
+    await Promise.all([c.publish(),c.publish()]);
+    expect(publishReview).toHaveBeenCalledTimes(2);
+    expect(publishReview).toHaveBeenCalledWith('a',{rating:5,text:'🌟'.repeat(1000)});
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Your review is published');
+    expect(f.nativeElement.querySelector('textarea')).toBeNull();
+  });
+
+  it('reloads eligibility after another tab publishes a rating-only review',async()=>{
+    const api=setup();
+    const publishReview=vi.fn().mockReturnValue(throwError(()=>({status:409})));
+    Object.assign(api,{publishReview});
+    const completed={...trip,state:'CHECKED_OUT',canCancel:false};
+    api.getBooking.mockReturnValueOnce(of({...completed,canReview:true})).mockReturnValue(of({...completed,canReview:false}));
+    const f=TestBed.createComponent(TripDetail);
+    await f.whenStable();
+    f.componentInstance.rating.set(1);
+    await f.componentInstance.publish();
+    expect(publishReview).toHaveBeenCalledWith('a',{rating:1,text:undefined});
+    expect(f.componentInstance.trip()?.canReview).toBe(false);
+  });
+
   it('derives checkout across leap day, clears stale consent and accepts a fresh price',async()=>{
     const api=setup();
     const previewMove=vi.fn().mockReturnValue(of({previewId:'p',plan:{oldDiscount:'50.00',newDiscount:'0.00',

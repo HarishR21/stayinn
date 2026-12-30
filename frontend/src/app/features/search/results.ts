@@ -45,7 +45,7 @@ import { SearchBox } from './search-box';
           <article>
             <img [src]="'/api/v1/images/'+hotel.cover" [alt]="hotel.name" loading="lazy"/>
             <div class="info">
-              <span class="rating">{{hotel.reviewCount?hotel.rating+' / 5 · '+hotel.reviewCount+' reviews':'New'}}</span>
+              <span class="rating">{{hotel.reviewCount?hotel.rating+' / 5 · '+hotel.reviewCount+(hotel.reviewCount===1?' review':' reviews'):'New'}}</span>
               <h2>{{hotel.name}}</h2>
               <p>{{hotel.address}}, {{hotel.city}}</p>
               <p class="features">{{hotel.amenities?.join(' · ')}}</p>

@@ -34,6 +34,29 @@ describe('Stay details and quote',()=>{
     return {api,session};
   }
 
+  it('pages public reviews and renders feedback as plain text',()=>{
+    const {api}=setup();
+    const rating={firstName:'Mira',stayMonth:'December 2026',rating:4};
+    api.reviews.mockReturnValueOnce(of({items:[{...rating,text:'<b>Great</b>'}],totalElements:11}))
+      .mockReturnValueOnce(of({items:[rating],totalElements:11}));
+    const f=TestBed.createComponent(Reviews);
+    f.componentRef.setInput('id',id);
+    f.detectChanges();
+    const view=f.nativeElement;
+    expect(view.textContent).toContain('Mira · 4 / 5');
+    expect(view.textContent).toContain('December 2026');
+    expect(view.textContent).toContain('<b>Great</b>');
+    expect(view.querySelector('b')).toBeNull();
+    expect(view.querySelector('button').textContent).toContain('Next reviews');
+    view.querySelector('button').click();
+    f.detectChanges();
+    expect(api.reviews).toHaveBeenLastCalledWith(id,1);
+    expect(view.querySelector('.feedback')).toBeNull();
+    expect(view.querySelector('button').textContent).toContain('Previous reviews');
+    view.querySelector('button').click();
+    expect(api.reviews).toHaveBeenLastCalledWith(id,0);
+  });
+
   it('shows the gallery and prices without selecting a type',()=>{
     const {api}=setup();
     const f=TestBed.createComponent(Stay);

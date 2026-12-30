@@ -4,7 +4,7 @@
   <button (click)="retry.next()">Retry hotel</button>
 } @else if(hotel(); as data) {
   <header>
-    <span class="badge">{{data.reviewCount?data.rating+' / 5 · '+data.reviewCount+' reviews':'New'}}</span>
+    <span class="badge">{{data.reviewCount?data.rating+' / 5 · '+data.reviewCount+(data.reviewCount===1?' review':' reviews'):'New'}}</span>
     <h1>{{data.profile?.name}}</h1>
     <p>{{data.profile?.address}}, {{data.profile?.city}}, {{data.profile?.state}} {{data.profile?.pin}}</p>
   </header>

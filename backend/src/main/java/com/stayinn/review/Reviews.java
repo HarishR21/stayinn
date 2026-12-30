@@ -30,8 +30,8 @@ public class Reviews {
     @Transactional
     public void publish(UUID guest,UUID booking,ReviewInput input) {
         var text=input.text();
-        if (text!=null && text.codePointCount(0,text.length())>1000)
-            throw new AuthFailure(400,"VALIDATION_ERROR");
+        if (text!=null && (text.indexOf(0)>=0 || text.codePointCount(0,text.length())>1000))
+            throw new AuthFailure(400,"VALIDATION_FAILED");
         var state=db.sql("""
             select s.state from booked_stay s join booking b on b.id=s.booking_id
             where b.id=? and b.guest_id=? for update of s
