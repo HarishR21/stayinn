@@ -277,3 +277,9 @@ Short chronological log so each new Codex conversation knows where the previous 
 - Continue on feature/ep07-payments-and-trip-changes. DEC-267, V18 and PaidBalance allocate refunds latest payment first. API-CAN-01/02 require consent for the current allocation. API-PAY-03 lists independent refunds. See ERR-035 and T17 a9fdb24 in 01-implementation-status.md for TC-US07-02 results.
 - Razorpay Test Mode verified single-payment cancellation through processing and restart. HotelTests#settlement* covers multi-payment fixtures. Regular Compose healthy on 8443. Isolated stack stopped with data preserved.
 - Discuss US07-03 Move dates before editing. Include replacement holds, top-up expiry and cheaper moves using the existing refund commitments. Keep EP-03/04 real-image boundaries and EP-05 burst verification for release testing.
+
+### SES-041 - 2026-12-30 - US07-03 and EP-07 complete · Harish R
+
+- On feature/ep07-payments-and-trip-changes, US07-03-T28 closes EP-07. Last application and test revision 0a328d6. See T26 5a5f857 for Test Mode settlement and T27 d1a67f2 for combined regression. DEC-268 covers the date picker, pending top-up and cancellation. See ERR-036 through ERR-039.
+- V19, API-CHG-01/02, API-PAY-01/02/03 and API-BKG-03 preserve the original booking through payment. The two processed Test Mode refunds survived restart. Regular Compose healthy on 8443. Isolated services stopped with data intact.
+- Harish R handles the merge into development and creates the EP-08 branch. Discuss US08-01 Arrivals and room assignment next. Use the current booked_stay snapshot and revised desk due for AC-DSK-04. Keep EP-03/04 real-image boundaries and EP-05 burst checks deferred to release testing.

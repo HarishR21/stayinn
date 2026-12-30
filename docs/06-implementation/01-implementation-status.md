@@ -23,11 +23,11 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, inventory, discovery, pricing, coupons, online, desk and zero-due bookings, My Trips, cancellation and no-shows verified locally | Trip changes, desk operations, other features, seed and hosting pending. |
+| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, inventory, discovery, pricing, coupons, online, desk and zero-due bookings, My Trips, cancellation, refunds, date changes and no-shows verified locally | Desk operations, other features, seed and hosting pending. |
 
 ## Implementation queue
 
-**Next** Discuss US07-03 Move dates on feature/ep07-payments-and-trip-changes before editing. EP-07 remains open.
+**Next** Harish R merges feature/ep07-payments-and-trip-changes into development. Discuss US08-01 Arrivals and room assignment on the new EP-08 branch before editing.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -49,7 +49,8 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US06-02 | Done | TC-US06-02 and both EP-06 journeys passed locally. See SES-036, SES-037 and the remaining payment and front-desk checks below. |
 | US07-01 | Done | See SES-039 for provider verification and post-restart results. |
 | US07-02 | Done | TC-US07-02 passed locally. See SES-040 and the verification below. |
-| US07-03 through US10-02 | Planned | Follow the backlog in order. |
+| US07-03 | Done | See SES-041 and the combined EP-07 results below. Ready for Harish R to merge. |
+| US08-01 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 

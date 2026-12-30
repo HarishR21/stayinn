@@ -274,6 +274,7 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | DEC-265 | 2026-12-30 | Online payment | Use Razorpay Standard Web Checkout with external Test Mode keys, verified server-side capture and scheduled reconciliation for interrupted checkouts. | Preserve the original ten-minute deadline under DEC-095. |
 | DEC-266 | 2026-12-30 | Late capture | Extend DEC-115 to pending cancellations. Record each unapplied receipt and request a full refund once. | Never restore a terminal booking or its resources. |
 | DEC-267 | 2026-12-30 | Refund allocation | Return excess to the latest applied payment first, up to its remaining uncommitted amount. Continue to older payments until fully allocated. | Preserve exact per-payment settlement and support later top-ups without charging or refunding twice. |
+| DEC-268 | 2026-12-30 | Guest date changes | Derive read-only checkout from arrival. Allow resuming or abandoning a pending top-up and cancelling the original with a settlement preview. Close the pending move in the cancellation transaction. | Keep the original confirmation until success and refund any late capture separately. |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 
