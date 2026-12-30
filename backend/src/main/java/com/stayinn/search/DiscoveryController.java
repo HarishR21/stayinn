@@ -17,7 +17,7 @@ public class DiscoveryController {
 
     @GetMapping
     @Operation(summary="API-SRC-02 Read a published property")
-    public PublicHotel.Profile publishedHotel(@PathVariable UUID hotelId) {
-        return hotels.require(hotelId);
+    public PublicHotel.HotelPage publishedHotel(@PathVariable UUID hotelId) {
+        return hotels.details(hotelId);
     }
 }
