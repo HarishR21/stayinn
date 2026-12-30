@@ -710,6 +710,59 @@ class HotelTests {
         assertEquals(3,count("select count(*) from payment_refund join payment_receipt using(payment_id) where booking_id=?",id));
     }
 
+    @Test void twoPendingMovesMustFitTogether() throws Exception {
+        var first=paidStay(2);
+        var room=db.sql("select id from physical_room where type_id=?").param(unit).query(UUID.class).single();
+        inventory.room(owner,property,null,new RoomEdit(1L,unit,"202",null,true));
+        var originalBuyer=buyer;
+        buyer=UUID.randomUUID();
+        customer=login(buyer,"GUEST","ACTIVE");
+        var second=pending(checkout(arrival.plusDays(3),2,null));
+        receive(attempt(second,"captured"));
+        reprice(6000);
+        var secondMove=movePreviews.preview(buyer,second,arrival.plusDays(2)).previewId();
+        moves.confirm(buyer,second,secondMove);
+        var secondBuyer=buyer;
+        buyer=originalBuyer;
+        var firstMove=holdMove(first);
+        maintenance.block(owner,room,block(2,arrival.plusDays(1),1));
+        // Both replacements would require room 202 on their shared night.
+        assertThrows(com.stayinn.inventory.MaintenanceConflict.class,
+            ()->maintenance.block(owner,room,block(2,arrival.plusDays(3),1)));
+        receive(attempt(first,firstMove,"captured"));
+        buyer=secondBuyer;
+        receive(attempt(second,secondMove,"captured"));
+        assertEquals(arrival.plusDays(1),trips.detail(originalBuyer,first).checkIn());
+        assertEquals(arrival.plusDays(2),trips.detail(secondBuyer,second).checkIn());
+    }
+
+    void checkExpiryVisibility(LocalDate date,Instant expiry) throws Exception {
+        time=Clock.fixed(expiry.minusSeconds(1),ZoneOffset.UTC);
+        change(customer,"hotels/"+property+"/quotes",selection(date,1,unit,2,0))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ROOMS_UNAVAILABLE"));
+        time=Clock.fixed(expiry,ZoneOffset.UTC);
+        checkout(date,1,null);
+        assertEquals(1,db.sql("select held from nightly_inventory where type_id=? and stay_date=?")
+            .params(unit,date).query(Integer.class).single());
+    }
+
+    @Test void quoteIgnoresExpiredPaymentBeforeSweep() throws Exception {
+        setupBooking();
+        var id=pending(checkout(arrival,1,null));
+        checkExpiryVisibility(arrival,trips.detail(buyer,id).expiresAt());
+        holds.expireDue(buyer);
+        assertEquals(0,count("select sum(held) from nightly_inventory where type_id=?",unit));
+    }
+
+    @Test void quoteIgnoresExpiredMoveBeforeSweep() throws Exception {
+        var id=paidStay(2);
+        holdMove(id);
+        checkExpiryVisibility(arrival.plusDays(2),trips.detail(buyer,id).pendingMove().expiresAt());
+        moves.sweep();
+        assertEquals(arrival,trips.detail(buyer,id).checkIn());
+        assertEquals(0,count("select sum(held) from nightly_inventory where type_id=?",unit));
+    }
+
     @Test void moveProtectsContinuousStayDuringMaintenance() throws Exception {
         var id=paidStay(3);
         var a=db.sql("select id from physical_room where type_id=?").param(unit).query(UUID.class).single();
@@ -841,6 +894,54 @@ class HotelTests {
         verify(gateway,times(2)).refund(item.paymentId(),item.refundId(),amount);
         assertEquals("PROCESSED",payments.history(id).getFirst().refundStatus());
         assertEquals(1,count("select count(*) from payment_history where entity_id=? and status='PROCESSED'",item.refundId()));
+    }
+
+    @Test void paymentPollBatchIsBoundedAndFair() throws Exception {
+        setupBooking();
+        var id=pending(checkout(arrival,1,null));
+        bookingTx.executeWithoutResult(tx->{
+            tx.setRollbackOnly();
+            db.sql("update payment_attempt set next_poll_at=null").update();
+            db.sql("""
+                insert into payment_attempt(id,booking_id,order_id,amount,status,created_at,updated_at)
+                select gen_random_uuid(),?,'order_batch'||i,100,'OPEN',now(),now() from generate_series(1,101) i
+                """).param(id).update();
+            when(gateway.payments(startsWith("order_batch"))).thenReturn(json.valueToTree(List.of()));
+            payments.sweep();
+            verify(gateway,times(100)).payments(startsWith("order_batch"));
+            payments.sweep();
+            verify(gateway,times(101)).payments(startsWith("order_batch"));
+            assertEquals(101,count("select count(*) from payment_history h join payment_attempt a on a.id=h.entity_id where a.booking_id=?",id));
+        });
+    }
+
+    @Test void paymentPollRequiresFreshFailureAndAcceptsLateEvidence() throws Exception {
+        setupBooking();
+        var id=pending(checkout(arrival,1,null));
+        var order=attempt(id,"failed");
+        receive(order);
+        var payment=order.orderId().replace("order_","pay_");
+        var failed=json.valueToTree(List.of(Map.of("id",payment,"order_id",order.orderId(),
+            "amount",order.amountPaise(),"currency","INR","status","failed")));
+        var captured=json.valueToTree(List.of(Map.of("id",payment,"order_id",order.orderId(),
+            "amount",order.amountPaise(),"currency","INR","status","captured")));
+        when(gateway.payments(order.orderId())).thenReturn(failed)
+            .thenThrow(new IllegalStateException("offline")).thenReturn(json.valueToTree(List.of()))
+            .thenReturn(failed).thenReturn(captured);
+        time=Clock.offset(time,Duration.ofHours(23));
+        payments.sweep();
+        time=Clock.offset(time,Duration.ofHours(1));
+        payments.sweep();
+        for(int i=0;i<3;i++) {
+            time=Clock.offset(time,Duration.ofMinutes(5));
+            payments.sweep();
+        }
+        verify(gateway,times(5)).payments(order.orderId());
+        assertEquals(1,count("select count(*) from payment_attempt where id=? and status='FAILED' and next_poll_at is null",order.attemptId()));
+        receive(order);
+        receive(order);
+        assertEquals(1,count("select count(*) from payment_refund join payment_receipt using(payment_id) where booking_id=?",id));
+        assertEquals("EXPIRED",trips.detail(buyer,id).state());
     }
 
     @Test void onlineExpiryRacesCaptureAndRecovery() throws Exception {
@@ -1084,6 +1185,20 @@ class HotelTests {
         assertEquals("NO_SHOW",trips.detail(buyer,id).state());
         assertEquals("0.00",trips.detail(buyer,id).amountDue());
         assertEquals("13406.40",payments.history(id).getFirst().refundAmount());
+        simultaneousSweeps();
+        assertMissedOnce(id);
+        assertEquals("9281.88",trips.detail(buyer,id).retainedCharge());
+        assertEquals(1,count("""
+            select count(*) from payment_refund r join payment_receipt p using(payment_id)
+            where p.booking_id=? and r.reason='NO_SHOW'
+            """,id));
+        assertEquals(List.of(10,8,4),db.sql("""
+            select sold from nightly_inventory where type_id=? and stay_date between ? and ? order by stay_date
+            """).params(unit,friday,friday.plusDays(2)).query(Integer.class).list());
+        partner=signInAgain(owner+"@example.test");
+        mvc.perform(get(root+"hotels/"+property+"/front-desk").param("queue","NO_SHOWS").cookie(partner))
+            .andExpect(jsonPath("$.items[0].noShowRefund").value("13406.40"))
+            .andExpect(jsonPath("$.items[0].noShowRefunded").value("0.00"));
         assertEquals(1,count("select count(*) from coupon_use where booking_id=? and state='CONSUMED'",id));
     }
 
@@ -1405,6 +1520,26 @@ class HotelTests {
         assertEquals(0,count("select count(*) from desk_receipt where booking_id=?",id));
         atDesk(arrival.plusDays(1),12,0,0);
         assertThrows(AuthFailure.class,()->desk.options(owner,property,later,List.of()));
+    }
+
+    @Test void deskMovedLowerBalanceSettlesOnceWithoutRefund() throws Exception {
+        setupBooking();
+        db.sql("update room_type set base_price=2232.14 where id=?").param(unit).update();
+        var id=booked(checkout(arrival,2,null));
+        assertEquals("5000.00",trips.detail(buyer,id).amountDue());
+        var next=arrival.plusDays(1);
+        db.sql("update room_type set base_price=1785.71 where id=?").param(unit).update();
+        moves.confirm(buyer,id,movePreviews.preview(buyer,id,next).previewId());
+        assertEquals("4000.00",trips.detail(buyer,id).amountDue());
+        atDesk(next,12,0,0);
+        var settlement=assignment(id,"4000.00");
+        desk.checkIn(owner,property,id,settlement);
+        assertThrows(AuthFailure.class,()->desk.checkIn(owner,property,id,settlement));
+        assertEquals("4000.00",trips.detail(buyer,id).collected());
+        assertEquals("0.00",trips.detail(buyer,id).amountDue());
+        assertEquals(1,count("select count(*) from desk_receipt where booking_id=?",id));
+        assertTrue(payments.history(id).isEmpty());
+        assertEquals(0,count("select count(*) from payment_refund join payment_receipt using(payment_id) where booking_id=?",id));
     }
 
     @Test void deskMovedBalanceAndSuspension() throws Exception {
@@ -1760,6 +1895,128 @@ class HotelTests {
         assertEquals(0,count("select count(*) from booking_payment where booking_id=?",id));
         assertEquals(1,count("select count(*) from coupon_use where booking_id=? and state='CONSUMED'",id));
         assertEquals(1,count("select count(*) from booking_history where booking_id=? and actor_type='SYSTEM'",id));
+    }
+
+
+    @Test void missedArrivalBatchWithTiedDeadlines() throws Exception {
+        setupBooking();
+        var id=booked(checkout(arrival,1,null));
+        // Leave processed rows visible like a failed settlement. Each key still gets one attempt.
+        var handler=mock(com.stayinn.booking.Cancellation.class);
+        var worker=new com.stayinn.booking.NoShows(db,clock,handler);
+        bookingTx.executeWithoutResult(tx->{
+            tx.setRollbackOnly();
+            var ids=db.sql("""
+                insert into booking(id,guest_id,reference,creation_key,request_body)
+                select gen_random_uuid(),guest_id,reference||'-'||n,gen_random_uuid(),request_body
+                from booking cross join generate_series(1,101) n where id=? returning id
+                """).param(id).query(UUID.class).list();
+            db.sql("""
+                insert into booked_stay
+                select (jsonb_populate_record(null::booked_stay,to_jsonb(s) ||
+                    jsonb_build_object('booking_id',b.id,'no_show_at',cast(:deadline as timestamptz)))).*
+                from booked_stay s cross join booking b where s.booking_id=:id and b.id in (:ids)
+                """).param("deadline",java.sql.Timestamp.from(time.instant())).param("id",id).param("ids",ids).update();
+            worker.sweep();
+            assertEquals(101,ids.size());
+            for(var key:ids) verify(handler).noShow(buyer,key);
+        });
+    }
+
+    void simultaneousSweeps() throws Exception {
+        var start=new CyclicBarrier(2);
+        Callable<Void> task=()->{
+            start.await(10,TimeUnit.SECONDS);
+            noShows.sweep();
+            return null;
+        };
+        try(var pool=Executors.newFixedThreadPool(2)) {
+            var first=pool.submit(task);
+            var second=pool.submit(task);
+            first.get(60,TimeUnit.SECONDS);
+            second.get(60,TimeUnit.SECONDS);
+        }
+    }
+
+    void assertMissedOnce(UUID id) {
+        assertEquals("NO_SHOW",trips.detail(buyer,id).state());
+        assertEquals(1,count("""
+            select count(*) from booking_history where booking_id=? and actor_type='SYSTEM' and actor_id is null
+                and previous_state='CONFIRMED' and next_state='NO_SHOW' and trigger_name='ARRIVAL_CUTOFF'
+            """,id));
+        assertEquals(1,count("select count(*) from notification_event where target_id=? and event_type='BOOKING_NO_SHOW'",id));
+        assertEquals(0,count("select count(*) from room_commitment where booking_id=? and (fixed or released_at is null)",id));
+    }
+
+    @Test void missedArrivalCheckInWinsBeforeCutoff() throws Exception {
+        setupBooking();
+        var id=booked(checkout(arrival,2,null));
+        atDesk(arrival,23,58,59);
+        var request=assignment(id,"11200.00");
+        desk.checkIn(owner,property,id,request);
+        time=Clock.offset(time,Duration.ofSeconds(1));
+        simultaneousSweeps();
+        assertEquals("CHECKED_IN",trips.detail(buyer,id).state());
+        assertEquals(2,soldNights());
+        assertEquals(1,count("select count(*) from desk_receipt where booking_id=?",id));
+        assertEquals(0,count("select count(*) from booking_history where booking_id=? and next_state='NO_SHOW'",id));
+    }
+
+    @Test void missedArrivalRaceAtCutoffAndDebt() throws Exception {
+        setupBooking();
+        var id=booked(checkout(arrival,3,null));
+        atDesk(arrival,23,58,59);
+        var request=assignment(id,"16800.00");
+        time=Clock.offset(time,Duration.ofSeconds(1));
+        var url=root+"hotels/"+property+"/front-desk";
+        mvc.perform(get(url).cookie(partner)).andExpect(jsonPath("$.items[0].awaitingSweep").value(true))
+            .andExpect(jsonPath("$.counts.BALANCES").value(0));
+        assertThrows(AuthFailure.class,()->desk.checkIn(owner,property,id,request));
+        race(()->desk.checkIn(owner,property,id,request),noShows::sweep);
+        time=Clock.offset(time,Duration.ofMinutes(2));
+        simultaneousSweeps();
+        assertMissedOnce(id);
+        assertEquals(1,soldNights());
+        assertEquals(0,count("select count(*) from desk_receipt where booking_id=?",id));
+        var reference=trips.detail(buyer,id).bookingReference();
+        for(String search:List.of("guest one",reference)) {
+            mvc.perform(get(url).param("queue","NO_SHOWS").param("search",search).cookie(partner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.counts.NO_SHOWS").value(1))
+                .andExpect(jsonPath("$.items[0].retainedCharge").value("5600.00"))
+                .andExpect(jsonPath("$.items[0].due").value("5600.00"));
+        }
+        var stranger=login(UUID.randomUUID(),"PARTNER","ACTIVE");
+        mvc.perform(get(url).param("queue","NO_SHOWS").cookie(stranger)).andExpect(status().isNotFound());
+        var tender=new com.stayinn.booking.Arrivals.DeskPayment("5600.00",com.stayinn.booking.Arrivals.Tender.CASH,null);
+        int version=tripVersion(id);
+        race(()->desk.debt(owner,property,id,version,tender),()->desk.debt(owner,property,id,version,tender));
+        noShows.sweep();
+        mvc.perform(get(url).param("queue","NO_SHOWS").cookie(partner))
+            .andExpect(jsonPath("$.counts.BALANCES").value(0)).andExpect(jsonPath("$.items[0].due").value("0.00"));
+        assertEquals("5600.00",trips.detail(buyer,id).collected());
+        assertMissedOnce(id);
+    }
+
+    @Test void missedArrivalOneNightPrepaid() throws Exception {
+        var id=paidStay(1);
+        atDesk(arrival.plusDays(1),0,10,0);
+        simultaneousSweeps();
+        assertMissedOnce(id);
+        assertEquals("5600.00",trips.detail(buyer,id).retainedCharge());
+        assertEquals("0.00",trips.detail(buyer,id).refundCommitted());
+        assertEquals(1,soldNights());
+    }
+
+    @Test void missedArrivalTwoRoomDeskAfterMidnight() throws Exception {
+        setupBooking();
+        inventory.room(owner,property,null,new RoomEdit(1L,unit,"201",null,true));
+        var id=bookPair();
+        atDesk(arrival.plusDays(1),0,5,0);
+        simultaneousSweeps();
+        assertMissedOnce(id);
+        assertEquals("11200.00",trips.detail(buyer,id).amountDue());
+        assertEquals("0.00",trips.detail(buyer,id).refunded());
+        assertEquals(2,soldNights());
     }
 
     @Test void bookingNoShowSweepAndCutoff() throws Exception {

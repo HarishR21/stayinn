@@ -48,7 +48,8 @@ public class DeskController {
     }
 
     @GetMapping("/hotels/{hotelId}/front-desk")
-    @Operation(summary="API-DSK-01 List a hotel queue with filtered counts. Zero-based pages of ten.")
+    @Operation(summary="API-DSK-01 List a hotel queue with filtered counts. Zero-based pages of ten.",
+        description="NO_SHOWS includes settled and outstanding arrivals, newest first. Refund totals here cover only no-show obligations. Only unpaid retained debts can be collected.")
     public DeskQueries.DeskPage frontDesk(@PathVariable UUID hotelId,
         @RequestParam(defaultValue="ARRIVALS") DeskQueries.Queue queue,@RequestParam(defaultValue="") String search,
         @RequestParam(defaultValue="0") int page,HttpSession session,Authentication auth) {

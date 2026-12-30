@@ -73,24 +73,20 @@ class SearchInventory {
             .filter(t -> q.amenities().stream().allMatch(id -> has(features,t.hotelId,id) || has(features,t.id,id)))
             .toList();
         if (types.isEmpty()) return List.of();
-        var stockSql = """
-            select n.type_id,n.stay_date,total-blocked sellable,held,sold,p.price
-            from nightly_inventory n left join price_override p using(type_id,stay_date)
-            where n.type_id in (:ids) and n.stay_date>=:start and n.stay_date<:end and total-blocked>held+sold
-            """;
-        if(original!=null) stockSql="""
-            select n.type_id,n.stay_date,total-blocked sellable,held,sold-own.rooms sold,p.price
+        // Ignore expired commitments immediately, even before the inventory writer reconciles held.
+        var stockQuery=db.sql("""
+            select n.type_id,n.stay_date,total-blocked sellable,held-offsets.expired held,sold-offsets.own sold,p.price
             from nightly_inventory n left join price_override p using(type_id,stay_date)
             cross join lateral (
-                select count(*)::int rooms from room_commitment c where c.booking_id=:original
-                and c.type_id=n.type_id and c.released_at is null and c.hold_until is null
+                select count(*) filter(where c.hold_until<=:now)::int expired,
+                       count(*) filter(where c.booking_id=:original and c.hold_until is null)::int own
+                from room_commitment c where c.type_id=n.type_id and c.released_at is null
                 and c.arrival<=n.stay_date and c.departure>n.stay_date
-            ) own
+                and ((n.held>0 and c.hold_until<=:now) or c.booking_id=:original)
+            ) offsets
             where n.type_id in (:ids) and n.stay_date>=:start and n.stay_date<:end
-              and total-blocked>held+sold-own.rooms
-            """;
-        var stockQuery=db.sql(stockSql);
-        if(original!=null) stockQuery.param("original",original);
+              and total-blocked>held-offsets.expired+sold-offsets.own
+            """).param("now",java.sql.Timestamp.from(now)).param("original",original);
         var stock=stockQuery.param("ids",types.stream().map(Type::id).toList()).param("start",q.arrival())
             .param("end",q.departure()).query(Stock.class).list().stream().collect(Collectors.groupingBy(Stock::typeId));
         var limits = new HashMap<UUID,Integer>();
@@ -98,7 +94,7 @@ class SearchInventory {
             if (nights.size()==q.departure().toEpochDay()-q.arrival().toEpochDay())
                 limits.put(id,Math.min(q.rooms().size(),nights.stream().mapToInt(n -> n.sellable-n.held-n.sold).min().orElseThrow()));
         });
-        var free = capacity.capacities(limits,q.arrival(),q.departure(),original);
+        var free = capacity.capacities(limits,q.arrival(),q.departure(),original,now);
         var offers = new HashMap<UUID,List<Offer>>();
         for (var type : types) {
             if (!free.containsKey(type.id)) continue;

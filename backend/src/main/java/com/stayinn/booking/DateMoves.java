@@ -40,9 +40,10 @@ public class DateMoves {
             }
             var deadline=now.plusSeconds(600);
             if(deadline.isAfter(s.cutoff())) deadline=s.cutoff();
-            inventory.reserve(s,plan.replacement(),id,deadline);
+            // Include this move in the final schedule check. A rejected reservation rolls back both writes.
             db.sql("update stay_move set status='HELD',expires_at=? where id=?")
                 .params(Timestamp.from(deadline),id).update();
+            inventory.reserve(s,plan.replacement(),id,deadline);
         });
     }
 

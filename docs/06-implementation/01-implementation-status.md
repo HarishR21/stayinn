@@ -23,11 +23,11 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, inventory, discovery, pricing, coupons, online, desk and zero-due bookings, My Trips, cancellation, refunds, date changes, arrivals, room assignment and departures verified locally | Remaining no-show checks, other features, seed and hosting pending. |
+| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, inventory, discovery, pricing, coupons, online, desk and zero-due bookings, My Trips, cancellation, refunds, date changes, arrivals, departures and no-shows verified locally | Reviews, reports, remaining features, seed and hosting pending. |
 
 ## Implementation queue
 
-**Next** Discuss US08-03 Missed arrivals on feature/ep08-front-desk-and-no-shows. See SES-043.
+**Next** EP-08 is ready for Harish R to merge. Discuss US09-01 Verified reviews on the new EP-09 branch. See SES-045.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -35,7 +35,7 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US02-01 | Done | TC-US02-01 passed locally. See SES-021. |
 | US02-02 | Done | TC-US02-02 passed locally. See SES-022. |
 | US02-03 | Done | TC-US02-03 passed locally. See SES-023. |
-| US02-04 | Done | TC-US02-04 passed locally. AC-AUT-04 hotel behavior passed in US03-04. Active booking checks follow in US06-02. See SES-025. |
+| US02-04 | Done | TC-US02-04 passed locally. AC-AUT-04 hotel behavior passed in US03-04. US06-02 covers active booking safeguards in HotelTests. See SES-025 and SES-036. |
 | US03-01 | Done | TC-US03-01 and AC-PRT-01 passed locally. API-HTL-01 verified in US03-03. See SES-026. |
 | US03-02 | Done | TC-US03-02 passed locally. Live AC-CAT-01 dependencies verified in US03-03. See SES-027. |
 | US03-03 | Done | TC-US03-03 and AC-HTL-01 passed locally. See SES-028 and shared acceptance checks below. |
@@ -52,11 +52,12 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US07-03 | Done | See SES-041. EP-07 merged at 99a093c. |
 | US08-01 | Done | TC-US08-01 passed. See SES-042 and the verification below. |
 | US08-02 | Done | TC-US08-02 passed. See SES-043 and the verification below. |
-| US08-03 through US10-02 | Planned | Follow the backlog in order. |
+| US08-03 | Done | TC-US08-03 and combined EP-08 verification passed. See SES-044. |
+| US09-01 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
-**Schedule risk RSK-01** is high. Fourteen unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
+**Schedule risk RSK-01** is high. Eight unverified stories remain against the 31 December evening deadline, including US01-02. Report any forecast miss immediately. Complete each outcome before moving on.
 
 ## US01-01 verification · Harish R · 2026-12-29
 
@@ -272,3 +273,20 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - In frontend, npm.cmd run api:generate, npm.cmd run api:check and npm.cmd run build passed. VITEST_MAX_WORKERS=1 with npm.cmd test -- --watch=false --coverage passed 110/110 including departure.spec.ts with 2861/3032 frontend lines (94.36%) overall.
 - Both Compose images built. In stayinn-catalog, npx.cmd playwright test e2e/hotel.spec.ts -g TC-US03-03 --workers=1 with the README departure and restart flags passed 1/1 including TC-US08-02. Verified two rooms, two unused nights per room, manual UPI acknowledgement, empty current stays and Guest refund after restart. Reused public/resort.jpg and public/test/room-valid.png. Isolated services stopped with volumes retained.
 - On stayinn-local, STAYINN_RESTART_CHECK=1 npx.cmd playwright test e2e --workers=1 passed 8 enabled cases with 8 gated skips, including restart persistence and API documentation.
+
+### US08-03 and combined EP-08 verification · 2026-12-30 · Harish R
+
+- On feature/ep08-front-desk-and-no-shows from 6220f45, T01 744b758 added ordered sweeps and the stored cutoff guard. T02 8ceea1b covers API-DSK-01, T03 8c18cef covers Partner and Guest views. DEC-272 preserves SYSTEM classification and API-DSK-03 collection. No new migration.
+- backend/mvnw.cmd -B -o -ntp verify "-Djacoco.append=false" passed 173/173 including 90 HotelTests. scripts/Measure-BackendCoverage.ps1 reported 3036/3157 overall (96.17%) and 2675/2754 business lines (97.13%). No sweep errors. AC-NSH-01/02 covered the INR 9,281.88 retained charge and INR 13,406.40 online refund with a test gateway, one-night prepaid and two-room desk cases. AC-NSH-03 and AC-JOB-01 covered both sides of 23:59, delayed and concurrent sweeps, retained coupon use and one SYSTEM transition and notification.
+- In frontend, npm.cmd run api:generate, npm.cmd run api:check, npm.cmd run build and VITEST_MAX_WORKERS=1 with npm.cmd test -- --watch=false --coverage passed. 113/113 tests, 2868/3038 lines (94.40%). See desk.spec.ts and trips.spec.ts.
+- Both Compose images built. On stayinn-catalog, npx.cmd playwright test e2e/hotel.spec.ts -g TC-US03-03 --workers=1 passed separately with STAYINN_NO_SHOW_TEST=1 (TC-US08-03) and STAYINN_DEPARTURE_TEST=1 with restart (TC-US08-01/02). Only the new isolated booking's deadline was advanced. The normal scheduler processed the missed arrival. Verified full desk receipt and both roles, two-room assignment, checkout and restart. Reused public/resort.jpg and public/test/room-valid.png. Isolated services stopped with volumes retained.
+- On stayinn-local STAYINN_RESTART_CHECK=1 npx.cmd playwright test e2e --workers=1 passed all eight enabled cases with eight gated skips. The earlier EP-03/04 image boundaries and EP-05 burst checks remain release work.
+- T04 edc2693 and T05 ac73f86 are the final test revisions. The additional 101-row test followed full verification. A focused Maven test run with HotelTests#missedArrival*+bookingNoShowSweepAndCutoff+onlineNoShowAndBrowserRecovery+bookingUnpaidWeekendNoShow passed 8/8 including missedArrivalBatchWithTiedDeadlines. That test uses PostgreSQL with a mock settlement handler to keep all rows visible and check traversal.
+
+### EP-01 through EP-08 corrective verification · 2026-12-30 · Harish R
+
+- On feature/ep08-front-desk-and-no-shows, EP08-T01 (9676e9a) passed 7/7 focused HotelTests for BR-INV-02/03 and BR-CHG-03. Search and writers check overlapping date changes together. Both types of hold cease affecting search at expiry before cleanup. See ERR-042/043.
+- EP08-T02 adds V22, DEC-273 and ERR-044. For BR-PAY-01 and BR-JOB-01, paymentPollBatchIsBoundedAndFair exercises 101 orders. paymentPollRequiresFreshFailureAndAcceptsLateEvidence covers retries, retirement and one late refund using a mocked gateway. AC-DSK-04 deskMovedLowerBalanceSettlesOnceWithoutRefund confirms INR 5,000 to 4,000, one desk receipt, replay rejection and no refund.
+- backend/mvnw.cmd -B -o -ntp "-Djacoco.append=false" verify passed 180/180 including 97 HotelTests on PostgreSQL 17. scripts/Measure-BackendCoverage.ps1 measured 3072/3190 overall (96.30%) and 2711/2787 business lines (97.27%).
+
+- npm.cmd run api:check passed. Rebuilt only the stayinn-local backend with Compose and preserved volumes. All four infrastructure/deploy.ps1 -SmokeOnly HTTPS routes passed. In frontend, npx.cmd playwright test e2e --workers=1 passed six with ten skips. Repeating administration.spec.ts and partner.spec.ts with the development Admin passed TC-US02-04 and TC-US03-01. Eight isolated or provider-gated cases remain outside this run. No UI changes, new images or live gateway charges.

@@ -25,6 +25,13 @@ import { Breakdown } from '../stay/breakdown';
         }
         <p>Booked total ₹{{t.totalPrice}} · Includes ₹{{t.quote?.gst}} GST</p>
         @if(t.selection?.coupon){<p>{{t.datesChanged?"Original coupon":"Coupon"}} · {{t.selection?.coupon}}</p>}
+        @if(t.state==='NO_SHOW'){
+          <h3>Missed arrival</h3>
+          <p>Check-in closed at 23:59 hotel time. The hotel retained the first night for each room and released any later nights.</p>
+          @if(t.method==='PAY_AT_HOTEL' && t.amountDue==='0.00' && t.retainedCharge!=='0.00'){
+            <p>First-night payment received at the hotel.</p>
+          }
+        }
         @if(t.retainedCharge!=null){
           <p>Retained charge ₹{{t.retainedCharge}}</p>
           @if(t.method==='PAY_AT_HOTEL'&&t.amountDue!=='0.00'){<p>Outstanding charge payable to the hotel.</p>}
@@ -78,6 +85,7 @@ import { Breakdown } from '../stay/breakdown';
               <p><strong>₹{{entry.amount}} · {{entry.status}}</strong> · {{entry.paymentId||entry.orderId||entry.attemptId}}</p>
               @if(entry.applied===false){<p>This payment was not applied to the stay. It is refunded separately.</p>}
               @for(part of entry.refunds;track part.refundId){
+                @if(part.reason==='NO_SHOW'){<strong>Missed arrival refund</strong>}
                 <div class="portion">
                   <p>Refund ₹{{part.amount}} · {{part.status}} · {{part.refundId}}</p>
                   <small>{{part.reason?.replaceAll('_',' ')}} @if(part.providerId){ · Razorpay {{part.providerId}} }</small>

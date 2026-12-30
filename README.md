@@ -91,7 +91,7 @@ For the combined EP-06 browser run, use the existing isolated hotel fixture, set
 Configure `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` from the same Razorpay test account in the external local.env. Restart the backend with Compose after changing settings. The backend accepts only test keys. Omitting both disables online orders. Never put the secret in Angular, logs, tracked files or browser test fixtures. Use [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/) with automatic capture and test payment details only. No real money moves.
 
 - Check **My Trips** after closing Checkout. Retry within the original ten minutes or cancel pending at zero charge. Server time controls eligibility. The expiry worker runs every 30 seconds.
-- The backend validates the stored order, signature, currency and amount and requires a captured payment. Every five minutes it reconciles open and failed orders, including when the browser never returned.
+- The backend validates the stored order, signature, currency and amount and requires a captured payment. Every five minutes it claims up to 100 due open or failed orders, oldest due first. After 24 hours in FAILED, a fresh provider response containing only matching failed payments ends automatic checks. Empty, mixed, invalid or unavailable responses keep unresolved orders eligible. Guest verification can still reconcile a later signed capture and refund it if the hold has closed.
 - In **My Trips**, open a confirmed stay before its scheduled check-in and choose **Change dates**. Select the arrival and review the calculated checkout, discount, GST and settlement. You can move once, with the same hotel, rooms, occupants and number of nights. A change of price or availability requires another review.
 - A Pay at Hotel change updates the desk balance. For a prepaid stay, an equal price confirms immediately and a lower price confirms before the refund is sent. For a higher price, use **Pay difference** within ten minutes and before the original check-in. Reload to resume, or choose **Abandon change** to keep the original dates. Cancelling the original booking also releases the proposed dates. Failed, abandoned and expired proposals leave your change available.
 - In **My Trips**, the cancellation preview shows the total collected for the stay, money already refunded or committed, the retained charge, new refund, outstanding debt and each payment receiving funds. Review again if the amounts or payment sources change. For ₹8,000 collected first and ₹2,000 later, a ₹3,500 refund returns ₹2,000 to the latest payment and ₹1,500 to the original.
@@ -210,6 +210,14 @@ Open **Front desk → Current stays**, **Departures** or **Overdue**. Choose **C
 Choose a full refund or no refund when eligible. Both release the same unused nights for every room. The original online payment receives a refund request. For Pay at Hotel, return the exact amount at the desk and acknowledge the method. If the five-minute preview expires, the cutoff changes the amount or the response is uncertain, verify any money already returned before confirming again. Guests can see checkout and refund amounts in **My Trips**.
 
 For TC-US08-02, use the TC-US08-01 setup above with `STAYINN_DEPARTURE_TEST=1` and `STAYINN_DESK_RESTART=1`. This variant books three nights, checks out two rooms on arrival day and verifies both roles after restart.
+
+## Reconcile a missed arrival
+
+At 23:59 on the hotel's arrival date, check-in and cancellation close. The automatic five-minute sweep also catches earlier missed arrivals after downtime. While settlement is pending the desk hides the full balance. Refresh **Front desk → No-shows** to find a booking by reference or primary Guest name. Only the system can classify a no-show.
+
+The hotel retains the first night for every room, including allocated discounts and GST. For Pay at Hotel, use **Record payment** once the full outstanding charge is received. Settled stays remain searchable. Online balances show the refund owed and completed for the missed arrival. In **My Trips**, Guests can see the retained charge, amount due and any refund history.
+
+For TC-US08-03 use the isolated TC-US08-01 setup with `STAYINN_NO_SHOW_TEST=1` instead of the departure flag. The test uses Docker to set only the new test account's confirmed desk booking deadline in `stayinn-catalog-db-1` to one minute ago. It waits up to 330 seconds for the scheduled sweep, checks both portals and records a test receipt. Leave this flag unset for regular runs.
 
 ## Isolated browser checks
 

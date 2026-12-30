@@ -118,21 +118,60 @@ class RoomSchedule {
                     .params(assigned[i],stays.get(i).id).update();
     }
 
-    record Replacement(UUID move,UUID commitment,boolean extra,LocalDate arrival,LocalDate departure) {}
+    record Replacement(UUID typeId,UUID move,UUID commitment,boolean extra,LocalDate arrival,LocalDate departure) {}
 
-    // Original and incremental reservations may occupy different physical rooms.
-    // A writer must also leave a continuous placement for each accepted replacement.
-    void verifyReplacements(UUID type,List<UUID> rooms,List<Interval> blocks,List<Stay> stays) {
-        var alternatives=db.sql("""
-            select m.id as move,c.id as commitment,c.move_id is not null as extra,m.arrival,m.departure
+    Map<UUID,List<Replacement>> replacements(Collection<UUID> types,Instant now) {
+        // Disjoint moves already hold their entire new stay as one continuous interval.
+        return db.sql("""
+            select c.type_id,m.id as move,c.id as commitment,c.move_id is not null as extra,m.arrival,m.departure
             from room_commitment c join stay_move m on m.booking_id=c.booking_id
-            where c.type_id=? and c.released_at is null and m.status='HELD' and m.expires_at>?
-            """).params(type,Timestamp.from(clock.instant())).query(Replacement.class).list();
-        if(alternatives.isEmpty()) return;
+            join booked_stay b on b.booking_id=c.booking_id
+            where c.type_id in (:types) and c.released_at is null and m.status='HELD' and m.expires_at>:now
+              and b.arrival<m.departure and b.departure>m.arrival
+            """).param("types",types).param("now",Timestamp.from(now)).query(Replacement.class).list().stream()
+            .collect(java.util.stream.Collectors.groupingBy(Replacement::typeId));
+    }
+
+    void verifyReplacements(UUID type,List<UUID> rooms,List<Interval> blocks,List<Stay> stays) {
+        verifyPlans(rooms,blocks,stays,replacements(List.of(type),clock.instant()).get(type));
+    }
+
+    static void verifyPlans(List<UUID> rooms,List<Interval> blocks,List<Stay> stays,List<Replacement> alternatives) {
+        if(alternatives==null || alternatives.isEmpty()) return;
+        // With interchangeable rooms, moving only reduces the already feasible nightly demand.
+        if(blocks.isEmpty() && stays.stream().noneMatch(Stay::fixed)) return;
         var plans=new HashMap<UUID,Map<UUID,Replacement>>();
         for(var row:alternatives)
             plans.computeIfAbsent(row.move,k->new HashMap<>()).put(row.commitment,row);
-        for(var plan:plans.values()) {
+        // A continuous placement covering both dates of each move proves every outcome at once.
+        // If that stronger condition fails, allow different placements for different outcomes.
+        if(plans.size()>1) {
+            var targets=new HashMap<UUID,Replacement>();
+            plans.values().forEach(targets::putAll);
+            var combined=new ArrayList<Stay>();
+            for(var stay:stays) {
+                var target=targets.get(stay.id);
+                if(target==null) combined.add(stay);
+                else if(!target.extra) combined.add(new Stay(stay.id,stay.roomId,
+                    stay.arrival.isBefore(target.arrival)?stay.arrival:target.arrival,
+                    stay.departure.isAfter(target.departure)?stay.departure:target.departure,
+                    stay.adults,stay.children,false));
+            }
+            try {
+                allocate(rooms,blocks,combined);
+                return;
+            } catch(AuthFailure conflict) {
+                // Original and incremental nights may legitimately occupy different rooms.
+            }
+        }
+        verifyCaptures(rooms,blocks,stays,new ArrayList<>(plans.values()),0);
+    }
+
+    // Any subset can capture while the others still hold their original and extra nights.
+    private static void verifyCaptures(List<UUID> rooms,List<Interval> blocks,List<Stay> stays,
+                                       List<Map<UUID,Replacement>> plans,int start) {
+        for(int i=start;i<plans.size();i++) {
+            var plan=plans.get(i);
             var proposed=new ArrayList<Stay>();
             for(var stay:stays) {
                 var target=plan.get(stay.id);
@@ -141,6 +180,7 @@ class RoomSchedule {
                     stay.adults,stay.children,false));
             }
             allocate(rooms,blocks,proposed);
+            verifyCaptures(rooms,blocks,proposed,plans,i+1);
         }
     }
 

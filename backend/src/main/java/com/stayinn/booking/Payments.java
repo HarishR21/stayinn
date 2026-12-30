@@ -50,9 +50,9 @@ public class Payments {
             if(h==null) return null;
             var time=now();
             db.sql("""
-                insert into payment_attempt(id,booking_id,amount,status,created_at,updated_at,move_id)
-                values (?,?,?,'STARTING',?,?,?)
-                """).params(id,booking,h.amount(),time,time,move).update();
+                insert into payment_attempt(id,booking_id,amount,status,created_at,updated_at,move_id,next_poll_at)
+                values (?,?,?,'STARTING',?,?,?,?)
+                """).params(id,booking,h.amount(),time,time,move,time).update();
             return h;
         });
         if(hold==null) throw new AuthFailure(409,"HOLD_CLOSED");
@@ -142,16 +142,22 @@ public class Payments {
         return a.bookingId;
     }
 
-    void reconcile(Attempt a,String expected) {
+    boolean reconcile(Attempt a,String expected) {
         var results=gateway.payments(a.orderId);
+        boolean allFailed=results.isArray() && !results.isEmpty();
         for(JsonNode result:results) {
             var payment=result.path("id").asString("");
             if(!payment.matches("pay_[A-Za-z0-9]+") || (expected!=null&&!expected.equals(payment))
-                || !a.orderId.equals(result.path("order_id").asString("")) || !RazorpayGateway.matches(result,a.amount)) continue;
+                || !a.orderId.equals(result.path("order_id").asString("")) || !RazorpayGateway.matches(result,a.amount)) {
+                allFailed=false;
+                continue;
+            }
             var status=result.path("status").asString("");
+            if(!"failed".equals(status)) allFailed=false;
             if("captured".equals(status)) tx.executeWithoutResult(s->capture(a,payment));
             else if("failed".equals(status)) tx.executeWithoutResult(s->fail(a.id,a.guestId,a.bookingId,"PROVIDER_FAILED"));
         }
+        return allFailed;
     }
 
     private void capture(Attempt a,String payment) {
@@ -174,10 +180,28 @@ public class Payments {
     @org.springframework.scheduling.annotation.Scheduled(cron="${stayinn.payments.cron:0 */5 * * * *}",zone="UTC")
     public void sweep() {
         if(!settings.enabled()) return;
-        var attempts=db.sql(ATTEMPTS+" where a.order_id is not null and a.status in ('OPEN','FAILED') order by a.updated_at")
-            .query(Attempt.class).list();
+        // Claim a bounded batch without keeping a transaction open during provider calls.
+        var started=clock.instant();
+        var retryAt=Timestamp.from(started.truncatedTo(java.time.temporal.ChronoUnit.MINUTES).plusSeconds(300));
+        var attempts=db.sql("""
+            with due as (
+                select id from payment_attempt where order_id is not null and status in ('OPEN','FAILED')
+                and next_poll_at<=? order by next_poll_at,id limit 100 for update skip locked
+            )
+            update payment_attempt a set next_poll_at=? from due,booking b
+            where a.id=due.id and b.id=a.booking_id
+            returning a.id,a.booking_id,b.guest_id,a.order_id,a.amount,a.status
+            """).params(Timestamp.from(started),retryAt).query(Attempt.class).list();
         for(var a:attempts) {
-            try { reconcile(a,null); }
+            try {
+                // A signed callback remains verifiable even after automatic polling ends.
+                if(reconcile(a,null) && "FAILED".equals(a.status))
+                    db.sql("""
+                        update payment_attempt set next_poll_at=null
+                        where id=? and status='FAILED' and updated_at<=? and next_poll_at=?
+                        """).params(a.id,Timestamp.from(started.minus(Duration.ofDays(1))),
+                            retryAt).update();
+            }
             catch(RuntimeException ex) {
                 org.slf4j.LoggerFactory.getLogger(Payments.class).warn("Payment reconciliation deferred for {}",a.id);
             }
