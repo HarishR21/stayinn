@@ -385,6 +385,50 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
     await expect(nights.nth(1)).toContainText('0 blocked');
     await fits(page);
   });
+  await test.step('TC-US04-03 Friday override, range replacement and base restoration',async()=>{
+    const nights=page.locator('availability-grid').getByRole('row').filter({hasText:'Suite'}).getByRole('button');
+    const panel=page.locator('nightly-rates');
+    const today=new Date(await panel.getByLabel('Rate start date').inputValue()+'T00:00:00Z');
+    const index=(5-today.getUTCDay()+7)%7;
+    const friday=nights.nth(index),saturday=nights.nth(index+1),sunday=nights.nth(index+2);
+    const end=new Date(today.getTime()+(index+2)*86400000).toISOString().slice(0,10);
+    await friday.click();
+    await expect(friday).toContainText('4500.50');
+    await panel.getByLabel('Nightly price').fill('5300.25');
+    await button(page,'Preview rate').click();
+    await button(page,'Save rate').click();
+    await expect(friday).toContainText('5300.25');
+    await expect(friday).toContainText('Override');
+    await expect(saturday).toContainText('4500.50');
+    await panel.getByLabel('Rate end date').fill(end);
+    await panel.getByLabel('Nightly price').fill('6100');
+    await button(page,'Preview rate').click();
+    await expect(panel.locator('section')).toContainText('Override ₹5300.25');
+    await expect(panel.locator('section')).toContainText('Base ₹4500.50');
+    await fits(page);
+    await button(page,'Cancel preview').click();
+    await expect(friday).toContainText('5300.25');
+    await button(page,'Preview rate').click();
+    await button(page,'Confirm replacement').click();
+    await expect(saturday).toContainText('6100.00');
+    if (process.env.STAYINN_RATE_RESTART==='1') {
+      execFileSync('docker',['restart','stayinn-catalog-backend-1'],{timeout:60000});
+      await expect.poll(async ()=>(await page.request.get('/v3/api-docs')).status(),{timeout:180000}).toBe(200);
+    }
+    await page.reload();
+    await friday.click();
+    await expect(friday).toContainText('6100.00');
+    await expect(sunday).toContainText('4500.50');
+    await panel.getByLabel('Rate end date').fill(end);
+    await button(page,'Preview removal').click();
+    await button(page,'Confirm removal').click();
+    await expect(page.getByText('Overrides removed.')).toBeVisible();
+    for (const night of [friday,saturday]) {
+      await expect(night).toContainText('4500.50');
+      await expect(night).not.toContainText('Override');
+      await expect(night).toContainText('5 free');
+    }
+  });
   await visitor.dispose();
   await admin.close();
 });
