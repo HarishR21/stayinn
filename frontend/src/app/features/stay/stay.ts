@@ -2,7 +2,9 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Reviews } from './reviews';
 import { Gallery } from './gallery';
 import { Picker, fromSearch } from './picker';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { GuestAccess } from '../../core/guest-access';
+import { saveStay, signature, takeStay } from './resume';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, Subject, catchError, startWith, switchMap } from 'rxjs';
 import { HotelPage, QuoteRequest, StayQuote } from '../../api';
@@ -18,8 +20,25 @@ export default class Stay {
   private api=inject(StayService);
   private route=inject(ActivatedRoute);
   readonly id=this.route.snapshot.paramMap.get('id')!;
-  readonly search=this.route.snapshot.queryParams;
-  readonly initial=fromSearch(this.route.snapshot.queryParamMap);
+  private router=inject(Router);
+  readonly access=inject(GuestAccess);
+  private saved=takeStay(this.route.snapshot.queryParamMap.get('resume'),this.id);
+  readonly search={...this.route.snapshot.queryParams,resume:null};
+  readonly initial=this.saved?.selection??fromSearch(this.route.snapshot.queryParamMap);
+  readonly authError=signal('');
+
+  authenticate(path:'/login'|'/register'){
+    const q=this.quote(),body=this.request;
+    if(!q||!body) return;
+    try {
+      const stay=saveStay({id:this.id,search:this.search,signature:signature(q),total:q.totalPrice!,
+        selection:{checkIn:body.checkIn,checkOut:body.checkOut,amenities:body.amenityIds??[],
+          rooms:body.rooms.map(({adults,children})=>({adults,children})),choices:body.rooms.map(r=>r.roomTypeId)}});
+      void this.router.navigate([path],{queryParams:{stay}});
+    } catch {
+      this.authError.set('Allow storage for this tab to keep your selection during sign-in.');
+    }
+  }
   readonly hotel=signal<HotelPage|null>(null);
   readonly covers=computed(()=>this.hotel()?.gallery?.filter(g=>!g.typeId)??[]);
   readonly retry=new Subject<void>();
@@ -33,6 +52,10 @@ export default class Stay {
   update(request:QuoteRequest|null){ this.requests.next(request); }
 
   constructor() {
+    if(this.saved) {
+      void this.access.refresh();
+      void this.router.navigate([],{relativeTo:this.route,queryParams:this.search,replaceUrl:true});
+    }
     this.requests.pipe(switchMap(body=>{
       this.request=body;
       this.quote.set(null);

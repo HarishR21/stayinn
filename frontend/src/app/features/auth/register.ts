@@ -4,6 +4,7 @@ import { MatButton } from '@angular/material/button';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom, Observable } from 'rxjs';
 import { AuthService, Challenge, RegistrationInput } from '../../api';
+import { resumeUrl } from '../stay/resume';
 import { GuestForm } from './guest-form';
 
 @Component({
@@ -36,7 +37,7 @@ import { GuestForm } from './guest-form';
             @if (partner) { <a class="link" routerLink="/register">Create a Guest account</a> }
             @else { <a class="link" routerLink="/register/partner">Register as a Partner</a> }
           </p>
-          <p class="mt-5 text-center">Already registered? <a class="link" routerLink="/login">Sign in</a></p>
+          <p class="mt-5 text-center">Already registered? <a class="link" routerLink="/login" [queryParams]="{stay}">Sign in</a></p>
         }
         @if (notice()) { <p role="status">{{notice()}}</p> }
         @if (error()) { <p role="alert" tabindex="-1" class="error">{{error()}}</p> }
@@ -45,6 +46,7 @@ import { GuestForm } from './guest-form';
   styleUrls: ['./auth.css','./register.css']
 })
 export default class Register {
+  readonly stay=inject(ActivatedRoute).snapshot.queryParamMap.get('stay');
   readonly partner = inject(ActivatedRoute).snapshot.data['partner'] === true;
   private api = inject(AuthService);
   private router = inject(Router);
@@ -116,7 +118,8 @@ export default class Register {
       await firstValueFrom(this.api.verifyGuest(this.challenge()!.registrationId!, {code:this.code.value}));
       this.code.reset();
       this.api.csrf().subscribe({error:()=>{}});
-      await this.router.navigateByUrl(this.partner ? '/partner/application' : '/profile',{replaceUrl:true});
+      const review=resumeUrl(this.router,this.stay,!this.partner);
+      await this.router.navigateByUrl(review??(this.partner ? '/partner/application' : '/profile'),{replaceUrl:true});
     });
   }
 

@@ -44,6 +44,11 @@
           <h3>Stay total ₹{{q.totalPrice}}</h3>
           <p>Includes ₹{{q.gst}} GST</p>
           <small>Prices may change. No rooms are held.</small>
+          @if(!access.signedIn()){
+            <button class="primary" (click)="authenticate('/login')">Sign in to continue</button>
+            <button (click)="authenticate('/register')">Register to continue</button>
+            @if(authError()){<p role="alert">{{authError()}}</p>}
+          }
         </div>
       } @else { <p>Select a room type for each room to see the full quote.</p> }
     </aside>
