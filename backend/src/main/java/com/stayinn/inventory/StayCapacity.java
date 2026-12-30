@@ -15,11 +15,10 @@ public class StayCapacity {
 
     // Types own disjoint physical rooms. Compute the maximum simultaneous demand
     // once per type, retaining even indirect conflicts with provisional stays.
-    public Map<UUID,Integer> capacities(Map<UUID,Integer> limits, LocalDate start, LocalDate end) {
-        return capacities(limits,start,end,null);
-    }
+    private final RoomSchedule schedule;
 
-    public Map<UUID,Integer> capacities(Map<UUID,Integer> limits,LocalDate start,LocalDate end,UUID exclude) {
+    public Map<UUID,Integer> capacities(Map<UUID,Integer> limits,LocalDate start,LocalDate end,UUID exclude,
+                                        java.time.Instant now) {
         var result = new HashMap<UUID,Integer>();
         if (limits.isEmpty()) return result;
         var rooms = new HashMap<UUID,List<UUID>>();
@@ -37,16 +36,21 @@ public class StayCapacity {
         db.sql("""
             select type_id,id,room_id,arrival,departure,fixed from room_commitment
             where type_id in (:ids) and released_at is null
+              and (hold_until is null or hold_until>:now)
               and (cast(:exclude as uuid) is null or booking_id is distinct from :exclude) order by fixed desc,arrival,id
-            """).param("exclude",exclude).param("ids",limits.keySet()).query((rs,i) -> stays.computeIfAbsent(rs.getObject(1,UUID.class),
+            """).param("now",java.sql.Timestamp.from(now)).param("exclude",exclude).param("ids",limits.keySet())
+            .query((rs,i) -> stays.computeIfAbsent(rs.getObject(1,UUID.class),
                 k -> new ArrayList<>()).add(new Stay(rs.getObject(2,UUID.class),rs.getObject(3,UUID.class),
                     rs.getObject(4,LocalDate.class),rs.getObject(5,LocalDate.class),0,0,rs.getBoolean(6)))).list();
+        var alternatives=schedule.replacements(limits.keySet(),now);
         limits.forEach((id,limit) -> {
             var schedule = new ArrayList<>(stays.getOrDefault(id,List.of()));
             for (int count=1;count<=limit;count++) {
                 schedule.add(new Stay(null,null,start,end,0,0,false));
                 try {
                     RoomSchedule.allocate(rooms.getOrDefault(id,List.of()),blocks.getOrDefault(id,List.of()),schedule);
+                    RoomSchedule.verifyPlans(rooms.getOrDefault(id,List.of()),blocks.getOrDefault(id,List.of()),
+                        schedule,alternatives.get(id));
                     result.put(id,count);
                 } catch (AuthFailure unavailable) {
                     break;

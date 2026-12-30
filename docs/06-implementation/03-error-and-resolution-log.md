@@ -192,3 +192,11 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-041 - Maintenance and check-in deadlocked
 
 2026-12-30 · Harish R · HotelTests.deskBlockedRoomAndMaintenanceRace exposed a PostgreSQL cycle. Maintenance held the owner account while waiting for inventory. The receipt foreign key needed that account after check-in locked inventory. Arrivals.lock now takes a shared account lock before room locks and rechecks active status.
+
+### ERR-042 - Pending date changes competed for the same room
+
+2026-12-30 · Harish R · RoomSchedule checked each replacement in isolation. BR-INV-03 requires feasible combinations. Check held plans on reservation, search, maintenance and assignment. HotelTests.twoPendingMovesMustFitTogether covers a shared night between two blocks.
+
+### ERR-043 - Search hid expired holds until cleanup
+
+2026-12-30 · Harish R · SearchInventory and StayCapacity counted unreleased holds after the BR-INV-02 deadline. Use one server instant for nightly counts and continuity. HotelTests.quoteIgnoresExpiredPaymentBeforeSweep and quoteIgnoresExpiredMoveBeforeSweep check both sides of expiry.

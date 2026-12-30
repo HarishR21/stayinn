@@ -710,6 +710,59 @@ class HotelTests {
         assertEquals(3,count("select count(*) from payment_refund join payment_receipt using(payment_id) where booking_id=?",id));
     }
 
+    @Test void twoPendingMovesMustFitTogether() throws Exception {
+        var first=paidStay(2);
+        var room=db.sql("select id from physical_room where type_id=?").param(unit).query(UUID.class).single();
+        inventory.room(owner,property,null,new RoomEdit(1L,unit,"202",null,true));
+        var originalBuyer=buyer;
+        buyer=UUID.randomUUID();
+        customer=login(buyer,"GUEST","ACTIVE");
+        var second=pending(checkout(arrival.plusDays(3),2,null));
+        receive(attempt(second,"captured"));
+        reprice(6000);
+        var secondMove=movePreviews.preview(buyer,second,arrival.plusDays(2)).previewId();
+        moves.confirm(buyer,second,secondMove);
+        var secondBuyer=buyer;
+        buyer=originalBuyer;
+        var firstMove=holdMove(first);
+        maintenance.block(owner,room,block(2,arrival.plusDays(1),1));
+        // Both replacements would require room 202 on their shared night.
+        assertThrows(com.stayinn.inventory.MaintenanceConflict.class,
+            ()->maintenance.block(owner,room,block(2,arrival.plusDays(3),1)));
+        receive(attempt(first,firstMove,"captured"));
+        buyer=secondBuyer;
+        receive(attempt(second,secondMove,"captured"));
+        assertEquals(arrival.plusDays(1),trips.detail(originalBuyer,first).checkIn());
+        assertEquals(arrival.plusDays(2),trips.detail(secondBuyer,second).checkIn());
+    }
+
+    void checkExpiryVisibility(LocalDate date,Instant expiry) throws Exception {
+        time=Clock.fixed(expiry.minusSeconds(1),ZoneOffset.UTC);
+        change(customer,"hotels/"+property+"/quotes",selection(date,1,unit,2,0))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ROOMS_UNAVAILABLE"));
+        time=Clock.fixed(expiry,ZoneOffset.UTC);
+        checkout(date,1,null);
+        assertEquals(1,db.sql("select held from nightly_inventory where type_id=? and stay_date=?")
+            .params(unit,date).query(Integer.class).single());
+    }
+
+    @Test void quoteIgnoresExpiredPaymentBeforeSweep() throws Exception {
+        setupBooking();
+        var id=pending(checkout(arrival,1,null));
+        checkExpiryVisibility(arrival,trips.detail(buyer,id).expiresAt());
+        holds.expireDue(buyer);
+        assertEquals(0,count("select sum(held) from nightly_inventory where type_id=?",unit));
+    }
+
+    @Test void quoteIgnoresExpiredMoveBeforeSweep() throws Exception {
+        var id=paidStay(2);
+        holdMove(id);
+        checkExpiryVisibility(arrival.plusDays(2),trips.detail(buyer,id).pendingMove().expiresAt());
+        moves.sweep();
+        assertEquals(arrival,trips.detail(buyer,id).checkIn());
+        assertEquals(0,count("select sum(held) from nightly_inventory where type_id=?",unit));
+    }
+
     @Test void moveProtectsContinuousStayDuringMaintenance() throws Exception {
         var id=paidStay(3);
         var a=db.sql("select id from physical_room where type_id=?").param(unit).query(UUID.class).single();
