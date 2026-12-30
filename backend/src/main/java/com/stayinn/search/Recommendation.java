@@ -8,6 +8,10 @@ record Recommendation(Offer[] rooms, BigDecimal total, BigDecimal gst) {
     // One bit per requested room. After each type keep only the cheapest
     // assignment for each subset. Later types have independent capacity.
     static Optional<Recommendation> cheapest(List<Criteria.Party> parties, List<Offer> offers) {
+        return match(parties,offers,new UUID[parties.size()]);
+    }
+
+    static Optional<Recommendation> match(List<Criteria.Party> parties,List<Offer> offers,UUID[] required) {
         int full = (1 << parties.size()) - 1;
         var best = new Recommendation[full+1];
         best[0] = new Recommendation(new Offer[parties.size()],BigDecimal.ZERO,BigDecimal.ZERO);
@@ -15,7 +19,8 @@ record Recommendation(Offer[] rooms, BigDecimal total, BigDecimal gst) {
             var type = offer.type();
             int compatible = 0;
             for (int i=0;i<parties.size();i++)
-                if (parties.get(i).fits(type.maxOccupancy(),type.maxAdults(),type.maxChildren())) compatible |= 1 << i;
+                if ((required[i]==null || required[i].equals(type.id())) &&
+                    parties.get(i).fits(type.maxOccupancy(),type.maxAdults(),type.maxChildren())) compatible |= 1 << i;
             // Descend so this type is consumed at most once per assignment.
             for (int mask=full-1;mask>=0;mask--) {
                 if (best[mask]==null) continue;

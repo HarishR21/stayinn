@@ -21,18 +21,25 @@ class SearchInventory {
     record Type(UUID id,UUID hotelId,String name,int maxOccupancy,int maxAdults,int maxChildren,BigDecimal basePrice) {}
     record Feature(UUID target,UUID id,String name) {}
     record Stock(UUID typeId,LocalDate stayDate,int sellable,int held,int sold,BigDecimal price) {}
-    record Offer(Type type,int available,BigDecimal total,BigDecimal gst,List<String> amenities) {}
+    record Offer(Type type,int available,BigDecimal total,BigDecimal gst,List<String> amenities,List<StayOptions.NightPrice> nights) {}
     record Candidate(Property hotel,List<String> amenities,List<Offer> offers) {}
 
     List<Candidate> load(Criteria q) {
+        return load(q,null);
+    }
+
+    List<Candidate> load(Criteria q,UUID hotelId) {
         var now = clock.instant();
         var active = db.sql("select active from city where id=?").param(q.city()).query(Boolean.class).optional();
         if (!active.orElse(false)) throw Criteria.invalid();
-        var hotels = db.sql("""
+        var selection = """
             select h.id,h.name,c.name city,h.profile->>'address' address,h.zone,
               (select id from property_image where hotel_id=h.id and type_id is null order by position limit 1) cover
             from sellable_hotel s join hotel h on h.id=s.id join city c on c.id=s.city_id where c.id=?
-            """).param(q.city()).query(Property.class).list();
+            """;
+        var query = hotelId==null ? db.sql(selection).param(q.city())
+            : db.sql(selection+" and h.id=?").params(q.city(),hotelId);
+        var hotels = query.query(Property.class).list();
         if (hotels.isEmpty()) {
             if (!q.eligible(LocalDateTime.ofInstant(now,ZoneId.of("Asia/Kolkata")))) throw Criteria.invalid();
             return List.of();
@@ -77,14 +84,17 @@ class SearchInventory {
             if (!free.containsKey(type.id)) continue;
             var total = BigDecimal.ZERO;
             var tax = BigDecimal.ZERO;
+            var breakdown = new ArrayList<StayOptions.NightPrice>();
             for (var n : stock.get(type.id)) {
                 var line = StayPricing.calculate(dates.get(type.hotelId),q.arrival(),n.stayDate,type.basePrice,
                     n.price,n.sellable,n.sold,BigDecimal.ZERO);
                 total = total.add(line.total());
                 tax = tax.add(line.gst());
+                if (hotelId!=null) breakdown.add(StayOptions.NightPrice.of(n,type.basePrice,line));
             }
+            breakdown.sort(Comparator.comparing(StayOptions.NightPrice::date));
             offers.computeIfAbsent(type.hotelId,k -> new ArrayList<>())
-                .add(new Offer(type,free.get(type.id),total,tax,names(features,type.id)));
+                .add(new Offer(type,free.get(type.id),total,tax,names(features,type.id),breakdown));
         }
         return hotels.stream().filter(h -> offers.containsKey(h.id))
             .map(h -> new Candidate(h,names(features,h.id),offers.get(h.id))).toList();

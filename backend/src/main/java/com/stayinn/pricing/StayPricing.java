@@ -10,6 +10,8 @@ public final class StayPricing {
     public record Night(BigDecimal start, BigDecimal weekend, BigDecimal surcharge, BigDecimal reduction,
                         BigDecimal discount, BigDecimal net, BigDecimal gst) {
         public BigDecimal total() { return net.add(gst); }
+        public BigDecimal subtotal() { return start.add(weekend).add(surcharge).subtract(reduction); }
+        public int gstPercent() { return band(net); }
     }
 
     // Stock is measured before the entire request. Holds affect availability only.
@@ -30,8 +32,10 @@ public final class StayPricing {
         amount = amount.subtract(reduction);
         if (discount.signum() < 0 || discount.compareTo(amount) > 0) throw new IllegalArgumentException();
         var net = amount.subtract(discount).setScale(2, HALF_UP);
-        var rate = net.compareTo(new BigDecimal("7500")) < 0 ? "0.12" : "0.18";
+        var rate = BigDecimal.valueOf(band(net),2);
         return new Night(start, weekend, surcharge, reduction, discount, net,
-            net.multiply(new BigDecimal(rate)).setScale(2, HALF_UP));
+            net.multiply(rate).setScale(2, HALF_UP));
     }
+
+    private static int band(BigDecimal net) { return net.compareTo(new BigDecimal("7500")) < 0 ? 12 : 18; }
 }

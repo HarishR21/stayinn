@@ -120,3 +120,15 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-023 — Page transition raced the single-card assertion
 
 2026-12-30 · Harish R · In frontend/e2e/search.spec.ts, AC-SRC-07 could resolve ten previous cards immediately after browser Back. Wait for the expected one card on page two before asserting its refreshed total. Keep the independent check that page one has ten results.
+
+### ERR-024 — Stale review response class during verification
+
+2026-12-30 · Harish R · Spring could not load DiscoveryController$ReviewPage after the nested response moved to PublicHotel during a running verification. Keep the sources and compiled output stable during Maven runs. After the pause, a fresh backend/mvnw.cmd -B -o -ntp "-Djacoco.append=false" clean verify passed all 100 tests and exported the updated API.
+
+### ERR-025 — Details navigation matched the search card
+
+2026-12-30 · Harish R · AC-SRC-07 could match the same hotel name on the search card before details loaded, causing Back to leave the results. frontend/e2e/search.spec.ts now waits for the hotel URL and level-one heading before Back, then verifies the search URL, page and price filter. All eight regular Chromium checks passed.
+
+### ERR-026 — Editing occupancy raced the second room render
+
+2026-12-30 · Harish R · TC-US05-01 filled the last adult control before Room 2 appeared, leaving Room 1 empty. Scope both controls to the Room 2 fieldset and verify the guest total before submitting. All three isolated Chromium tests passed in frontend/e2e/catalog.spec.ts and hotel.spec.ts.

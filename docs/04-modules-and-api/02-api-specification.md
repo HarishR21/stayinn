@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | API-001 |
 | Status | Approved |
-| Version | 1.8 |
+| Version | 1.9 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -152,6 +152,14 @@ Optional filters are inclusive decimal `minPrice` and `maxPrice` on the GST-incl
 
 Malformed requests return 400. Valid searches without a complete match return 200 with empty items. A search never reserves rooms.
 
+### Public hotel details and quote (US05-02)
+
+API-SRC-02 returns the public profile, ordered gallery IDs for API-HTL-10, active type descriptions and limits, hotel amenities, local times, cancellation terms and rating summary. Gallery entries with a type ID belong to that room type. API-REV-01 accepts zero-based `page` and returns ten reviews per full page. Reviews are empty pending US09-01. Missing or ineligible hotels return 404 on all four operations.
+
+API-SRC-03 accepts the search dates, ordered `room` pairs and optional `amenityIds`. Repeat `selected=1:roomTypeUUID` for manual choices using one-based room positions. Each row lists choices compatible with the rest of the stay. Only compatible manual choices appear as selected. An empty option list means no complete match.
+
+API-SRC-04 requires CSRF and a JSON body with `checkIn`, `checkOut`, optional `amenityIds` and ordered `rooms` containing `roomTypeId`, `adults` and `children`. Malformed input returns 400. A lost or incompatible selection returns 409 ROOMS_UNAVAILABLE. A new provisional `quoteId` identifies each calculation. The response includes date-ordered nightly amounts, per-room totals, included GST and the complete stay total. Adjustments retain exact intermediate precision. The quote creates no hold, booking or coupon use.
+
 ## Bookings, payment and settlement
 
 | ID | Method | Path | Allowed | Purpose |
@@ -226,3 +234,4 @@ Serve Swagger UI assets and configuration through the same proxy under [ARC-006]
 | 1.6 | 2026-12-30 | Harish R | Specify calendar, maintenance conflicts and release behavior for US04-02. |
 | 1.7 | 2026-12-30 | Harish R | Document preview, confirmation, revisions and removal for US04-03. |
 | 1.8 | 2026-12-30 | Harish R | Specify live public search parameters, recommendations and results for US05-01. |
+| 1.9 | 2026-12-30 | Harish R | Document public details, review pages, constrained choices and provisional quotes. |

@@ -1,0 +1,73 @@
+<a class="back" [routerLink]="search['cityId']?'/search':'/'" [queryParams]="search">{{search['cityId']?'← Back to results':'← Find hotels'}}</a>
+@if(error()) {
+  <p role="alert">{{error()}}</p>
+  <button (click)="retry.next()">Retry hotel</button>
+} @else if(hotel(); as data) {
+  <header>
+    <span class="badge">{{data.reviewCount?data.rating+' / 5 · '+data.reviewCount+' reviews':'New'}}</span>
+    <h1>{{data.profile?.name}}</h1>
+    <p>{{data.profile?.address}}, {{data.profile?.city}}, {{data.profile?.state}} {{data.profile?.pin}}</p>
+  </header>
+  <div class="layout">
+    <div>
+      <stay-gallery [images]="covers()" [label]="data.profile?.name??'Hotel'"/>
+      <section>
+        <h2>About this hotel</h2>
+        <p>{{data.profile?.description}}</p>
+        @if(data.amenities?.length){ <p><strong>Amenities</strong> · {{data.amenities?.join(' · ')}}</p> }
+      </section>
+      <section>
+        <h2>Stay policies</h2>
+        <p>Check-in {{data.checkInTime}} · Check-out {{data.checkOutTime}} · {{data.profile?.zone}}</p>
+        <p>{{data.cancellation}}</p>
+      </section>
+      <section><stay-picker #picker [hotel]="data" [initial]="initial" (selection)="update($event)"/></section>
+      <stay-reviews [id]="id"/>
+    </div>
+    <aside #summary class="box" id="summary" tabindex="-1" aria-live="polite">
+      <h2>{{reviewing() && guest()?'Review your stay':'Your stay'}}</h2>
+      @if(loading()){ <p role="status">Checking the latest total…</p> }
+      @else if(quoteError()){
+        <p role="alert">{{quoteError()}}</p>
+        <button (click)="picker.check()">Refresh availability</button>
+      } @else if(quote(); as q){
+        <p>{{q.checkIn}} → {{q.checkOut}}</p>
+        @for(room of q.rooms; track $index; let i=$index){
+          <article>
+            <h3>Room {{i+1}} · {{room.name}}</h3>
+            <p>{{request?.rooms?.[i]?.adults}} adults · {{request?.rooms?.[i]?.children}} children</p>
+            <strong>₹{{room.totalPrice}}</strong>
+            <night-breakdown [room]="room"/>
+          </article>
+        }
+        <div class="total">
+          <h3>Stay total ₹{{q.totalPrice}}</h3>
+          <p>Includes ₹{{q.gst}} GST</p>
+          <small>Prices may change. No rooms are held.</small>
+          @if(previous()){
+            <p role="alert">The price changed. Previous total ₹{{previous()}}. New total ₹{{q.totalPrice}}. Review the nightly amounts.</p>
+          }
+          @if(guest()){
+            @if(reviewing()){
+              <p>Quote only. No booking has been created.</p>
+              <button (click)="review()">Recheck price</button>
+            } @else {
+              <button class="primary" (click)="review()">{{previous()?'Accept revised price':'Continue to review'}}</button>
+            }
+          } @else if(!access.signedIn()){
+            <button class="primary" (click)="authenticate('/login')">Sign in to continue</button>
+            <button (click)="authenticate('/register')">Register to continue</button>
+            @if(authError()){<p role="alert">{{authError()}}</p>}
+          } @else {
+            <p>Use a Guest account to continue to review.</p>
+          }
+        </div>
+      } @else { <p>Select a room type for each room to see the full quote.</p> }
+    </aside>
+    @if(quote(); as q){
+      <button class="mobile-total primary" (click)="focusSummary()">₹{{q.totalPrice}} · View stay summary</button>
+    }
+  </div>
+} @else {
+  <p role="status">Loading hotel…</p>
+}

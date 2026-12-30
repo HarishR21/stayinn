@@ -1,0 +1,123 @@
+package com.stayinn.search;
+
+import com.stayinn.search.SearchInventory.Offer;
+import java.time.LocalDate;
+import java.math.BigDecimal;
+import com.stayinn.pricing.StayPricing;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
+import com.stayinn.auth.AuthFailure;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.*;
+
+@Service
+@Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
+@RequiredArgsConstructor
+class StayOptions {
+    private final PublicHotel hotels;
+    private final SearchInventory inventory;
+
+    record NightPrice(LocalDate date,String base,String override,String weekend,String surcharge,
+                      String reduction,String subtotal,String discount,String net,int gstPercent,String gst,String total) {
+        static NightPrice of(SearchInventory.Stock stock,BigDecimal base,StayPricing.Night line) {
+            return new NightPrice(stock.stayDate(),base.toPlainString(),stock.price()==null?null:stock.price().toPlainString(),
+                exact(line.weekend()),exact(line.surcharge()),exact(line.reduction()),exact(line.subtotal()),
+                exact(line.discount()),line.net().toPlainString(),line.gstPercent(),line.gst().toPlainString(),
+                line.total().toPlainString());
+        }
+
+        private static String exact(BigDecimal value) {
+            var stripped=value.stripTrailingZeros();
+            return stripped.setScale(Math.max(2,stripped.scale())).toPlainString();
+        }
+    }
+
+    record RoomOption(UUID roomTypeId,String name,List<String> amenities,String totalPrice,String gst,List<NightPrice> nights) {}
+    record RoomChoices(int room,UUID selected,List<RoomOption> options) {}
+    record Snapshot(Criteria criteria,List<Offer> offers) {}
+
+    // Validate the original numeric value before conversion to prevent fractional counts being truncated.
+    record RequestedRoom(@NotNull UUID roomTypeId,@NotNull @PositiveOrZero @Digits(integer=10,fraction=0) BigDecimal adults,
+                         @NotNull @PositiveOrZero @Digits(integer=10,fraction=0) BigDecimal children) {
+        @JsonAnySetter public void unknown(String key,Object value) { throw new IllegalArgumentException(); }
+    }
+    record QuoteRequest(@NotNull LocalDate checkIn,@NotNull LocalDate checkOut,
+                        @NotNull @Size(min=1,max=4) List<@Valid @NotNull RequestedRoom> rooms,
+                        List<@NotNull UUID> amenityIds) {
+        @JsonAnySetter public void unknown(String key,Object value) { throw new IllegalArgumentException(); }
+    }
+    record StayQuote(UUID quoteId,UUID hotelId,LocalDate checkIn,LocalDate checkOut,
+                     List<RoomOption> rooms,String totalPrice,String gst) {}
+
+    StayQuote quote(UUID hotel,QuoteRequest request) {
+        var parties=request.rooms.stream().map(r->r.adults+","+r.children).toArray(String[]::new);
+        var required=request.rooms.stream().map(RequestedRoom::roomTypeId).toArray(UUID[]::new);
+        var stay=read(hotel,request.checkIn,request.checkOut,parties,request.amenityIds);
+        var match=Recommendation.match(stay.criteria.rooms(),stay.offers,required)
+            .orElseThrow(()->new AuthFailure(409,"ROOMS_UNAVAILABLE"));
+        return new StayQuote(UUID.randomUUID(),hotel,request.checkIn,request.checkOut,
+            Arrays.stream(match.rooms()).map(StayOptions::option).toList(),
+            match.total().toPlainString(),match.gst().toPlainString());
+    }
+
+    private Snapshot read(UUID hotel,LocalDate start,LocalDate end,String[] rooms,List<UUID> amenities) {
+        var profile=hotels.require(hotel);
+        var q=Criteria.parse(profile.cityId(),start,end,rooms,null,null,null,
+            amenities==null?List.of():amenities,"totalPrice,asc",0);
+        var offers=inventory.load(q,hotel).stream().findFirst().map(SearchInventory.Candidate::offers).orElse(List.of());
+        return new Snapshot(q,offers);
+    }
+
+    static RoomOption option(Offer offer) {
+        return new RoomOption(offer.type().id(),offer.type().name(),offer.amenities(),
+            offer.total().toPlainString(),offer.gst().toPlainString(),offer.nights());
+    }
+
+    // Keep the largest still-feasible subset of explicit choices. Never fill an empty slot.
+    private UUID[] retain(Snapshot stay,List<String> selected) {
+        int size=stay.criteria.rooms().size();
+        var requested=new UUID[size];
+        int mask=0;
+        for (String entry:selected) {
+            if (!entry.matches("[1-4]:[a-fA-F0-9-]{36}")) throw Criteria.invalid();
+            int i=entry.charAt(0)-'1';
+            if (i>=size || requested[i]!=null) throw Criteria.invalid();
+            try { requested[i]=UUID.fromString(entry.substring(2)); }
+            catch (IllegalArgumentException ex) { throw Criteria.invalid(); }
+            mask|=1<<i;
+        }
+        var best=new UUID[size];
+        int kept=0;
+        for (int subset=1;subset<=mask;subset++) {
+            if ((subset & mask)!=subset || Integer.bitCount(subset)<=kept) continue;
+            var required=requested.clone();
+            for (int i=0;i<size;i++) if ((subset & (1<<i))==0) required[i]=null;
+            if (Recommendation.match(stay.criteria.rooms(),stay.offers,required).isPresent()) {
+                best=required;
+                kept=Integer.bitCount(subset);
+            }
+        }
+        return best;
+    }
+
+    List<RoomChoices> available(UUID hotel,LocalDate start,LocalDate end,String[] rooms,
+                                List<UUID> amenities,List<String> selected) {
+        var stay=read(hotel,start,end,rooms,amenities);
+        var retained=retain(stay,selected==null?List.of():selected);
+        var result=new ArrayList<RoomChoices>();
+        for (int i=0;i<retained.length;i++) {
+            var required=retained.clone();
+            var options=new ArrayList<RoomOption>();
+            for (var offer:stay.offers) {
+                required[i]=offer.type().id();
+                if (Recommendation.match(stay.criteria.rooms(),stay.offers,required).isPresent())
+                    options.add(option(offer));
+            }
+            result.add(new RoomChoices(i+1,retained[i],options));
+        }
+        return result;
+    }
+}

@@ -23,11 +23,11 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, room management, calendar, maintenance, nightly overrides and live hotel search verified locally | Hotel details, quotes, other features, seed and hosting pending. |
+| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, room management, calendar, maintenance, nightly overrides, live search, hotel details and quotes verified locally | Coupons, bookings, other features, seed and hosting pending. |
 
 ## Implementation queue
 
-**Next** Discuss US05-02 Hotel details and quote before editing on feature/ep05-discovery-and-pricing. EP-05 remains open.
+**Next** EP-05 verified locally. Harish R merges feature/ep05-discovery-and-pricing into development and creates feature/ep06-bookings-and-coupons. Discuss US06-01 Coupon administration before editing.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -44,11 +44,12 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US04-02 | Done | TC-US04-02 passed locally. See SES-031 and shared job checks below. |
 | US04-03 | Done | TC-US04-03 passed locally. EP-04 verified together. See SES-032 and dependent checks below. |
 | US05-01 | Done | TC-US05-01 passed locally. See SES-033 and the integration and performance checks below. |
-| US05-02 through US10-02 | Planned | Follow the backlog in order. |
+| US05-02 | Done | TC-US05-02 and combined EP-05 journeys passed locally. See SES-034 and dependent checks below. |
+| US06-01 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
-**Schedule risk RSK-01** is high. Seventeen unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
+**Schedule risk RSK-01** is high. Sixteen unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
 
 ## US01-01 verification · Harish R · 2026-12-29
 
@@ -176,3 +177,11 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - Local Compose rebuild and infrastructure/deploy.ps1 -SmokeOnly passed all four HTTPS routes. npx playwright test e2e --workers=1 passed eight regular cases. Separate catalog.spec.ts and hotel.spec.ts passed 2/2 on the isolated stack. TC-US05-01 covered the mixed stay at 360/768/1440 px, mobile filtering, Back, reload and a Partner withdrawal changing INR 7,364.66 to 10,081.12. frontend/e2e/search.spec.ts used controlled responses for 11 matches across two pages. Stopped the isolated stack with volumes preserved.
 - NFR-PER-01 remains open for US11-01. Local Node HTTPS timing against isolated Compose with both stacks running, one matching property, one Monday night and two rooms, 100 clients, search only. Zero errors. Unpaced p95 was 8,784 ms over 300 requests and 3,300 ms over 500 after warmup, above the 2,000 ms target. Staggering starts over four seconds with four seconds between requests gave 192 ms p95 over 500. Profile query and connection costs under bursts and repeat with k6 on release data.
 - US05-02 must enable details and test Back from there. Verify live coupon and snapshot replay in EP-06, published ratings in US09-01 and real image boundaries in release testing. Current checks use supplied discounts, controlled rating fixtures and repository images.
+
+## US05-02 and EP-05 verification · Harish R · 2026-12-30
+
+- Branch feature/ep05-discovery-and-pricing. US05-01 at 54d2f39 and US05-02 T01–T17 from 81e18bb through 47dae85 verified together. T18 records verification. See DEC-256/257, ERR-024 to 026, backend search/DiscoveryController.java, PublicHotel.java, StayOptions.java, pricing/StayPricing.java and frontend/src/app/features/stay/.
+- backend/mvnw.cmd -B -o -ntp "-Djacoco.append=false" clean verify passed 100/100. scripts/Measure-BackendCoverage.ps1 reported 1899/1965 overall (96.64%) and 1605/1637 business lines (98.05%). HotelTests.publishedDetailsAndChoiceContinuity and exactRoomQuoteRepricesWithoutHolds cover API-SRC-02 to 04, API-REV-01 empty pages, publication checks, CSRF, manual constraints, BR-SRC-05, malformed counts, sold out and repricing. AC-SRC-09 yielded INR 5,409.60 including 579.60 GST.
+- Frontend npm run api:generate, npm run api:check, npm run build and npm test -- --watch=false --coverage passed. Angular 79/79, business lines 2317/2444 (94.80%), features/stay 92.18%. stay.spec.ts covers stale and incomplete responses, occupancy, price changes in both directions, Guest return and gallery navigation.
+- Docker Compose rebuild and infrastructure/deploy.ps1 -SmokeOnly passed all four HTTPS checks. npx playwright test e2e --workers=1 passed eight regular tests including AC-SRC-07 Back to filtered page two. The three isolated tests passed separately with npx playwright test e2e/catalog.spec.ts e2e/hotel.spec.ts --workers=1. TC-US05-01 and TC-US05-02 exercised API-HTL-10 photos, mixed selection, the last Standard, invalidated options, 360/768/1440 px layouts, date edits and AC-SRC-11 registration and password login in separate browser contexts. Isolated PostgreSQL after authentication had 5,580 nightly rows, zero held, zero sold and zero room commitments.
+- Review ends at a provisional quote. The current implementation keeps one pending return per tab for up to 30 minutes. US06-02 must recompute under locks, verify actual creation and accepted-price persistence for AC-SRC-10 and integrate coupon previews. US09-01 supplies published reviews. Retain NFR-PER-01 burst timing and real image boundaries for release testing.

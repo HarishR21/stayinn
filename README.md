@@ -56,7 +56,15 @@ Use the catalog and hotel approval instructions below to publish a hotel with an
 
 Search compares the cheapest available combination at each hotel. Totals include GST before coupons. Filter by price, rating or amenities, then share the results URL. A refresh reads current inventory and rates. On mobile, use **Filters** and **Apply filters**. Search reserves nothing.
 
-Hotels show **New** until reviews are published. Any minimum rating excludes unrated hotels. Details and manual room selection follow in US05-02. The isolated hotel browser journey also covers live search and a Partner inventory change.
+Hotels show **New** until reviews are published. Any minimum rating excludes unrated hotels. The isolated hotel browser journey also covers live search and a Partner inventory change.
+
+## Inspect a hotel and review a quote
+
+Open **View details** on a result. Inspect photos, local times, cancellation terms and amenities. Expand **Nightly breakdown** to see the rate source, adjustments and GST. Select a type for every room. Editing dates or occupancy checks the whole stay again. **Back to results** restores the original search.
+
+Continue as a Guest or use **Sign in to continue** or **Register to continue** in the stay summary. Use the same browser tab. StayInn keeps the search, selection and prior price information for up to 30 minutes for this return. It rechecks the rooms and prices before review. If rates change, review the revised amounts before accepting them.
+
+Review creates no booking, payment or hold. Booking and coupons follow in EP-06. The reviews list stays empty until US09-01. To verify both authentication paths, run the isolated hotel suite below against its own example property.
 
 ## Try Guest registration
 

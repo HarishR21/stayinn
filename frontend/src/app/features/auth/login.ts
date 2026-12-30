@@ -3,6 +3,7 @@ import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { firstValueFrom } from 'rxjs';
+import { resumeUrl } from '../stay/resume';
 import { AuthService, LoginChallenge } from '../../api';
 
 @Component({
@@ -11,6 +12,7 @@ import { AuthService, LoginChallenge } from '../../api';
   styleUrls: ['./auth.css', './register.css', './login.css']
 })
 export default class Login {
+  readonly stay=inject(ActivatedRoute).snapshot.queryParamMap.get('stay');
   private api = inject(AuthService);
   private router = inject(Router);
   private host = inject(ElementRef);
@@ -94,7 +96,8 @@ export default class Login {
       this.api.csrf().subscribe({error:()=>{}});
       const home=session.role==='PARTNER'
         ? (session.status==='ACTIVE' ? '/partner/hotels' : '/partner/application') : '/profile';
-      await this.router.navigateByUrl(home,{replaceUrl:true});
+      const review=resumeUrl(this.router,this.stay,session.role==='GUEST' && session.status==='ACTIVE');
+      await this.router.navigateByUrl(review??home,{replaceUrl:true});
     } catch (e:any) {
       this.error.set(e.error?.detail ?? 'Unable to sign in. Please try again.');
       this.focus('[role="alert"]');

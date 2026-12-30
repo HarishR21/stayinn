@@ -61,6 +61,6 @@
       }
     </form>
     @if (error()) { <p class="error" role="alert" tabindex="-1">{{error()}}</p> }
-    <p class="mt-6 text-center">New to StayInn? <a class="link" routerLink="/register">Create an account</a></p>
+    <p class="mt-6 text-center">New to StayInn? <a class="link" routerLink="/register" [queryParams]="{stay}">Create an account</a></p>
   </div>
 </section>
