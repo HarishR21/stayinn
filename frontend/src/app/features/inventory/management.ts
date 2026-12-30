@@ -6,9 +6,11 @@ import { InventoryService, ManagedRoom, ManagedType } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
 import { Switcher } from '../hotel/switcher';
 import { Types } from './types';
+import { Rooms } from './rooms';
+import { MatButton } from '@angular/material/button';
 
 @Component({
-  imports:[RouterLink,Switcher,Types],
+  imports:[RouterLink,Switcher,Types,Rooms,MatButton],
   styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css'],
   template:`
     <section class="directory">
@@ -22,8 +24,18 @@ import { Types } from './types';
       } @else {
         <p class="lead">{{hotel}}</p>
         @if (message()) { <p role="status">{{message()}}</p> }
-        <room-types [items]="types" [hotel]="id" [version]="version"
-          (editing)="editing=$event" (saved)="load($event)"/>
+        <div class="actions my-4">
+          <button [matButton]="physical?'outlined':'filled'" [attr.aria-pressed]="!physical" [disabled]="editing" (click)="physical=false">Room types</button>
+          <button [matButton]="physical?'filled':'outlined'" [attr.aria-pressed]="physical" [disabled]="editing" (click)="physical=true">Physical rooms</button>
+          <button class="link" [disabled]="editing" (click)="load()">Refresh inventory</button>
+        </div>
+        @if (physical) {
+          <physical-rooms [items]="rooms" [types]="types" [hotel]="id" [version]="version"
+            (editing)="editing=$event;message.set('')" (saved)="load($event)"/>
+        } @else {
+          <room-types [items]="types" [hotel]="id" [version]="version"
+            (editing)="editing=$event;message.set('')" (saved)="load($event)"/>
+        }
       }
     </section>`
 })
@@ -37,6 +49,7 @@ export default class Management {
   types:ManagedType[]=[];
   rooms:ManagedRoom[]=[];
   editing=false;
+  physical=false;
   readonly busy=signal(true);
   readonly error=signal('');
   readonly message=signal('');
