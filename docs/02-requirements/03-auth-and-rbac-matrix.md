@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | REQ-003 |
 | Status | Approved |
-| Version | 1.0 |
+| Version | 1.1 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-29 |
+| Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01, 02 H, 03 and 04](../requirements/hotel-booking-platform.md) |
 | Related Docs | [Actors](../01-product/03-actors-and-responsibilities.md), [DEC-033 through DEC-050](../06-implementation/02-decisions-and-flows-log.md) |
 
@@ -52,6 +52,7 @@ FR-AUT-08. Protect routes and API operations. Public discovery is available with
 | Submit or resubmit hotel | - | Own | - | - |
 | Approve, reject, suspend or reactivate hotel | - | - | Yes | - |
 | Edit prices, rooms, inventory, descriptions and amenities | - | Own hotels | - | - |
+| Add, remove or reorder hotel images after approval or during suspension | - | Own hotels | - | - |
 | Edit other approved hotel fields | - | - | - | - |
 | Manage cities, amenity catalog, coupons and commissions | - | - | Yes | - |
 | Calendar, maintenance, arrivals, departures, room assignment, desk payments and checkout | - | Own hotels | - | - |
@@ -97,3 +98,4 @@ FR-AUT-09. Record login successes and failures, password changes and resets, acc
 | 0.4 | 2026-12-29 | Harish R | Round 12 shared API error and security requirements. |
 | 0.5 | 2026-12-29 | Harish R | Round 14 Reference the shared Problem Details contract. |
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
+| 1.1 | 2026-12-30 | Harish R | Authorize the active owner to edit the hotel gallery. |

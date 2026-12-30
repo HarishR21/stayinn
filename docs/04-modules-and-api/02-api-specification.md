@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | API-001 |
 | Status | Approved |
-| Version | 1.3 |
+| Version | 1.4 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -82,7 +82,7 @@ API-PRT-04 ends restricted sessions. API-PRT-05 requires a trimmed `reason` of 5
 | API-HTL-06 | POST | `/api/v1/hotels/{hotelId}/reject` | A | Reject a pending listing with a reason. |
 | API-HTL-07 | POST | `/api/v1/hotels/{hotelId}/suspend` | A | Stop discovery and new sales. Preserve existing commitments. |
 | API-HTL-08 | POST | `/api/v1/hotels/{hotelId}/reactivate` | A | Restore a suspended listing after eligibility checks. |
-| API-HTL-09 | PATCH | `/api/v1/hotels/{hotelId}` | P | Update permitted description and amenity fields only. Manage rooms and prices separately. |
+| API-HTL-09 | PATCH | `/api/v1/hotels/{hotelId}` | P | Update description, hotel amenities and ordered hotel images. Manage rooms and prices separately. |
 | API-HTL-10 | GET | `/api/v1/images/{imageId}` | Public, P, A | Serve a published image or an authorized private preview for its owner or reviewer. |
 
 ### City and amenity contract details
@@ -96,7 +96,9 @@ API-CAT-02 and 06 accept a name plus state or scope and return 201. India and ac
 - API-HTL-01 and 04 use multipart form data with a JSON `metadata` part containing a UUID `requestId` and complete `listing`. Supply the reviewed `version` only for corrections. In each ordered image list, `upload:0` refers to the first repeated `files` part. Use each upload exactly once. A correction may also use current image UUIDs from that listing once each. Omit files when retaining all images. The first hotel photo is the cover.
 - Send an active city ID, scoped amenity IDs and decimal INR price strings with up to two fractional digits. Room numbers are strings unique across the property. Submit returns 201 with a Location and `hotelId`. A duplicate creation key for the owner returns 409. Correction returns 200 with the same hotel ID. Invalid uploads return 400 and storage failures return 503.
 - API-HTL-02 supports `search` across name, city and business, exact `status`, zero-based `page` and `size` of 10, 25 or 50. Latest submissions appear first. API-HTL-03 returns current inventory, amenity labels and review history. Decisions take the pending version and return 204. Rejection requires a trimmed reason of 5–500 characters. Stale or ineligible transitions return 409.
-- API-HTL-10 returns the original image with no-store caching. While private, only the active owner and Admin may preview it. Unavailable private images return 404. Publication requires approval and an active owner.
+- API-HTL-07 and 08 take a JSON version and return 204. Suspension requires a trimmed reason of 5–500 characters. Reactivation accepts optional remarks up to 500 characters and rechecks owner, city and listing. Stale or ineligible decisions return 409.
+- API-HTL-09 uses multipart PATCH with a JSON `metadata` part containing exactly `version`, `description`, `amenities` and `images`. Send all four values. Reuse the upload syntax above with optional repeated `files`. Retain only UUIDs from the current hotel gallery and omit photos to remove them. Save 1–10 entries together. Only the active owner of an approved or suspended hotel may save. Return 204 on success, 400 for invalid fields, 404 for another owner's hotel and 409 on version or state conflict. A failed edit preserves the original gallery.
+- API-HTL-10 returns the original image with no-store caching. While private, only the active owner and Admin may preview it. Unavailable private images return 404. Publication requires approval, an active approved owner and an active city.
 
 ## Inventory, maintenance and pricing
 
@@ -201,3 +203,4 @@ Serve Swagger UI assets and configuration through the same proxy under [ARC-006]
 | 1.1 | 2026-12-29 | Harish R | Document Partner registration and review contracts for US03-01. |
 | 1.2 | 2026-12-30 | Harish R | Describe catalog filters, version checks and city reactivation. |
 | 1.3 | 2026-12-30 | Harish R | Specify hotel uploads, corrections, versioned decisions and image access. |
+| 1.4 | 2026-12-30 | Harish R | Specify gallery edits and hotel status changes. |

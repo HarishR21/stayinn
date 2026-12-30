@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.4 |
+| Version | 1.5 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -25,7 +25,7 @@ Read each row from the [master](../requirements/hotel-booking-platform.md) to th
 | 01 Roles, 03 Auth and Partner | DEC-026 | FR-AUT-01, FR-AUT-03, FR-AUT-08, FR-AUT-09, FR-AUT-10 | [US03-01](../05-delivery/epics/03-partner-and-hotel-onboarding.md#us03-01-partner-approval) |
 | 01 Hierarchy, 03 Guest and Admin | BR-CAT-01, BR-CAT-02, BR-CAT-03 | FR-CAT-01 | [US03-02](../05-delivery/epics/03-partner-and-hotel-onboarding.md#us03-02-city-and-amenity-catalogs) |
 | 01 Hierarchy, 03 Partner and Admin | DEC-027, BR-CAT-04, BR-CAT-05, BR-CAT-06, BR-CAT-07, BR-INV-01, BR-INV-02, BR-INV-03 | FR-HTL-01, FR-BKG-01, NFR-UPL-01 | [US03-03](../05-delivery/epics/03-partner-and-hotel-onboarding.md#us03-03-hotel-submission-and-review) |
-| 03 Partner and Admin | DEC-028, DEC-029, DEC-041 | FR-HTL-02, FR-AUT-06, FR-AUT-08 | [US03-04](../05-delivery/epics/03-partner-and-hotel-onboarding.md#us03-04-hotel-controls) |
+| 03 Partner and Admin | DEC-028, DEC-029, DEC-041, DEC-048, DEC-243, BR-CAT-04 | FR-HTL-02, FR-AUT-06, FR-AUT-08, NFR-UPL-01 | [US03-04](../05-delivery/epics/03-partner-and-hotel-onboarding.md#us03-04-hotel-controls) |
 | 01 Hierarchy, 02 A and B5, 03 Partner | BR-CAT-04, BR-CAT-05, BR-CAT-06, BR-CAT-07, BR-INV-01, BR-INV-02, BR-INV-03, BR-INV-04, BR-INV-05 | FR-INV-01, FR-BKG-01 | [US04-01](../05-delivery/epics/04-inventory-and-rates.md#us04-01-room-management) |
 | 02 A2 and F4, 03 Partner | BR-INV-01, BR-INV-02, BR-INV-03, BR-INV-04, BR-INV-05, BR-INV-06, BR-MNT-01, BR-MNT-02, BR-JOB-01 | FR-INV-02, FR-JOB-01 | [US04-02](../05-delivery/epics/04-inventory-and-rates.md#us04-02-availability-and-maintenance) |
 | 02 C1, 03 Partner | BR-PRC-01 | FR-INV-03 | [US04-03](../05-delivery/epics/04-inventory-and-rates.md#us04-03-nightly-overrides) |
@@ -96,6 +96,10 @@ See [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java), [
 
 [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) covers AC-HTL-01, active Partner submission, live AC-CAT-01 dependencies, occupancy and storage rollback. [PhotoLimitsTests](../../backend/src/test/java/com/stayinn/hotel/PhotoLimitsTests.java) checks decoder availability and dimension guards with simulated metadata. [UI tests](../../frontend/src/app/features/hotel/hotel.spec.ts) and [TC-US03-03](../../frontend/e2e/hotel.spec.ts) exercise correction, version checks and publication. Repeat AC-BKG-01 through search and booking in US05-01 and US06-02. See [implementation status](../06-implementation/01-implementation-status.md) for AC-NFR-05 fixture limits.
 
+### US03-04 verification scope
+
+[HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java), [hotel UI tests](../../frontend/src/app/features/hotel/hotel.spec.ts) and [TC-US03-04](../../frontend/e2e/hotel.spec.ts) cover approved and suspended gallery edits, switching, Admin controls and account dependencies. Recheck discovery in US05-01, concurrent booking and deactivation in US06-02, and existing stays in US07-03.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -106,3 +110,4 @@ See [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java), [
 | 1.2 | 2026-12-29 | Harish R | Trace US03-01 approval and delivery tests and dependent scenarios. |
 | 1.3 | 2026-12-30 | Harish R | Trace catalog checks and real hotel dependencies. |
 | 1.4 | 2026-12-30 | Harish R | Trace hotel review, inventory, upload and dependent booking checks. |
+| 1.5 | 2026-12-30 | Harish R | Trace hotel controls and owner gallery verification. |

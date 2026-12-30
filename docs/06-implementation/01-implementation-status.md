@@ -23,11 +23,11 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs and hotel submissions verified locally | Hotel controls, other features, seed and hosting pending. |
+| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs and hotel controls verified locally | Inventory management, other features, seed and hosting pending. |
 
 ## Implementation queue
 
-**Next for discussion** is [US03-04 Hotel controls](../05-delivery/epics/03-partner-and-hotel-onboarding.md#us03-04-hotel-controls) on `feature/ep03-partner-and-hotel-onboarding`. EP-01 remains partially complete under DEC-224.
+**Next for discussion** is [US04-01 Room management](../05-delivery/epics/04-inventory-and-rates.md#us04-01-room-management) after Harish R merges EP-03 and creates `feature/ep04-inventory-and-rates` from `development`. EP-01 remains partially complete under DEC-224.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -35,15 +35,16 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US02-01 | Done | TC-US02-01 passed locally. See SES-021. |
 | US02-02 | Done | TC-US02-02 passed locally. See SES-022. |
 | US02-03 | Done | TC-US02-03 passed locally. See SES-023. |
-| US02-04 | Done | TC-US02-04 passed locally. Shared AC-AUT-04 scenarios continue in US03-04 and US06-02. See SES-025. |
+| US02-04 | Done | TC-US02-04 passed locally. AC-AUT-04 hotel behavior passed in US03-04. Active booking checks follow in US06-02. See SES-025. |
 | US03-01 | Done | TC-US03-01 and AC-PRT-01 passed locally. API-HTL-01 verified in US03-03. See SES-026. |
 | US03-02 | Done | TC-US03-02 passed locally. Live AC-CAT-01 dependencies verified in US03-03. See SES-027. |
 | US03-03 | Done | TC-US03-03 and AC-HTL-01 passed locally. See SES-028 and shared acceptance checks below. |
-| US03-04 through US10-02 | Planned | Follow the backlog in order. |
+| US03-04 | Done | TC-US03-04 passed. EP-03 verified locally. See SES-029 and the remaining shared scenarios below. |
+| US04-01 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
-**Schedule risk RSK-01** is high. Twenty-two unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
+**Schedule risk RSK-01** is high. Twenty-one unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
 
 ## US01-01 verification · Harish R · 2026-12-29
 
@@ -130,3 +131,11 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - Frontend npm run api:generate, npm run api:check, npm run build and npm test -- --watch=false --coverage passed. 41/41 tests including features/hotel/hotel.spec.ts. Business lines 1176/1265 (92.96%). NFR-TST-01 thresholds passed.
 - Compose applied V10. infrastructure/deploy.ps1 -SmokeOnly passed four routes. npx playwright test with --workers=1 passed administration, partner, registration and scaffold (7/7), then isolated catalog and hotel specs (2/2). TC-US03-03 used STAYINN_HOTEL_TEST=1 and STAYINN_CATALOG_RESTART=1. Chromium verified private previews, rejection, correction with retained photos, approval, public access, persistence after backend restart and 360/768/1440 px widths. See README.md.
 - AC-NFR-05 used repository JPEG and PNG originals, a padded JPEG at and above 5 MiB, 10 hotel and 5 room photos, filename collisions and count overflow. PhotoLimitsTests.installedDecoders checks JPEG, PNG and WebP registration. bothAxesAreCheckedBeforeDecoding simulates 4096 and 4097 metadata. No WebP or exact-dimension original was available for a real upload. Repeat those file checks during release verification. AC-BKG-01 passed initial 8/8 suggestions and listed occupancy combinations. Repeat through search in US05-01 and booking in US06-02.
+
+## US03-04 and EP-03 verification · Harish R · 2026-12-30
+
+- Branch feature/ep03-partner-and-hotel-onboarding from 9c9dc8d. T01–T14 span e2bb91a through 5a1447b. T15 records verification and handoff. V11__hotel_controls.sql, HotelControls.java, HotelHistory.java, AccountService.java and frontend/src/app/features/hotel/. FR-HTL-02, FR-AUT-06, FR-AUT-08, API-HTL-02, 03, 07–10, DEC-243 through DEC-246.
+- backend/mvnw.cmd -B -ntp verify "-Djacoco.append=false" passed 72/72. scripts/Measure-BackendCoverage.ps1 reported overall 1186/1241 (95.57%) and business logic 949/970 (97.84%). HotelTests.galleryChangesAreAtomicAndScoped, suspensionProtectsSalesAndKeepsOperationalData, accountDeactivationSuspendsOnlyApprovedProperties and editAndSuspensionSerializeOnOneRevision cover direct permissions, image retention, rollback, city identity, eligibility, notification events, self and Admin actions and concurrent writes.
+- Frontend npm run api:generate, npm run api:check, npm run build and npm test -- --watch=false --coverage passed. 46/46 tests and 1333/1425 business lines (93.54%). features/hotel/hotel.spec.ts covers late responses, switching, stale revisions, allowed edit fields, duplicate decisions, unsaved changes and session loss.
+- Local Compose rebuild and infrastructure/deploy.ps1 -SmokeOnly passed all four HTTPS probes. Chromium npx playwright test with --workers=1 passed 7 normal tests including TC-US03-01 and 2 isolated tests for TC-US03-02 and TC-US03-03 with the TC-US03-04 step in frontend/e2e/hotel.spec.ts. Verified real MinIO uploads and deletion using repository originals, denied public reads during suspension, restored visibility, multi-property selection, email, independent account restoration, 360/768/1440 px layouts and backend restart. See README.md for the opt-in flags.
+- AC-HTL-02 and AC-AUT-04 cover the local hotel and account flows. Reuse sellable_hotel for discovery and new sales in US05-01 and US06-02. Recheck status under lock at booking time. US06-02 must enforce active reservation safeguards during deactivation, including concurrent bookings. US07-03 must exercise existing commitments during suspension. Verify desk, reviews and reports in their respective stories. Carry the AC-NFR-05 WebP and real dimension fixture checks from SES-028 into release testing.

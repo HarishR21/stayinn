@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | PRD-004 |
 | Status | Approved |
-| Version | 1.0 |
+| Version | 1.1 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-29 |
+| Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 04](../requirements/hotel-booking-platform.md) |
 | Related Docs | [Actors](03-actors-and-responsibilities.md), [Decisions](../06-implementation/02-decisions-and-flows-log.md) |
 
@@ -22,7 +22,7 @@ Guests must be able to discover and book available rooms at approved hotels. Par
 | DEC-025 | One role per account and one account per unique email across all roles. Separate role permissions. |
 | DEC-026 | Partners self-register. Admin approval of the partner precedes submission of each hotel for independent review. Extends DEC-005. |
 | DEC-027 | Require the hotel profile and inventory specified in PRD-004. Start at PENDING_APPROVAL without a DRAFT state. Keep the DEC-006 rejection and resubmission flow. |
-| DEC-028 | For approved hotels, partners can immediately update only prices, inventory, room management, descriptions and amenities. Server enforces ownership, field restrictions and business rules. |
+| DEC-028, DEC-243 | For approved hotels, owners can immediately update prices, inventory, room management, descriptions, amenities and hotel photos. Server enforces ownership, field restrictions and business rules. |
 | DEC-029 | Block discovery and new bookings. Preserve existing holds to their deadline, cancellation, one eligible date change, front desk, reviews, inventory operations and historical reports under normal permissions. Only Admin reactivates. |
 | DEC-030 | Admin manages cities and amenities and approves partner accounts in addition to DEC-020 duties. Extends DEC-020 without granting booking powers. |
 | DEC-031 | Partner reporting is limited to the 30-day calendar and front desk. Platform reports remain Admin-only. |
@@ -42,7 +42,7 @@ The server validates each submission independently before it enters PENDING_APPR
 
 Latitude and longitude are optional. The seed dataset still requires at least ten hotels with three room types each across three cities.
 
-Admin rejection requires a reason. The partner can correct and resubmit the rejected application. After approval the server rejects changes outside DEC-028, including changes to name, location, contacts, images and time zone. Neither Partner nor Admin can correct restricted fields after approval (DEC-041).
+Admin rejection requires a reason. The partner can correct and resubmit the rejected application. After approval the server rejects changes outside DEC-028 as amended by DEC-243, including changes to name, location, contacts and time zone. Active owners may add, remove and reorder hotel photos on approved and suspended hotels. Keep 1–10 photos. Admins cannot edit photos. Neither Partner nor Admin can correct restricted fields after approval (DEC-041).
 
 ## Catalog and inventory
 
@@ -109,3 +109,4 @@ Guests and Partners may deactivate themselves. Admins can deactivate and reactiv
 | 0.11 | 2026-12-29 | Harish R | Round 11 delivery reliability and automation. |
 | 0.12 | 2026-12-29 | Harish R | Round 12 hotel and room image limits. |
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
+| 1.1 | 2026-12-30 | Harish R | Allow owners to manage hotel photos under DEC-243. |

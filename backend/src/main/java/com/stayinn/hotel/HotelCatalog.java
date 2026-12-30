@@ -15,8 +15,14 @@ class HotelCatalog {
 
     @Bean
     CityService.CityUsage cityUsage() {
-        return id->db.sql("select exists(select 1 from hotel where city_id=? and status='APPROVED')")
-            .param(id).query(Boolean.class).single();
+        return new CityService.CityUsage() {
+            public boolean hasApprovedHotel(UUID id) { return used(id,"APPROVED"); }
+            public boolean hasSuspendedHotel(UUID id) { return used(id,"SUSPENDED"); }
+            private boolean used(UUID id,String status) {
+                return db.sql("select exists(select 1 from hotel where city_id=? and status=?)")
+                    .params(id,status).query(Boolean.class).single();
+            }
+        };
     }
 
     @Bean
@@ -34,6 +40,10 @@ class HotelCatalog {
     void lockAndValidate(Listing listing) {
         if (db.sql("select id from city where id=? and active for share").param(listing.cityId())
             .query(UUID.class).optional().isEmpty()) throw new AuthFailure(409,"CITY_INACTIVE");
+        lockAmenities(listing);
+    }
+
+    void lockAmenities(Listing listing) {
         var ids=new HashSet<>(listing.amenities());
         for (var type:listing.types()) ids.addAll(type.amenities());
         if (ids.isEmpty()) return;

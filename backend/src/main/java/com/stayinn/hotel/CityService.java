@@ -20,7 +20,10 @@ public class CityService {
     private final CatalogAudit audit;
     private final List<CityUsage> usages;
 
-    public interface CityUsage { boolean hasApprovedHotel(UUID cityId); }
+    public interface CityUsage {
+        boolean hasApprovedHotel(UUID cityId);
+        boolean hasSuspendedHotel(UUID cityId);
+    }
 
     public record City(UUID id,String name,String state,String country,boolean active,long version,
                        Instant createdAt,Instant updatedAt) {}
@@ -78,7 +81,9 @@ public class CityService {
             .query(City.class).optional().orElseThrow(CatalogRules::missing);
         if (current.version()!=version || (active!=null && active==current.active())) throw stale();
         String nextState=region==null ? current.state() : state(region);
-        checkCityChange(usages.stream().anyMatch(usage->usage.hasApprovedHotel(id)));
+        boolean rename=(name!=null && !name.equals(current.name())) || !nextState.equals(current.state());
+        checkCityChange(usages.stream().anyMatch(usage->usage.hasApprovedHotel(id)
+            || (rename && usage.hasSuspendedHotel(id))));
         try {
             String action=active==null ? "CITY_EDITED" : active ? "CITY_REACTIVATED" : "CITY_DEACTIVATED";
             return audit.record(actor,action,db.sql("""

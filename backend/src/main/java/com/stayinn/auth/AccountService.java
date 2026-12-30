@@ -15,6 +15,9 @@ public class AccountService {
     private final JdbcClient db;
     private final TransactionTemplate tx;
     private final AuthLimits limits;
+    private final org.springframework.context.ApplicationEventPublisher events;
+
+    public record Deactivating(UUID account,UUID actor) {}
     private final AuthHistory history;
     private final PasswordEncoder passwords;
     private final SessionService sessions;
@@ -82,7 +85,8 @@ public class AccountService {
                 history.decision(actor,caller.role(),id,null,action,"FAILURE",null,expected,expected);
                 return new AuthFailure(400,"CURRENT_PASSWORD_INVALID");
             }
-            // US03-04 and US06-02 extend this locked transition with hotel and booking checks.
+            // US06-02 checks live commitments under this account lock before deactivation.
+            if (!activate) events.publishEvent(new Deactivating(id,actor));
             db.sql("update account set status=?,credential_version=credential_version+1 where id=?")
                 .params(next,id).update();
             sessions.revokeAll(id);

@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | EP-03 |
 | Status | Approved |
-| Version | 1.0 |
+| Version | 1.1 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-29 |
+| Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../../requirements/hotel-booking-platform.md) |
 | Related Docs | [Decision register](../../06-implementation/02-decisions-and-flows-log.md), [Backlog](../05-product-backlog.md), [acceptance criteria](../../02-requirements/06-acceptance-criteria.md), [traceability](../../02-requirements/07-requirements-traceability-matrix.md) |
 
@@ -55,10 +55,10 @@ As a Partner, I can submit a complete listing and receive a hotel decision.
 As a Partner, I can switch between owned hotels and update permitted fields.
 
 - **Start after** US03-03.
-- **Technical tasks** — Build a hotel switcher, description and amenity editing, Admin suspension and reactivation. Centralize sales eligibility and account dependencies.
+- **Technical tasks** — Build a hotel switcher, description, amenity and hotel photo editing, Admin suspension and reactivation. Centralize sales eligibility and account dependencies.
 - **Contracts** — API-HTL-02, API-HTL-03, API-HTL-07, API-HTL-08, API-HTL-09, API-HTL-10.
 - **Acceptance criteria** — AC-HTL-02, AC-AUT-04.
-- **TC-US03-04** — Switch hotels without data leakage. Deny changing approved identity or images even as Admin. Block suspension bypass and approval for a deactivated owner. Retest existing stays in US07-03.
+- **TC-US03-04** — Switch hotels without data leakage. Deny approved identity changes for everyone. Allow owner photo additions and removals, deny Admin photo changes. Block suspension bypass and approval for a deactivated owner. Retest existing stays in US07-03.
 
 ## Revision history
 
@@ -66,3 +66,4 @@ As a Partner, I can switch between owned hotels and update permitted fields.
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 15 story objectives, tasks, acceptance and verification. |
 | 1.0 | 2026-12-29 | Harish R | Approve the epic and use a shared branch for all its stories under DEC-220. |
+| 1.1 | 2026-12-30 | Harish R | Include owner hotel gallery controls in US03-04. |

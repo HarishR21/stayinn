@@ -1,11 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { AuthService, CatalogService, HotelsService, Listing } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
 import Hotels from '../partner/hotels';
 import Detail from './detail';
+import Editor from './editor';
+import { Switcher } from './switcher';
 import { Options } from './fields';
 import { Photos, PhotoPicker } from './photos';
 import { newType, RoomEditor, roomError } from './rooms';
@@ -20,7 +22,8 @@ describe('Hotel submissions',()=>{
     const detail={hotel:{status:'REJECTED',id,version:3,reason:'Change name'},listing:listing(),amenityNames:{a:'Pool'}};
     const api={hotelDetail:vi.fn().mockReturnValue(of(detail)),listHotels:vi.fn().mockReturnValue(of({items:[]})),
       submitHotel:vi.fn().mockReturnValue(of({hotelId:'new'})),resubmitHotel:vi.fn().mockReturnValue(of({hotelId:id})),
-      rejectHotel:vi.fn().mockReturnValue(of(null)),approveHotel:vi.fn().mockReturnValue(of(null))};
+      editHotel:vi.fn().mockReturnValue(of(null)),suspendHotel:vi.fn().mockReturnValue(of(null)),
+      reactivateHotel:vi.fn().mockReturnValue(of(null)),rejectHotel:vi.fn().mockReturnValue(of(null)),approveHotel:vi.fn().mockReturnValue(of(null))};
     const catalog={listCities:vi.fn().mockReturnValueOnce(of({items:[{id:'first'}],totalElements:2}))
         .mockReturnValue(of({items:[{id:'c',name:'Pune',state:'Maharashtra'}],totalElements:2})),
       listAmenities:vi.fn().mockReturnValue(of({items:[{id:'a',scope:'BOTH',name:'Pool'},{id:'b',scope:'HOTEL'},{id:'r',scope:'ROOM_TYPE'}]}))};
@@ -34,6 +37,108 @@ describe('Hotel submissions',()=>{
     const navigate=vi.spyOn(TestBed.inject(Router),'navigate').mockResolvedValue(true);
     return {api,catalog,expire,navigate,detail};
   }
+
+  it('discards late responses and decision text when switching hotels',async()=>{
+    const {api,detail}=setup('one');
+    const ids=new BehaviorSubject(convertToParamMap({id:'one'}));
+    vi.spyOn(TestBed.inject(ActivatedRoute),'paramMap','get').mockReturnValue(ids);
+    const slow=new Subject<unknown>();
+    api.hotelDetail.mockReturnValueOnce(slow).mockReturnValueOnce(of({...detail,hotel:{id:'two'}}));
+    const view=TestBed.createComponent(Detail).componentInstance;
+    view.reason='first hotel';
+    ids.next(convertToParamMap({id:'two'}));
+    expect(view.data()).toBeNull();
+    expect(view.reason).toBe('');
+    await Promise.resolve();
+    slow.next(detail);
+    await Promise.resolve();
+    expect(view.data()?.hotel?.id).toBe('two');
+    expect(view.busy()).toBe(false);
+  });
+
+  it('searches all owned statuses and handles lookup failures',async()=>{
+    const {api,expire}=setup('one');
+    const picker=TestBed.createComponent(Switcher).componentInstance;
+    await picker.search(' Beach ',1);
+    expect(api.listHotels).toHaveBeenCalledWith('Beach','',1,10);
+    api.listHotels.mockReturnValueOnce(fail(500)).mockReturnValueOnce(fail(403));
+    await picker.search('Beach');
+    expect(picker.error()).toContain('Search again');
+    await picker.search('Beach');
+    expect(expire).toHaveBeenCalled();
+  });
+
+  it('limits edits to the hotel gallery, description and amenities and guards unsaved changes',async()=>{
+    const {api,catalog,detail,navigate}=setup('h');
+    detail.hotel.status='APPROVED';
+    const fixture=TestBed.createComponent(Editor);
+    await fixture.whenStable();
+    const editor=fixture.componentInstance;
+    expect(catalog.listAmenities).toHaveBeenCalledWith('','','HOTEL',0,50);
+    expect(editor.canLeave()).toBe(true);
+    const row=editor.value()!;
+    row.description='   ';
+    await editor.save();
+    expect(editor.error()).toContain('description');
+    row.description=' New description ';
+    row.images=[];
+    await editor.save();
+    expect(editor.error()).toContain('photo');
+    expect(api.editHotel).not.toHaveBeenCalled();
+    const confirm=vi.spyOn(window,'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    expect(editor.canLeave()).toBe(false);
+    expect(editor.canLeave()).toBe(true);
+    confirm.mockRestore();
+    const event=new Event('beforeunload',{cancelable:true});
+    editor.unload(event as BeforeUnloadEvent);
+    expect(event.defaultPrevented).toBe(true);
+    row.images=['cover'];
+    api.editHotel.mockReturnValueOnce(fail(409)).mockReturnValueOnce(fail(503));
+    await editor.save();
+    expect(editor.error()).toContain('Reload');
+    await editor.save();
+    expect(editor.dirty()).toBe(true);
+    await Promise.all([editor.save(),editor.save()]);
+    expect(api.editHotel).toHaveBeenCalledTimes(3);
+    expect(api.editHotel).toHaveBeenLastCalledWith('h',{description:'New description',version:3,amenities:['a'],images:['cover']},[]);
+    expect(navigate).toHaveBeenCalledWith(['/partner/hotels','h']);
+    expect(editor.dirty()).toBe(false);
+  });
+
+  it('denies unreviewed edits and drops the editor on lost access',async()=>{
+    const {api,detail,expire}=setup('h');
+    const fixture=TestBed.createComponent(Editor);
+    await fixture.whenStable();
+    const editor=fixture.componentInstance;
+    expect(editor.value()).toBeNull();
+    expect(editor.error()).toContain('cannot');
+    detail.hotel.status='SUSPENDED';
+    editor.reload();
+    await vi.waitFor(()=>expect(editor.value()).toBeTruthy());
+    expect(editor.suspended).toBe(true);
+    editor.value()!.images.push('extra');
+    api.editHotel.mockReturnValueOnce(fail(403));
+    await editor.save();
+    expect(expire).toHaveBeenCalled();
+    expect(editor.value()).toBeNull();
+  });
+
+  it('confirms suspension once, trims reasons and permits optional restoration remarks',async()=>{
+    const {api,detail}=setup('h',true);
+    detail.hotel.status='APPROVED';
+    const fixture=TestBed.createComponent(Detail);
+    await fixture.whenStable();
+    const view=fixture.componentInstance;
+    view.reason='    x   ';
+    await view.decide();
+    expect(api.suspendHotel).not.toHaveBeenCalled();
+    view.reason='  Maintenance  ';
+    await Promise.all([view.decide(),view.decide()]);
+    expect(api.suspendHotel).toHaveBeenCalledExactlyOnceWith('h',{version:3,reason:'Maintenance'});
+    detail.hotel.status='SUSPENDED';
+    await view.decide();
+    expect(api.reactivateHotel).toHaveBeenCalledWith('h',{version:3,remarks:undefined});
+  });
 
   it('rejects invalid types and caps without losing the room numbers',()=>{
     const type=listing().types[0];

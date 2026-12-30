@@ -100,3 +100,7 @@ Records errors, bugs, build/migration failures, concurrency surprises, and deplo
 ### ERR-020 — Angular timeout during parallel verification
 
 2026-12-30 · Harish R · The empty portfolio case in frontend/src/app/features/partner/partner.spec.ts exceeded five seconds during a simultaneous Compose rebuild and Maven verification. The unchanged suite passed 41/41 in isolation. Run resource-intensive checks sequentially on this development host.
+
+### ERR-019 and ERR-020 follow-up · 2026-12-30 · Harish R
+
+US03-04 kept the owner-first lock order. HotelTests.concurrentReviewAndCityChange and editAndSuspensionSerializeOnOneRevision passed. Angular passed 46/46 and Chromium passed 9/9 in separate runs without timeout changes.

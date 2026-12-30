@@ -134,7 +134,14 @@ Set-Location ..
 1. Create an active city as Admin. Sign in as an approved Partner and open **My hotels** → **Add hotel**. Enter the property and contact details. Select applicable amenities and upload 1–10 hotel photos. The first is the cover.
 2. Enter a room type, nightly INR price and occupancy. Adjust adult and child limits, then add room numbers such as `001..003, G01, A-101`. Each type needs at least one room and accepts up to five photos. Review and submit. Leaving the wizard discards unsent changes.
 3. Open [Hotel submissions](https://localhost:8443/admin/hotel-submissions) as Admin. Review the property, rooms and photos. Reject with a reason, correct the rejected listing as its owner and resubmit. Approve the new revision as Admin. Images become public on approval while the owner is active.
-4. Upload JPEG, PNG or WebP files up to 5 MiB and 4096 pixels per axis. The development profile uses the private MinIO bucket. Automated checks reuse `frontend/public/resort.jpg` and `frontend/public/bright-hotel.png` in isolated fixtures.
+4. Upload JPEG, PNG or WebP files up to 5 MiB and 4096 pixels per axis. The development profile uses the private MinIO bucket. Automated checks reuse `frontend/public/resort.jpg`, `frontend/public/bright-hotel.png` and `frontend/public/sunlit-boutique.png` in isolated fixtures.
+
+## Manage a hotel
+
+- From **My hotels**, choose **View details**. Use **Switch hotel** to search other owned properties. The URL identifies the selected hotel.
+- Select **Edit hotel** on an approved or suspended listing. Update the description or amenities, remove photos, upload replacements or select a cover. Keep 1–10 hotel photos. **Save changes** applies the gallery together. Leaving with unsaved changes prompts for confirmation.
+- As Admin, select **Approved** in **Hotel submissions**, open a property and choose **Suspend hotel**. Provide a reason. Its photos become private. To restore visibility, filter by **Suspended** and choose **Reactivate hotel**. The city and owner must be active.
+- Deactivating the Partner account suspends all approved hotels. Restoring the account leaves them suspended until the Admin reactivates each one separately.
 
 ## Isolated browser checks
 
@@ -180,7 +187,8 @@ Harish R creates one branch per epic from `development`. Commit each verified st
 | Local | Partner registration, review, correction, approval, notification delivery and hotel portfolio |
 | Local | Admin city and amenity catalogs, public active city and scoped amenity lookup |
 | Local | Complete hotel submission, private image previews, room stock, correction and Admin review |
-| Pending | Hotel controls, booking and other business features, inbox UI, verified Jenkins deployment, final seed data and public hosting |
+| Local | Hotel switching, owner gallery updates, suspension and independent reactivation |
+| Pending | Room management, booking and other business features, inbox UI, verified Jenkins deployment, final seed data and public hosting |
 
 The delivery target is **31 December 2026 evening, India time**. The [risk register](docs/05-delivery/03-risk-register.md) flags the schedule. Hosting and hosted storage still need verification. The [final dataset](docs/05-delivery/04-deliverables-and-seed-data.md) will cover Chennai, Coimbatore and Bengaluru. Use isolated fixtures for development until then.
 
