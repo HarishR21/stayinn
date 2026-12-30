@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.7 |
+| Version | 1.8 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -108,6 +108,10 @@ See [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java), [
 
 [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) exercises API-INV-07 to 10, AC-INV-02 and inventory preparation under AC-JOB-02 with existing holds, blocks and missing rows. [HotelDateTests](../../backend/src/test/java/com/stayinn/inventory/HotelDateTests.java) covers local midnight, leap day and year boundaries. [Calendar tests](../../frontend/src/app/features/inventory/availability.spec.ts) and [TC-US04-02](../../frontend/e2e/hotel.spec.ts) check the Partner journey. Repeat commitment checks at booking integration and complete non-inventory job checks in US10-02.
 
+### US04-03 verification scope
+
+[HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) covers API-PRC-01 to 03 and AC-INV-03 with PostgreSQL fixtures for held and sold nights, concurrent edits, ownership, rate history and current base restoration. [Rate editor tests](../../frontend/src/app/features/inventory/rates.spec.ts) and [TC-US04-03](../../frontend/e2e/hotel.spec.ts) cover Friday selection, range preview, confirmation and removal. Verify guest search and quote calculations in US05-01 and US05-02 and real booking snapshots in US06-02.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -121,3 +125,4 @@ See [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java), [
 | 1.5 | 2026-12-30 | Harish R | Trace hotel controls and owner gallery verification. |
 | 1.6 | 2026-12-30 | Harish R | Trace room management tests and deferred integrations. |
 | 1.7 | 2026-12-30 | Harish R | Trace availability, maintenance and repeatable daily preparation. |
+| 1.8 | 2026-12-30 | Harish R | Trace nightly override tests and dependent pricing checks. |

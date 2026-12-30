@@ -9,7 +9,7 @@ export interface Selection { type:CalendarRow; night:CalendarNight }
   imports:[DatePipe],
   styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css','./calendar.css'],
   template:`
-    <p id="calendar-help">Select a night for details and maintenance. Scroll across for more dates.</p>
+    <p id="calendar-help">Select a night to review rates and maintenance. Scroll across for more dates.</p>
     <div class="scroll" role="region" tabindex="0" aria-label="Nightly availability" aria-describedby="calendar-help">
       <table>
         <thead><tr>
@@ -26,12 +26,13 @@ export interface Selection { type:CalendarRow; night:CalendarNight }
                 <td>
                   <button [class.full]="night.soldOut" [class.closed]="!type.active"
                     [attr.aria-pressed]="selected()?.type?.id===type.id && selected()?.night?.date===night.date"
-                    [attr.aria-label]="type.name+' '+night.date+', '+night.free+' free, '+night.sold+' sold'"
+                    [attr.aria-label]="type.name+' '+night.date+', '+night.free+' free, '+night.sold+' sold, '+(night.overridden?'override ':'base ')+night.price+' INR'"
                     (click)="choose.emit({type,night})">
                     <strong>{{night.soldOut?'Sold out':night.free+' free'}}</strong>
                     <span>{{night.sold}} sold · {{night.held}} held</span>
                     <span>{{night.blocked}} blocked</span>
                     <span>₹{{night.price}}</span>
+                    @if (night.overridden) { <strong class="override">Override</strong> }
                   </button>
                 </td>
               }
@@ -44,7 +45,8 @@ export interface Selection { type:CalendarRow; night:CalendarNight }
       @let n=current.night;
       <section class="panel" aria-live="polite">
         <h2>{{current.type.name}} · {{n.date | date:'EEE, d MMM y'}}</h2>
-        <p>Starting price ₹{{n.price}} @if (!current.type.active) { · Inactive type }</p>
+        <p>Starting price ₹{{n.price}} @if (n.overridden) { · Override · Base ₹{{current.type.basePrice}} }
+          @else { · Base rate } @if (!current.type.active) { · Inactive type }</p>
         <dl>
           <div><dt>Total</dt><dd>{{n.total}}</dd></div>
           <div><dt>Blocked</dt><dd>{{n.blocked}}</dd></div>

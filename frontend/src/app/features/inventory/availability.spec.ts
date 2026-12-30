@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
-import { AuthService, AvailabilityCalendar, BlockHistory, HotelsService, InventoryService } from '../../api';
+import { AuthService, AvailabilityCalendar, BlockHistory, HotelsService, InventoryService, PricingService } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
 import AvailabilityPage from './availability';
 import { followingDate, MaintenancePanel } from './maintenance';
@@ -24,7 +24,7 @@ describe('Availability and maintenance',()=>{
     const expire=vi.fn();
     const params=new BehaviorSubject(convertToParamMap({id:'one'}));
     TestBed.configureTestingModule({providers:[provideRouter([]),{provide:HotelsService,useValue:{}},
-      {provide:InventoryService,useValue:api},{provide:GuestAccess,useValue:{expire}},
+      {provide:PricingService,useValue:{}},{provide:InventoryService,useValue:api},{provide:GuestAccess,useValue:{expire}},
       {provide:AuthService,useValue:{csrf:()=>of(null)}}]});
     vi.spyOn(TestBed.inject(ActivatedRoute),'paramMap','get').mockReturnValue(params);
     return {api,expire,params};

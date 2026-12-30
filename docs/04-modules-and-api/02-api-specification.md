@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | API-001 |
 | Status | Approved |
-| Version | 1.6 |
+| Version | 1.7 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -101,6 +101,10 @@ API-CAT-02 and 06 accept a name plus state or scope and return 201. India and ac
 - API-HTL-10 returns the original image with no-store caching. While private, only the active owner and Admin may preview it. Unavailable private images return 404. Publication requires approval, an active approved owner and an active city.
 
 ## Inventory, maintenance and pricing
+
+API-PRC-01 through 03 require an active Partner who owns the approved or suspended property. Use hotel-local startDate (inclusive) and endDate (exclusive) within today through checkout on day 180. GET accepts both dates as query parameters and returns version, rateVersion, basePrice and each night's price and overridden flag. API-INV-07 shows the same starting prices before adjustments.
+
+PUT accepts JSON with version, rateVersion, price (positive INR decimal string, up to 13 integer digits and two decimal places) and confirmed. DELETE takes version, rateVersion and confirmed as query parameters. Send the reviewed revisions and confirm before replacing a different override or removing any override. Successful writes return 204. On 409 refresh and review again. Identical rates and empty removals leave the revision unchanged. These operations only affect prospective sales, including when an inactive or sold-out type becomes available later.
 
 API-INV-07 through 10 require the active owner of an approved or suspended hotel. Calendar dates start today in the hotel zone. Rates are decimal strings. The calendar returns rooms, the hotel revision and the exclusive end of the 180-night window. Counts reflect physical inventory even for inactive types and suspended hotels. Status controls eligibility for new sales separately.
 
@@ -212,3 +216,4 @@ Serve Swagger UI assets and configuration through the same proxy under [ARC-006]
 | 1.4 | 2026-12-30 | Harish R | Specify gallery edits and hotel status changes. |
 | 1.5 | 2026-12-30 | Harish R | Document US04-01 writes and conflicts. |
 | 1.6 | 2026-12-30 | Harish R | Specify calendar, maintenance conflicts and release behavior for US04-02. |
+| 1.7 | 2026-12-30 | Harish R | Document preview, confirmation, revisions and removal for US04-03. |

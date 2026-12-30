@@ -23,11 +23,11 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, room management, calendar and maintenance verified locally | Nightly overrides, other features, seed and hosting pending. |
+| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, room management, calendar, maintenance and nightly overrides verified locally | Guest discovery, quotes, other features, seed and hosting pending. |
 
 ## Implementation queue
 
-**Next for discussion** US04-03 Nightly overrides on feature/ep04-inventory-and-rates. EP-04 remains open.
+**Next** EP-04 verified locally. Harish R merges feature/ep04-inventory-and-rates into development and creates feature/ep05-discovery-and-pricing. Discuss US05-01 Live hotel search before editing.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -42,11 +42,12 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US03-04 | Done | TC-US03-04 passed. EP-03 verified locally. See SES-029 and the remaining shared scenarios below. |
 | US04-01 | Done | TC-US04-01 passed locally. See SES-030 and the remaining shared scenarios below. |
 | US04-02 | Done | TC-US04-02 passed locally. See SES-031 and shared job checks below. |
-| US04-03 through US10-02 | Planned | Follow the backlog in order. |
+| US04-03 | Done | TC-US04-03 passed locally. EP-04 verified together. See SES-032 and dependent checks below. |
+| US05-01 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
-**Schedule risk RSK-01** is high. Nineteen unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
+**Schedule risk RSK-01** is high. Eighteen unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
 
 ## US01-01 verification · Harish R · 2026-12-29
 
@@ -158,3 +159,10 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - AC-INV-02 covers owner-only conflicts, fixed and provisional stays, alternating blocks, overlapping attempts, adjacent dates, early and repeated releases, stale hotel revisions and rollback. AC-JOB-02 inventory preparation filled missing dates with existing blocks and holds, preserved prior counts and ran concurrently. Repeat real booking references and expiry transitions in US06-02. Complete shared job verification including token cleanup and late payment reconciliation in US10-02.
 - Frontend npm run api:generate, npm run api:check, npm run build and npm test -- --watch=false --coverage passed. 56/56 tests, 1751/1853 business lines (94.49%) and inventory 97.87%. frontend/src/app/features/inventory/availability.spec.ts covers leap-day selection, stale responses, date and reason validation, conflict details and release confirmation.
 - Local Compose rebuild passed. All four HTTPS checks in infrastructure/deploy.ps1 -SmokeOnly passed. Chromium with --workers=1 passed seven regular journeys plus the isolated catalog and hotel journeys. TC-US04-02 in frontend/e2e/hotel.spec.ts used STAYINN_MAINTENANCE_RESTART=1, checked 30 cells, 360/768/1440 px layouts, two blocked nights, exclusive end, overlap refusal, persistence after restart, cancellation of release and confirmed release. Isolated stack stopped with volumes preserved. All five development services healthy.
+
+## US04-03 and EP-04 verification · Harish R · 2026-12-30
+
+- Branch feature/ep04-inventory-and-rates. Combined US04-01 (88a6cac), US04-02 (ca8e082) and US04-03 (T01–T15, 6b29c55 through 1069016). T16 records verification. DEC-251, DEC-252, ERR-022, BR-PRC-01 and FR-INV-03. See V14__nightly_rates.sql, backend pricing/NightlyRates.java and PricingController.java, inventory/Availability.java and frontend/src/app/features/inventory/rates.ts.
+- backend/mvnw.cmd -B -ntp "-Djacoco.append=false" verify passed 90/90. scripts/Measure-BackendCoverage.ps1 measured overall 1609/1670 (96.35%) and business logic 1325/1352 (98.00%). HotelTests.fridayReplacementAndCurrentBase, rateAuthorizationAndInputBoundaries, ratesPreserveHeldAndSoldSnapshots and rateEditsSerializeAndRespectHotelState cover API-PRC-01 to 03, concurrent writes, confirmation, audit history, stale revisions and AC-INV-03 with PostgreSQL fixtures. Verify guest search and quotes in US05-01 and US05-02, then booking snapshots and expiry in US06-02.
+- Frontend npm run api:generate, npm run api:check, npm run build and npm test -- --watch=false --coverage passed. Angular 64/64, 1858/1961 business lines (94.74%), inventory 98.12% and rates.ts 99%. rates.spec.ts covers decimal precision, dates, cancellation, replacement, removal, incomplete and late previews, conflicts and duplicate submissions.
+- Local Compose rebuild and infrastructure/deploy.ps1 -SmokeOnly passed all four HTTPS checks. Chromium npx playwright test --workers=1 passed seven regular tests and both isolated tests. frontend/e2e/hotel.spec.ts exercised TC-US04-01 through TC-US04-03 together at 360/768/1440 px. STAYINN_MAINTENANCE_RESTART=1 and STAYINN_RATE_RESTART=1 verified block and replacement persistence. Friday override, cancellation, overlapping replacement, exclusive end, base restoration and unchanged availability passed. Isolated stack stopped with volumes preserved. All five local services healthy.
