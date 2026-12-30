@@ -6,9 +6,10 @@ import { AvailabilityCalendar, InventoryService } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
 import { Switcher } from '../hotel/switcher';
 import { CalendarGrid, Selection } from './calendar';
+import { MaintenancePanel } from './maintenance';
 
 @Component({
-  imports:[RouterLink,Switcher,CalendarGrid],
+  imports:[RouterLink,Switcher,CalendarGrid,MaintenancePanel],
   styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css'],
   template:`
     <section class="directory">
@@ -25,10 +26,15 @@ import { CalendarGrid, Selection } from './calendar';
         <p class="lead">{{data.hotelName}} · {{data.zone}} · Next 30 nights</p>
         @if (data.status==='SUSPENDED') { <p>Sales are suspended. You can still manage maintenance.</p> }
         @if (data.types?.length) {
-          <availability-grid [rows]="data.types!" [selected]="selected()" (choose)="selected.set($event)"/>
+          <availability-grid [attr.inert]="writing?'':null" [rows]="data.types!" [selected]="selected()"
+            (choose)="selected.set($event);message.set('')"/>
+          @if (selected(); as day) {
+            <room-maintenance [data]="data" [selection]="day" [preferred]="preferred"
+              (writing)="writing=$event" (saved)="preferred=$event.room;load($event.message)"/>
+          }
         } @else { <p>No room types to display.</p> }
       }
-      <button class="link" [disabled]="busy()" (click)="load()">Refresh availability</button>
+      <button class="link" [disabled]="busy() || writing" (click)="load()">Refresh availability</button>
     </section>`
 })
 export default class AvailabilityPage {
@@ -36,6 +42,8 @@ export default class AvailabilityPage {
   private access=inject(GuestAccess);
   private sequence=0;
   id='';
+  preferred='';
+  writing=false;
   readonly busy=signal(false);
   readonly error=signal('');
   readonly message=signal('');
@@ -45,6 +53,7 @@ export default class AvailabilityPage {
   constructor() {
     inject(ActivatedRoute).paramMap.pipe(takeUntilDestroyed()).subscribe(params=>{
       this.selected.set(null);
+      this.preferred='';
       this.id=params.get('id')!;
       void this.load();
     });
