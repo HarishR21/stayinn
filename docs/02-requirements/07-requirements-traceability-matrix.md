@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.11 |
+| Version | 1.12 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -124,6 +124,12 @@ See [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java), [
 
 [DiscountTests](../../backend/src/test/java/com/stayinn/coupon/DiscountTests.java) covers AC-CPN-01 and AC-CPN-02 with exact allocation, eligibility boundaries and the weekend pricing example. [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java) covers API-CPN-02 to 06, concurrent writes, protected terms under AC-CPN-05 and audit rollback. [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) checks API-CPN-01, zero due and no preview effects. [Admin controls](../../frontend/src/app/features/coupons/coupons.spec.ts), [Guest review](../../frontend/src/app/features/stay/stay.spec.ts) and [TC-US06-01](../../frontend/e2e/coupons.spec.ts) cover the UI. Verify booking-level concurrency, retained prices, redemption and zero-value confirmation with US06-02. See [implementation evidence](../06-implementation/01-implementation-status.md).
 
+### US06-02 verification scope
+
+[HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) exercises API-BKG-01 to 03, API-CPN-01 and API-CAN-01 to 02. The booking tests cover room and date limits, authorization, locked quotes, simultaneous room sales, overlap, deactivation, duplicate submissions, coupon consumption, commission, cancellation and missed arrivals. [SettlementTests](../../backend/src/test/java/com/stayinn/booking/SettlementTests.java) covers the exact 24-hour boundary and the two-room refund calculation.
+
+[Checkout](../../frontend/src/app/features/booking/checkout.spec.ts) and [My Trips](../../frontend/src/app/features/booking/trips.spec.ts) cover eligibility, retries, state grouping and preview consent. [TC-US06-02](../../frontend/e2e/coupons.spec.ts) exercises both supported payment outcomes and cancellation. US07-01 supplies the online hold, payment, expiry and prepaid refund integration. EP-08 supplies physical check-in and desk collection. See [verification evidence](../06-implementation/01-implementation-status.md) for the actual scope of each check.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -141,3 +147,4 @@ See [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java), [
 | 1.9 | 2026-12-30 | Harish R | Trace live hotel search tests and later integrations. |
 | 1.10 | 2026-12-30 | Harish R | Trace hotel detail, room selection and quote checks and dependent verification. |
 | 1.11 | 2026-12-30 | Harish R | Trace coupon controls, Guest previews and dependent booking checks. |
+| 1.12 | 2026-12-30 | Harish R | Trace Guest booking, settlement, cancellation, missed arrivals and shared scenarios. |

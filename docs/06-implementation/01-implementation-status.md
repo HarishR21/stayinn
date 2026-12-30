@@ -23,11 +23,11 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, room management, calendar, maintenance, nightly overrides, live search, hotel details, quotes, coupon administration and previews verified locally | Booking, coupon consumption, other features, seed and hosting pending. |
+| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, inventory, discovery, pricing, coupons, desk and zero-due bookings, My Trips, cancellation and no-shows verified locally | Online payments, trip changes, desk operations, other features, seed and hosting pending. |
 
 ## Implementation queue
 
-**Next** Discuss US06-02 Book and manage a stay before editing on feature/ep06-bookings-and-coupons. EP-06 remains open.
+**Next** EP-06 verified locally. Harish R merges feature/ep06-bookings-and-coupons into development and creates feature/ep07-payments-and-trip-changes. Discuss US07-01 Online payment and expiry before editing.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -46,11 +46,12 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US05-01 | Done | TC-US05-01 passed locally. See SES-033 and the integration and performance checks below. |
 | US05-02 | Done | TC-US05-02 and combined EP-05 journeys passed locally. See SES-034 and dependent checks below. |
 | US06-01 | Done | TC-US06-01 passed locally. See SES-035 and dependent booking checks below. |
-| US06-02 through US10-02 | Planned | Follow the backlog in order. |
+| US06-02 | Done | TC-US06-02 and both EP-06 journeys passed locally. See SES-036 and the remaining payment and front-desk checks below. |
+| US07-01 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
-**Schedule risk RSK-01** is high. Fifteen unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
+**Schedule risk RSK-01** is high. Fourteen unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
 
 ## US01-01 verification · Harish R · 2026-12-29
 
@@ -194,3 +195,14 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - Frontend npm run api:generate, npm run api:check and npm run build passed. VITEST_MAX_WORKERS=1 npm test -- --watch=false --coverage passed 85/85, business lines 2389/2516 (94.95%). coupons.spec.ts checks forms, IST, conflicts and permissions. stay.spec.ts checks replacement, removal, stale requests and price reconfirmation. Local Compose rebuild, infrastructure/deploy.ps1 -SmokeOnly and eight regular Chromium journeys passed.
 - T16 d378de2 adds frontend/e2e/coupons.spec.ts. With explicit approval, npx.cmd playwright test e2e/coupons.spec.ts --workers=1 passed 1/1 at ff05dec against the isolated stack on 8444. TC-US06-01 verified Admin creation, editing, deactivation and reactivation, Guest capped and flat previews, removal, zero GST, two rooms failing a two-night minimum for one night, zero used and reserved after reload, unchanged availability and 360/768/1440 px layouts. Local OpenAPI serves all six coupon operations and anonymous GET /api/v1/coupons returned 401.
 - US06-02 must bind coupon_use.booking_id to the booking, recheck current eligibility under the coupon lock after inventory, reconcile expired reservations and persist accepted terms and room-night shares. Verify AC-CPN-03 through 06 with actual bookings including retained prices and zero-value confirmation. Keep the EP-03/04 real-image and EP-05 burst checks for release testing.
+
+## US06-02 and EP-06 verification · Harish R · 2026-12-30
+
+- Branch feature/ep06-bookings-and-coupons. T01–T26 from 07eda7c through de6ae55 build on US06-01 at 7e51e1e. See Flyway V16, backend booking/, coupon/CouponService.java and search/StayOptions.java, frontend/src/app/features/booking/ and stay/, DEC-261 to 263 and ERR-028/029.
+- backend/mvnw.cmd -B -o -ntp "-Djacoco.append=false" clean verify passed 120/120 with PostgreSQL Testcontainers. scripts/Measure-BackendCoverage.ps1 measured 2308/2382 overall (96.89%) and 1974/2008 business lines (98.31%). The clean run replaced an incremental report with mismatched classes.
+- HotelTests.bookingDeskAndOwnership, bookingValidationAndStalePrice, bookingFourRoomsThirtyNightsAndDates and bookingAllTripGroupsAndZeroCancellation cover API-BKG-01 to 03, ownership, capacity, 120 room-nights through local day 180, stored prices, consent, state filters and account safeguards. Later lifecycle states use fixtures. SearchTests covers the shared 22:00 same-day cutoff.
+- HotelTests.bookingLastRoomRaceAndFinalNightRollback, bookingOverlapAcrossTypesAndMaintenanceRace, bookingVersusGuestDeactivation, bookingCouponRacesAndFirstUse and bookingConcurrentReplayZeroAndCommission exercise AC-BKG-04 to 06 and 11, AC-AUT-04, AC-CPN-03 to 06 and AC-COM-01. Independent transactions check a single winner, retry effects and one successful zero payment.
+- HotelTests.bookingCancelPreviewReplayAndCouponRetention, bookingCancellationTimeBoundaries, bookingNoShowSweepAndCutoff and SettlementTests.cutoffAndPaidFirstNight cover API-CAN-01/02, BR-NSH-01, changed consent, exact 24-hour and 23:59 cutoffs, overdue sweeps, retained desk debt and the INR 3,400 refund calculation. US07-01 owns online holds, payment expiry, reserved-use release and prepaid refund integration. EP-08 owns check-in races, room assignment and desk collection.
+- Frontend npm test -- --watch=false --coverage with VITEST_MAX_WORKERS=1 passed 92/92. Business lines 2546/2694 (94.5%). checkout.spec.ts covers eligibility, profile, duplicate submissions, conflicts and retry keys. trips.spec.ts covers grouped results, ownership failures, preview consent and stale recovery.
+- Before and after restarting the isolated backend, PostgreSQL showed three cancelled stays with zero debt (including the interrupted ERR-029 fixture), six released room commitments, zero held or sold, one consumed coupon and one successful zero payment. History and the outbox each contained three confirmations and three cancellations. Stopped the isolated stack with volumes intact. Verified all five local services healthy and the five live booking and cancellation operations in OpenAPI.
+- npm run api:generate, npm run api:check, npm run build, local Docker Compose rebuild and infrastructure/deploy.ps1 -SmokeOnly passed. npx playwright test e2e --workers=1 passed eight regular tests. The five isolated tests were excluded from this run. npx playwright test e2e/coupons.spec.ts --workers=1 passed both TC-US06-01 and TC-US06-02 on 8444 using an existing Bay City hotel. Tested Admin and Guest coupon flows, booking confirmation and reload, cancellation from My Trips, the four-night zero balance and 360/768/1440 px layouts. The separate catalog and hotel setup journeys were not rerun. Keep real-image boundaries and NFR-PER-01 search burst testing for release.

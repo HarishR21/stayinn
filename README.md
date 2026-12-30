@@ -6,7 +6,7 @@
 
 StayInn is a hotel booking platform for India. Guests compare stays and book rooms, hotel partners manage inventory and the front desk, and platform admins approve listings and monitor revenue.
 
-**Identity and access.** Register, verify your email, sign in by password or email code and manage your profile or recover access on the local HTTPS application. Admins can invite other Admins and manage Guest and Partner access. Booking, verified deployment and public hosting remain pending.
+**Local application.** Register, verify your email, sign in by password or email code and manage your profile. Admins can manage accounts, properties and coupons. Guests can book eligible stays, review My Trips and cancel. Online payment, verified deployment and public hosting remain pending.
 
 [Documentation index](docs/README.md) · [Product backlog](docs/05-delivery/05-product-backlog.md) · [Implementation status](docs/06-implementation/01-implementation-status.md)
 
@@ -64,7 +64,7 @@ Open **View details** on a result. Inspect photos, local times, cancellation ter
 
 Continue as a Guest or use **Sign in to continue** or **Register to continue** in the stay summary. Use the same browser tab. StayInn keeps the search, selection and prior price information for up to 30 minutes for this return. It rechecks the rooms and prices before review. If rates change, review the revised amounts before accepting them.
 
-Review creates no booking, payment or hold. Booking follows in US06-02. The reviews list stays empty until US09-01. To verify both authentication paths, run the isolated hotel suite below against its own example property.
+Review creates no booking, payment or hold. The reviews list stays empty until US09-01. To verify both authentication paths, run the isolated hotel suite below against its own example property.
 
 ## Manage and preview a coupon
 
@@ -74,7 +74,17 @@ Review creates no booking, payment or hold. Booking follows in US06-02. The revi
 
 To run TC-US06-01 on the isolated stack below with a previously published Bay City hotel and two available Suites, set `$env:STAYINN_COUPON_TEST = '1'` and run `npx.cmd playwright test e2e/coupons.spec.ts --workers=1` from frontend with the test Admin configured. The test reuses the published hotel and checks both roles without uploading files.
 
-Codes are case-insensitive and immutable. Times are shown in IST, with an inclusive start and exclusive end. Blank dates or limits leave that boundary open. Once a reservation or redemption has occurred, only validity, limits and activation can change. Live booking usage and saved booking prices follow in US06-02.
+Codes are case-insensitive and immutable. Times are shown in IST, with an inclusive start and exclusive end. Blank dates or limits leave that boundary open. Once a reservation or redemption has occurred, only validity, limits and activation can change. A confirmed booking consumes one use even if the Guest later cancels.
+
+## Book and manage a stay
+
+1. As a Guest, continue to review and select **Continue to checkout**. A positive balance supports Pay at Hotel for one to three nights. A coupon covering the entire stay permits immediate confirmation for up to 30 nights. Longer stays with a balance need online payment in US07-01.
+2. Check your details, add optional names or requests and accept the cancellation policy and total. Choose **Confirm booking**. If a response is lost, check [My Trips](https://localhost:8443/my-trips) or retry without changing the form. A price change requires a new review.
+3. Open the trip under **Upcoming** and expand the accepted nightly breakdown. Choose **Cancel booking** to see the refund, retained charge and amount due. Cancellation applies to all rooms. Accept the preview and confirm within five minutes. Find the updated record under **Cancelled & Others**.
+
+Cancellation more than 24 hours before hotel-local noon on arrival is free. Later cancellations and missed arrivals retain the first night across all rooms. Cancellation ends at check-in or 23:59 on arrival. The five-minute no-show sweep also handles overdue arrivals across midnight. Desk collection and actual check-in follow in EP-08.
+
+For the combined EP-06 browser run, use the existing isolated hotel fixture, set both `STAYINN_COUPON_TEST` and `STAYINN_BOOKING_TEST` to `1` with the test Admin configured, then run `npx.cmd playwright test e2e/coupons.spec.ts --workers=1`. TC-US06-02 confirms, reloads and cancels a desk stay and a fully discounted four-night stay.
 
 ## Try Guest registration
 
@@ -112,7 +122,7 @@ docker @dc up -d --build --wait --wait-timeout 300
 1. [Sign in](https://localhost:8443/login) with the development Admin email and TEST_ADMIN_PASSWORD. Open [Accounts](https://localhost:8443/admin/accounts) and choose **Invite Admin**. Enter a name and an unused test email. Repeating the action replaces the link. Wait at least 60 seconds between sends, with at most five per address in 15 minutes.
 2. Sign out or use a private window. Open the latest [Mailpit](http://localhost:8025) link within 24 hours. Enter ten mobile digits and a confirmed password. The link works once. If you refresh before submitting, reopen the original email. Sign in separately after activation.
 3. Filter the directory by name, email, role or status. Deactivation requires a reason. Only an Admin can reactivate an account. Admins cannot be targets. Pending and rejected Partner applications stay in their approval flow.
-4. In an active Guest or Partner profile, confirm **Deactivate account** with the current password. All sessions end. The history is preserved. Use disposable accounts. Hotel and live reservation checks are due in US03-04 and US06-02.
+4. In an active Guest or Partner profile, confirm **Deactivate account** with the current password. A live reservation for the Guest or one of the Partner's hotels blocks deactivation. On success all sessions end, approved hotels are suspended and history is preserved. Use disposable accounts.
 
 ## Try Partner approval
 
@@ -213,7 +223,7 @@ Landing image from [Unsplash](https://images.unsplash.com/photo-1571896349842-33
 1. From an approved or suspended hotel you own, choose **Availability** on its details or room management page. Scroll the 30-night calendar and select a date. The details show active rooms, blocked, sellable, held, sold and free counts. Each cell shows the starting price and marks any override. Suspended properties and inactive types remain closed for new sales.
 2. Select an active physical room. Enter the first night, the date the room becomes available again and a 5–500 character reason. **Block room** reserves the interval up to the selected end date, excluding that date. The full 180-night window is available even though only the first 30 nights appear in the grid.
 3. Check the selected room’s history. A rejected request leaves the schedule unchanged. Review affected dates and available booking references, then choose another interval or room. Select **Release block** and confirm to free remaining nights. Completed and released records are retained.
-4. The backend checks hotel-local dates every minute and prepares missing nights once per day per hotel. Startup also fills gaps. TC-US04-02 runs inside the isolated hotel browser test. Set STAYINN_MAINTENANCE_RESTART=1 for a restart while a block is active. To run just this restart, leave STAYINN_CATALOG_RESTART unset. Until US06-02, stay references and allocations are tested with PostgreSQL fixtures.
+4. The backend checks hotel-local dates every minute and prepares missing nights once per day per hotel. Startup also fills gaps. TC-US04-02 runs inside the isolated hotel browser test. Set STAYINN_MAINTENANCE_RESTART=1 for a restart while a block is active. To run just this restart, leave STAYINN_CATALOG_RESTART unset. Confirmed bookings now create provisional room allocations with booking references.
 
 ## Nightly overrides
 

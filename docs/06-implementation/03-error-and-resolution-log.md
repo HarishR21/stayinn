@@ -136,3 +136,11 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-027 — Angular home render timed out during coverage
 
 2026-12-30 · Harish R · frontend/src/app/app.spec.ts exceeded five seconds during the full suite under local memory pressure. Rerunning npm test -- --watch=false --coverage with VITEST_MAX_WORKERS=1 passed 85/85 without changing the timeout. Limit parallel workers on constrained machines.
+
+### ERR-028 — Automatic no-show sweep fired against a mocked clock
+
+2026-12-30 · Harish R · The first backend verification logged a null instant in NoShows.sweep during an unrelated Spring test using a mocked Clock. Disable the cron trigger in backend/src/test/resources/application.properties alongside the other scheduled jobs. HotelTests.bookingNoShowSweepAndCutoff calls the worker directly and checks repeat execution. The application schedule remains every five minutes.
+
+### ERR-029 — Booking reference matched a closed dialog
+
+2026-12-30 · Harish R · TC-US06-02 in frontend/e2e/coupons.spec.ts matched both the visible reference and the hotel plus reference inside the closed cancellation dialog after reload. Use an exact text match for the standalone reference. Cancelled the interrupted fixture through My Trips after checking zero due.
