@@ -1,6 +1,8 @@
 package com.stayinn;
 
 import com.stayinn.auth.AuthFailure;
+import com.stayinn.inventory.RoomCatalog.TypeEdit;
+import com.stayinn.inventory.PhysicalRooms.RoomEdit;
 import com.stayinn.hotel.*;
 import com.stayinn.hotel.Listing.*;
 import com.stayinn.hotel.HotelSubmission.Submission;
@@ -372,5 +374,165 @@ class HotelTests {
         race(()->controls.edit(owner,id,new HotelControls.HotelPatch(1L,"Edited",List.of(),row.images()),List.of()),
             ()->controls.suspend(admin,id,new HotelControls.Suspension(1L,"Repairs")));
         assertEquals(3,reviews.detail(admin,true,id).history().size());
+    }
+
+    @Autowired InventoryManagement inventory;
+
+    UUID approved() {
+        UUID hotel=create();
+        reviews.decide(admin,hotel,0,null);
+        return hotel;
+    }
+
+    TypeEdit managed(long version,String name,int adults,List<String> refs) {
+        return new TypeEdit(version,name,"View","8900.55",8,adults,4,true,List.of(shared),refs);
+    }
+
+    ResultActions writeType(String path,TypeEdit edit,MockMultipartFile... files) throws Exception {
+        var method=path.startsWith("hotels") ? org.springframework.http.HttpMethod.POST : org.springframework.http.HttpMethod.PATCH;
+        var req=multipart(method,root+path).file(new MockMultipartFile("metadata","metadata.json",
+            "application/json",json.writeValueAsBytes(edit)));
+        for (var file:files) req.file(file);
+        return mvc.perform(req.cookie(partner).with(csrf()));
+    }
+
+    @Test void manageTypesNumbersAndSnapshots() throws Exception {
+        var h=approved();
+        String path="hotels/"+h;
+        var suite=inventory.types(owner,h).items().getFirst();
+        var room=inventory.rooms(owner,h).items().getFirst();
+        writeType(path+"/room-types",managed(1,"Deluxe",8,List.of("upload:0","upload:1")),photo(),photo())
+            .andExpect(status().isNoContent());
+        writeType(path+"/room-types",managed(2," deluxe ",8,List.of())).andExpect(status().isConflict());
+        writeType(path+"/room-types",managed(2,"Standard",8,List.of())).andExpect(status().isNoContent());
+        var deluxe=inventory.types(owner,h).items().getFirst();
+        assertEquals(0,deluxe.count());
+        assertNotEquals(deluxe.images().getFirst(),deluxe.images().getLast());
+        assertEquals(180,count("select count(*) from nightly_inventory where type_id=? and total=0",deluxe.id()));
+        writeType("room-types/"+suite.id(),managed(3,"Suite",8,deluxe.images())).andExpect(status().isBadRequest());
+        var retained=deluxe.images().getLast();
+        writeType("room-types/"+deluxe.id(),managed(3,"Deluxe",4,List.of(retained))).andExpect(status().isNoContent());
+        mvc.perform(get(root+"images/"+deluxe.images().getFirst())).andExpect(status().isNotFound());
+        mvc.perform(get(root+"images/"+retained)).andExpect(status().isOk());
+        change(partner,path+"/rooms",new RoomEdit(4L,deluxe.id(),"001","G",true)).andExpect(status().isConflict());
+        change(partner,path+"/rooms",new RoomEdit(4L,deluxe.id(),"A-01","G",true)).andExpect(status().isNoContent());
+        change(partner,path+"/rooms",new RoomEdit(5L,suite.id(),"a-01","1",true)).andExpect(status().isConflict());
+        mvc.perform(patch(root+"rooms/"+room.id()).cookie(partner).with(csrf()).contentType("application/json")
+            .content(json.writeValueAsBytes(new RoomEdit(5L,deluxe.id(),"001","G",true)))).andExpect(status().isNoContent());
+        mvc.perform(get(root+path+"/room-types").cookie(partner)).andExpect(jsonPath("$.items[0].count").value(2))
+            .andExpect(jsonPath("$.items[2].count").value(0));
+        mvc.perform(get(root+path+"/rooms").cookie(partner)).andExpect(jsonPath("$.items[0].number").value("001"));
+        assertEquals(180,count("select count(*) from nightly_inventory where type_id=? and total=2",deluxe.id()));
+        assertEquals(180,count("select count(*) from nightly_inventory where type_id=? and total=0",suite.id()));
+        assertEquals(5,count("select count(*) from inventory_history where hotel_id=?",h));
+        assertEquals(1,count("select count(*) from hotel_history where hotel_id=? and version=1 and snapshot->'types'->0->>'name'='Suite'",h));
+        var listing=reviews.detail(owner,false,h).listing();
+        assertEquals(2,listing.types().getFirst().rooms().size());
+        controls.edit(owner,h,new HotelControls.HotelPatch(6L,"Edited",List.of(),listing.images()),List.of());
+        assertEquals(List.of(retained),reviews.detail(owner,false,h).listing().types().getFirst().images());
+        controls.suspend(admin,h,new HotelControls.Suspension(7L,"Repairs"));
+        inventory.room(owner,h,room.id(),new RoomEdit(8L,deluxe.id(),"001",null,false));
+        assertEquals("Repairs",reviews.detail(owner,false,h).hotel().reason());
+        change(partner,path+"/rooms",new RoomEdit(9L,suite.id(),"001",null,true)).andExpect(status().isConflict());
+        controls.reactivate(admin,h,new HotelControls.Reactivation(9L,null));
+        inventory.room(owner,h,room.id(),new RoomEdit(10L,suite.id(),"002",null,true));
+        assertEquals(1,inventory.types(owner,h).items().getLast().count());
+    }
+
+    @Test void inventoryAccessAndValidation() throws Exception {
+        UUID pending=create(),h=approved();
+        var type=inventory.types(owner,h).items().getFirst();
+        String path="hotels/"+h+"/rooms";
+        var edit=new RoomEdit(1L,type.id(),"017",null,true);
+        for (var user:List.of(reviewer,login(UUID.randomUUID(),"GUEST","ACTIVE"),login(UUID.randomUUID(),"PARTNER","PENDING_APPROVAL"))) {
+            change(user,path,edit).andExpect(status().isForbidden());
+            mvc.perform(get(root+path).cookie(user)).andExpect(status().isForbidden());
+        }
+        var other=login(UUID.randomUUID(),"PARTNER","ACTIVE");
+        change(other,path,edit).andExpect(status().isNotFound());
+        mvc.perform(get(root+"hotels/"+pending+"/rooms").cookie(partner)).andExpect(status().isConflict());
+        mvc.perform(post(root+path).cookie(partner)).andExpect(status().isForbidden());
+        change(partner,path,new RoomEdit(1L,UUID.randomUUID(),"002",null,true)).andExpect(status().isNotFound());
+        change(partner,path,new RoomEdit(1L,type.id(),"A!!",null,true)).andExpect(status().isBadRequest());
+        change(partner,path,Map.of("version",1,"typeId",type.id(),"number","002","active",true,"count",8))
+            .andExpect(status().isBadRequest());
+        String url="room-types/"+type.id();
+        writeType(url,managed(1,"Suite",9,List.of())).andExpect(status().isBadRequest());
+        writeType(url,new TypeEdit(1L,"Suite","View","0.01",2,2,2,true,List.of(UUID.randomUUID()),List.of()))
+            .andExpect(status().isConflict());
+        writeType(url,managed(1,"Suite",8,Collections.nCopies(6,"upload:0"))).andExpect(status().isBadRequest());
+        writeType(url,managed(1,"Suite",8,List.of("upload:0")),new MockMultipartFile("files","bad.png","image/png",jpeg))
+            .andExpect(status().isBadRequest());
+        assertEquals(1,inventory.types(owner,h).version());
+        assertEquals("7500.10",inventory.types(owner,h).items().getFirst().price());
+    }
+
+    @Test void protectCommitmentsAndReallocate() {
+        var h=approved();
+        var first=inventory.rooms(owner,h).items().getFirst();
+        UUID type=first.typeId();
+        var start=LocalDate.now(ZoneId.of("Asia/Kolkata"));
+        db.sql("insert into nightly_inventory(type_id,stay_date,total) values (?,?,7)").params(type,start.minusDays(1)).update();
+        db.sql("""
+            insert into room_commitment(id,type_id,room_id,arrival,departure,adults,children,snapshot)
+            values (?,?,?,?,?,5,2,'{"price":"7500.10"}')
+            """).params(UUID.randomUUID(),type,first.id(),start,start.plusDays(2)).update();
+        db.sql("update nightly_inventory set sold=1 where type_id=? and stay_date>=? and stay_date<?")
+            .params(type,start,start.plusDays(2)).update();
+        for (var edit:List.of(managed(1,"Suite",4,List.of()),
+            new TypeEdit(1L,"Suite","View","1",6,6,4,true,List.of(),List.of()),
+            new TypeEdit(1L,"Suite","View","1",8,8,1,true,List.of(),List.of()),
+            new TypeEdit(1L,"Suite","View","1",8,8,4,false,List.of(),List.of())))
+            assertThrows(AuthFailure.class,()->inventory.type(owner,h,type,edit,List.of()));
+        assertThrows(AuthFailure.class,()->inventory.room(owner,h,first.id(),new RoomEdit(1L,type,"001",null,false)));
+        inventory.type(owner,h,null,managed(1,"Deluxe",8,List.of()),List.of());
+        var other=inventory.types(owner,h).items().getFirst().id();
+        assertThrows(AuthFailure.class,()->inventory.room(owner,h,first.id(),new RoomEdit(2L,other,"001",null,true)));
+        inventory.room(owner,h,null,new RoomEdit(2L,type,"002",null,true));
+        db.sql("update room_commitment set fixed=true where type_id=?").param(type).update();
+        assertThrows(AuthFailure.class,()->inventory.room(owner,h,first.id(),new RoomEdit(3L,type,"001",null,false)));
+        db.sql("update room_commitment set fixed=false where type_id=?").param(type).update();
+        inventory.room(owner,h,first.id(),new RoomEdit(3L,other,"001",null,true));
+        assertEquals(1,count("select count(*) from room_commitment where type_id=? and snapshot->>'price'='7500.10' and room_id in (select id from physical_room where number='002')",type));
+        assertEquals(1,count("select count(*) from nightly_inventory where type_id=? and total=7",type));
+        assertEquals(3,count("select count(*) from inventory_history where hotel_id=?",h));
+    }
+
+    @Test void competingTransfersAndReductions() throws Exception {
+        var h=approved();
+        var room=inventory.rooms(owner,h).items().getFirst();
+        inventory.type(owner,h,null,managed(1,"Double",8,List.of()),List.of());
+        inventory.type(owner,h,null,managed(2,"King",8,List.of()),List.of());
+        var types=inventory.types(owner,h).items();
+        race(()->inventory.room(owner,h,room.id(),new RoomEdit(3L,types.get(0).id(),"001",null,true)),
+            ()->inventory.room(owner,h,room.id(),new RoomEdit(3L,types.get(1).id(),"001",null,true)));
+        var target=inventory.rooms(owner,h).items().getFirst().typeId();
+        assertNotEquals(room.typeId(),target);
+        assertEquals(180,count("select count(*) from nightly_inventory where type_id=? and total=1",target));
+        race(()->inventory.type(owner,h,target,managed(4,"New",3,List.of()),List.of()),
+            ()->inventory.type(owner,h,target,managed(4,"Other",4,List.of()),List.of()));
+        assertEquals(4,count("select count(*) from inventory_history where hotel_id=?",h));
+    }
+
+    @Test void holdDeadlineAndConcurrentInventory() throws Exception {
+        var h=approved();
+        var r=inventory.rooms(owner,h).items().getFirst();
+        var date=LocalDate.now(ZoneId.of("Asia/Kolkata"));
+        db.sql("""
+            insert into room_commitment(id,type_id,room_id,arrival,departure,adults,children,snapshot,hold_until)
+            values (?,?,?,?,?,1,0,'{}',now()+interval '10 minutes')
+            """).params(UUID.randomUUID(),r.typeId(),r.id(),date,date.plusDays(1)).update();
+        db.sql("update nightly_inventory set held=1 where type_id=? and stay_date=?").params(r.typeId(),date).update();
+        var off=new RoomEdit(1L,r.typeId(),"001",null,false);
+        assertThrows(AuthFailure.class,()->inventory.room(owner,h,r.id(),off));
+        db.sql("update room_commitment set hold_until=now() where type_id=?").param(r.typeId()).update();
+        inventory.room(owner,h,r.id(),off);
+        assertEquals(180,count("select count(*) from nightly_inventory where type_id=? and held=0 and total=0",r.typeId()));
+        Runnable add=()->inventory.room(owner,h,null,new RoomEdit(2L,r.typeId(),"003",null,true));
+        race(add,add);
+        race(()->inventory.room(owner,h,r.id(),new RoomEdit(3L,r.typeId(),"001",null,true)),
+            ()->controls.suspend(admin,h,new HotelControls.Suspension(3L,"Repairs")));
+        assertEquals(4,inventory.types(owner,h).version());
+        assertEquals(1,count("select count(*) from physical_room where hotel_id=? and number='003'",h));
     }
 }

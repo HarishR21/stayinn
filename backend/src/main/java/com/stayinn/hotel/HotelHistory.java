@@ -28,7 +28,7 @@ class HotelHistory {
             returning (select owner_id from hotel where id=hotel_history.hotel_id)
             """).params(change.actor(),role,Timestamp.from(clock.instant()),
                 change.action(),change.from(),change.reason(),change.hotel()).query(UUID.class).single();
-        if (change.action().equals("HOTEL_EDITED")) return;
+        if (Set.of("HOTEL_EDITED","INVENTORY_EDITED").contains(change.action())) return;
         var recipients=new ArrayList<UUID>();
         recipients.add(owner);
         if (submission) recipients.addAll(db.sql("select id from account where role='ADMIN' and status='ACTIVE'")

@@ -104,3 +104,7 @@ Records errors, bugs, build/migration failures, concurrency surprises, and deplo
 ### ERR-019 and ERR-020 follow-up · 2026-12-30 · Harish R
 
 US03-04 kept the owner-first lock order. HotelTests.concurrentReviewAndCityChange and editAndSuspensionSerializeOnOneRevision passed. Angular passed 46/46 and Chromium passed 9/9 in separate runs without timeout changes.
+
+### ERR-021 — Room amenities remained empty after loading
+
+2026-12-30 · Harish R · TC-US04-01 stalled at the shared amenity checkbox. The browser reported "No amenities available" after loading. In frontend/src/app/features/inventory/types.ts, mutating the array already supplied to Options did not refresh the child input. Supply a new array on each page. management.spec.ts now delays the catalog response until after the first render. Keep a per-action timeout in frontend/e2e/hotel.spec.ts so missing controls surface promptly. The delayed-response test and full Chromium journey with restarts passed after the fix.

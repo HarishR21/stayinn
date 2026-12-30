@@ -58,4 +58,16 @@ class HotelCatalog {
                 .anyMatch(id->!allowed.get(id).permits(Scope.ROOM_TYPE)))
             throw new AuthFailure(409,"AMENITY_SCOPE");
     }
+
+    void updateTypeAmenities(UUID type,List<UUID> ids) {
+        if (new HashSet<>(ids).size()!=ids.size()) throw CatalogRules.invalid();
+        if (!ids.isEmpty() && db.sql("""
+            select id from amenity where id in (:ids) and scope in ('BOTH','ROOM_TYPE')
+            order by id for share
+            """).param("ids",ids).query(UUID.class).list().size()!=ids.size())
+            throw new AuthFailure(409,"AMENITY_SCOPE");
+        db.sql("delete from room_type_amenity where type_id=?").param(type).update();
+        for (UUID id:ids)
+            db.sql("insert into room_type_amenity values (?,?)").params(type,id).update();
+    }
 }

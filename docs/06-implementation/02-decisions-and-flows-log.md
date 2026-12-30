@@ -253,6 +253,8 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | DEC-244 | 2026-12-30 | Hotel controls | Require a trimmed 5–500 character suspension reason. Permit optional remarks up to 500 characters on reactivation. Check owner, listing and city before restoring sales. | Serialize owner before hotel. Preserve the latest decision through content edits. Notify the owner by email and inbox. |
 | DEC-245 | 2026-12-30 | Account changes | Suspend only approved hotels in the locked account deactivation transaction. Use the actual actor and a standard reason. Restore account access independently. | Keep existing commitments outside the new-sales view. Enforce the live reservation dependency in US06-02. |
 | DEC-246 | 2026-12-30 | Hotel selection | Use searchable owned hotels and URL selection. Clear old details on switch and confirm before discarding edits. | Protect approved and suspended locations against indirect renames. |
+| DEC-247 | 2026-12-30 | Room management | After approval allow empty types and withdrawal of the last room when commitments permit. Inactive types retain room flags and cannot sell. Reserve inactive numbers until renamed. | Individual additions only. Active owners manage separate 0–5 image type galleries during approval status APPROVED or SUSPENDED. |
+| DEC-248 | 2026-12-30 | Room integrity | Use hotel version conflicts, owner-first locks and relational inventory to refresh the current profile atomically. Preserve history. Verify continuity with test commitments before booking integration. | Search and filter rooms with 10, 25 or 50 rows per page. |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 

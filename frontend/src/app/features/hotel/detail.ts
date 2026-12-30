@@ -30,6 +30,7 @@ import { Summary } from './summary';
         @if (row.reason) { <p class="error">{{row.reason}}</p> }
         @if (!admin && (row.status==='APPROVED' || row.status==='SUSPENDED')) {
           <a matButton="outlined" [routerLink]="['/partner/hotels',id,'edit']">Edit hotel</a>
+          <a matButton="filled" [routerLink]="['/partner/hotels',id,'rooms']">Manage rooms</a>
         }
         @if (!admin && row.status==='REJECTED') {
           <a class="link" [routerLink]="['/partner/hotels',id,'correct']">Correct listing</a>
