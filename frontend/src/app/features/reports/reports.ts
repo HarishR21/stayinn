@@ -5,12 +5,13 @@ import { MatButton } from '@angular/material/button';
 import { firstValueFrom } from 'rxjs';
 import { ReportHotel, ReportsService, ReportSummary } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
+import { ReportChart } from './report-chart';
 
 const day=86400000;
 const iso=(ms:number)=>new Date(ms).toISOString().slice(0,10);
 
 @Component({
-  imports:[FormsModule,MatButton,DatePipe],
+  imports:[FormsModule,MatButton,DatePipe,ReportChart],
   templateUrl:'./reports.html',
   styleUrl:'./reports.css'
 })

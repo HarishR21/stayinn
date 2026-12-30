@@ -15,6 +15,7 @@ dl div { background:#edf5ff; padding:1rem; border-radius:.9rem; overflow-wrap:an
 dl div:nth-child(n+6) { background:#e7f7f4; }
 dd { font-weight:750; font-size:clamp(1.25rem,2vw,1.65rem); margin:.4rem 0; }
 section { margin-top:2rem; }
+.trends { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,28rem),1fr)); gap:1rem; }
 [role=region] { overflow:auto; max-height:28rem; border:1px solid #d5e2ef; border-radius:.9rem; margin-top:1rem; }
 table { width:100%; font-variant-numeric:tabular-nums; font-size:.9rem; white-space:nowrap; text-align:right; }
 caption { text-align:left; font-weight:650; padding:.85rem; }

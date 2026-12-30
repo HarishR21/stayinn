@@ -37,6 +37,10 @@
     <h2 id="operations">Hotel performance</h2>
     <p>Available capacity includes occupied rooms and excludes maintenance blocks. N/A means the denominator is zero.</p>
     @if(rows.hotelDays?.length){
+      <div class="trends">
+        <report-chart view="occupancy" title="Daily occupancy" [rows]="rows"/>
+        <report-chart view="prices" title="ADR and RevPAR" [rows]="rows"/>
+      </div>
       <div tabindex="0" role="region" aria-label="Daily hotel figures">
         <table><caption>Room-nights by local stay date</caption>
           <thead><tr><th>Stay date</th><th>Hotel</th><th>City</th><th>Active</th><th>Blocked</th><th>Available</th>
@@ -55,6 +59,7 @@
     <h2 id="arrivals">Scheduled arrivals</h2>
     <p>Each confirmed booking counts once on its final arrival date. Unpaid holds are excluded.</p>
     @if(rows.arrivals?.length){
+      <report-chart view="arrivals" title="Cancellation and no-show rates" [rows]="rows"/>
       <div tabindex="0" role="region" aria-label="Arrival figures">
         <table><caption>Bookings by arrival date</caption>
           <thead><tr><th>Arrival</th><th>Confirmed</th><th>Cancelled</th><th>Cancellation rate</th>
@@ -73,6 +78,7 @@
     <p>Revenue includes occupied nights and retained charges before GST. Refunds include GST and are grouped by the date owed.
       Outstanding balances reflect later collections.</p>
     @if(rows.cities?.length){
+      <report-chart view="cities" title="Revenue and commission by city" [rows]="rows"/>
       <div tabindex="0" role="region" aria-label="City financial figures">
         <table><caption>Recognized revenue and settlement by city</caption>
           <thead><tr><th>City</th><th>Gross</th><th>Discounts</th><th>Occupied revenue</th><th>Retained</th>
