@@ -30,13 +30,18 @@ public class Arrivals {
     record Stay(String state,int version,LocalDate arrival,String zone,BigDecimal due,String method) {}
 
     private Stay lock(UUID actor,UUID hotel,UUID id) {
-        return db.sql("""
+        var stay=db.sql("""
             select s.state,s.version,s.arrival,s.zone,s.due,s.method from booked_stay s
             join hotel h on h.id=s.hotel_id join account a on a.id=h.owner_id
             where s.booking_id=? and h.id=? and h.owner_id=? and a.status='ACTIVE'
             and h.status in ('APPROVED','SUSPENDED') for update of s
             """).params(id,hotel,actor).query(Stay.class).optional()
             .orElseThrow(()->new AuthFailure(404,"RESOURCE_NOT_FOUND"));
+        // Maintenance locks the owner before inventory. Acquire the receipt/audit FK lock
+        // here so a concurrent block cannot hold the owner while waiting on our room type.
+        db.sql("select id from account where id=? and status='ACTIVE' for share")
+            .param(actor).query(UUID.class).optional().orElseThrow(()->new AuthFailure(403,"ACCESS_DENIED"));
+        return stay;
     }
 
     static boolean open(LocalDate arrival,String zone,Instant instant) {
