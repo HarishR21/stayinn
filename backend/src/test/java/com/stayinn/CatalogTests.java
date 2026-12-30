@@ -1,6 +1,7 @@
 package com.stayinn;
 
 import com.stayinn.auth.AuthFailure;
+import com.stayinn.coupon.*;
 import com.stayinn.hotel.*;
 import com.stayinn.hotel.CityService.*;
 import com.stayinn.hotel.AmenityService.*;
@@ -29,6 +30,73 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class CatalogTests {
+    @Autowired CouponService coupons;
+    String coupon="/api/v1/coupons";
+    String code=UUID.randomUUID().toString().substring(0,15);
+    CouponTerms flat=new CouponTerms(CouponTerms.Kind.FLAT,"250",null,null,null,null,null,null,null);
+
+    @Test void couponLifecycleAndFirstUse() throws Exception {
+        var result=send(post(coupon),admin,Map.of("code",code,"terms",flat))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.active").value(false))
+            .andExpect(jsonPath("$.code").value(code.toUpperCase(Locale.ROOT))).andReturn();
+        UUID id=UUID.fromString(json.readTree(result.getResponse().getContentAsString()).get("id").asString());
+        var path=coupon+"/"+id;
+        send(post(path+"/activate"),admin,Map.of("version",1)).andExpect(status().isOk());
+        var terms=Map.of("kind","PERCENT","amount","20","cap","500","minimum","100","nights",2);
+        send(patch(path),admin,Map.of("version",2,"terms",terms)).andExpect(status().isOk());
+        var guest=UUID.randomUUID();
+        login(guest,"GUEST","ACTIVE");
+        for (String state:List.of("RESERVED","CONSUMED"))
+            db.sql("insert into coupon_use values (?,?,?,?,now()+interval '10 minutes')")
+                .params(UUID.randomUUID(),id,guest,state).update();
+        mvc.perform(get(coupon).cookie(admin).param("search",code).param("status","ACTIVE"))
+            .andExpect(jsonPath("$.items[0].reserved").value(1)).andExpect(jsonPath("$.items[0].consumed").value(1))
+            .andExpect(jsonPath("$.items[0].locked").value(true));
+        for (String limit:List.of("guestLimit","totalLimit")) {
+            var reduced=new HashMap<String,Object>(terms);
+            reduced.put(limit,1);
+            send(patch(path),admin,Map.of("version",3,"terms",reduced)).andExpect(jsonPath("$.code").value("COUPON_LIMIT"));
+        }
+        send(patch(path),admin,Map.of("version",3,"terms",flat)).andExpect(jsonPath("$.code").value("COUPON_LOCKED"));
+        send(post(path+"/deactivate"),admin,Map.of("version",3)).andExpect(status().isOk());
+        db.sql("delete from coupon_use where coupon_id=? and state='CONSUMED'").param(id).update();
+        db.sql("update coupon_use set state='RELEASED' where coupon_id=?").param(id).update();
+        send(patch(path),admin,Map.of("version",4,"terms",flat)).andExpect(jsonPath("$.code").value("COUPON_LOCKED"));
+        var updated=new HashMap<String,Object>(terms);
+        updated.put("totalLimit",5);
+        updated.put("startsAt","2027-01-01T00:00:00Z");
+        send(patch(path),admin,Map.of("version",4,"terms",updated)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.reserved").value(0)).andExpect(jsonPath("$.terms.totalLimit").value(5));
+        assertEquals(5,db.sql("select count(*) from coupon_audit where coupon_id=? and actor_id=?")
+            .params(id,actor).query(Integer.class).single());
+    }
+
+    @Test void couponAccessAndValidation() throws Exception {
+        mvc.perform(get(coupon)).andExpect(status().isUnauthorized());
+        mvc.perform(post(coupon).cookie(admin)).andExpect(status().isForbidden());
+        for (String role:List.of("GUEST","PARTNER")) {
+            var cookie=login(UUID.randomUUID(),role,"ACTIVE");
+            mvc.perform(get(coupon).cookie(cookie)).andExpect(status().isForbidden());
+            for (var req:List.of(post(coupon),patch(coupon+"/"+actor),post(coupon+"/"+actor+"/activate"),
+                    post(coupon+"/"+actor+"/deactivate")))
+                send(req,cookie,Map.of()).andExpect(status().isForbidden());
+        }
+        for(var terms:List.of(Map.of("kind","PERCENT","amount","10"),Map.of("kind","FLAT","amount","2","nights",1.5),
+            Map.of("kind","PERCENT","amount","101","cap","10"),Map.of("kind","FLAT","amount","20","cap","1"),
+            Map.of("kind","FLAT","amount","1","guestLimit",2,"totalLimit",1)))
+            send(post(coupon),admin,Map.of("code",code,"terms",terms)).andExpect(status().isBadRequest());
+        send(patch(coupon+"/"+actor),admin,Map.of("version",1,"terms",flat)).andExpect(status().isNotFound());
+        mvc.perform(get(coupon).cookie(admin).param("page","-1")).andExpect(status().isBadRequest());
+    }
+
+    @Test void couponConcurrentWritesAndRollback() throws Exception {
+        race(()->coupons.create(actor,code,flat,true),()->coupons.create(actor,code.toUpperCase(Locale.ROOT),flat,true));
+        var id=coupons.list(code,"ALL",0,10).items().getFirst().id();
+        race(()->coupons.activate(actor,id,1,false),()->coupons.edit(actor,id,1,flat));
+        tx.executeWithoutResult(t->{ coupons.edit(actor,id,2,flat); t.setRollbackOnly(); });
+        assertEquals(2,coupons.list(code,"ALL",0,10).items().getFirst().version());
+        assertEquals(2,db.sql("select count(*) from coupon_audit where coupon_id=?").param(id).query(Integer.class).single());
+    }
     @Autowired MockMvc mvc;
     @Autowired JdbcClient db;
     @Autowired ObjectMapper json;
