@@ -25,6 +25,10 @@ class SearchInventory {
     record Candidate(Property hotel,List<String> amenities,List<Offer> offers) {}
 
     List<Candidate> load(Criteria q) {
+        return load(q,null);
+    }
+
+    List<Candidate> load(Criteria q,UUID hotelId) {
         var now = clock.instant();
         var active = db.sql("select active from city where id=?").param(q.city()).query(Boolean.class).optional();
         if (!active.orElse(false)) throw Criteria.invalid();
@@ -32,7 +36,8 @@ class SearchInventory {
             select h.id,h.name,c.name city,h.profile->>'address' address,h.zone,
               (select id from property_image where hotel_id=h.id and type_id is null order by position limit 1) cover
             from sellable_hotel s join hotel h on h.id=s.id join city c on c.id=s.city_id where c.id=?
-            """).param(q.city()).query(Property.class).list();
+            """ + (hotelId==null ? "" : " and h.id=?")).params(hotelId==null
+                ? new Object[]{q.city()} : new Object[]{q.city(),hotelId}).query(Property.class).list();
         if (hotels.isEmpty()) {
             if (!q.eligible(LocalDateTime.ofInstant(now,ZoneId.of("Asia/Kolkata")))) throw Criteria.invalid();
             return List.of();

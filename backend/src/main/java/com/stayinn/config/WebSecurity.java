@@ -59,6 +59,7 @@ class WebSecurity {
                 .requestMatchers(HttpMethod.PATCH,"/api/v1/hotels/*").hasRole("PARTNER")
                 .requestMatchers(HttpMethod.POST,"/api/v1/hotels/*/suspend","/api/v1/hotels/*/reactivate").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST,"/api/v1/hotels/*/approve","/api/v1/hotels/*/reject").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET,"/api/v1/hotels/*/availability").permitAll()
                 .requestMatchers(HttpMethod.GET,"/api/v1/hotels/*/availability-calendar").hasRole("PARTNER")
                 .requestMatchers("/api/v1/room-types/*/price-overrides","/api/v1/room-types/*/price-overrides/*/*")
                     .hasRole("PARTNER")

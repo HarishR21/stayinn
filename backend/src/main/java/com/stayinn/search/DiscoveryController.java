@@ -3,6 +3,8 @@ package com.stayinn.search;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.*;
+import java.time.LocalDate;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.*;
 import org.springframework.web.bind.annotation.*;
@@ -14,6 +16,16 @@ import org.springframework.web.bind.annotation.*;
 @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
 public class DiscoveryController {
     private final PublicHotel hotels;
+    private final StayOptions stays;
+
+    @GetMapping("/availability")
+    @Operation(summary="API-SRC-03 Live choices per room for the full stay",
+        description="Use ordered room=adults,children pairs and optional repeated amenityIds. Checkout is exclusive.")
+    public List<StayOptions.RoomChoices> stayOptions(@PathVariable UUID hotelId,@RequestParam LocalDate checkIn,
+        @RequestParam LocalDate checkOut,@RequestParam String[] room,
+        @RequestParam(required=false) List<UUID> amenityIds,HttpServletRequest request) {
+        return stays.available(stays.read(hotelId,checkIn,checkOut,request.getParameterValues("room"),amenityIds));
+    }
 
     public record PublishedReview(String firstName,String stayMonth,int rating,String text) {}
     public record ReviewPage(List<PublishedReview> items,int page,int size,String sort,int totalElements) {}
