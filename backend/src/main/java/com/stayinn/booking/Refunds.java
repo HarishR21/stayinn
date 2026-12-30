@@ -73,8 +73,13 @@ public class Refunds {
         if(!first) {
             var existing=gateway.refunds(item.paymentId);
             if(!existing.isArray()) return;
-            for(var result:existing) apply(item,result);
-            if(!existing.isEmpty() || item.providerId!=null) return;
+            for(var result:existing) {
+                if(item.id.toString().equals(result.path("receipt").asString(""))) {
+                    apply(item,result);
+                    return;
+                }
+            }
+            if(item.providerId!=null) return;
         }
         try {
             apply(item,gateway.refund(item.paymentId,item.id,item.amount));
