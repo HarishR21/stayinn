@@ -32,7 +32,7 @@ class RoomSchedule {
             """).params(room,today,room).query(Boolean.class).single()) throw conflict();
     }
 
-    void verify(UUID type,LocalDate today) {
+    void verify(UUID type,LocalDate today,int count) {
         var now=Timestamp.from(clock.instant());
         var expired=db.sql("""
             update room_commitment set released_at=? where type_id=? and released_at is null and hold_until<=?
@@ -41,6 +41,11 @@ class RoomSchedule {
         for (var span:expired)
             db.sql("update nightly_inventory set held=held-1 where type_id=? and stay_date>=? and stay_date<?")
                 .params(type,span.starts,span.ends).update();
+        // Reject an overfull night before attempting any combinatorial placement search.
+        if (db.sql("""
+            select exists(select from nightly_inventory where type_id=? and stay_date>=?
+                and blocked+held+sold>?)
+            """).params(type,today,count).query(Boolean.class).single()) throw conflict();
         var stays=db.sql("""
             select id,room_id,arrival,departure,adults,children,fixed from room_commitment
             where type_id=? and released_at is null order by fixed desc,arrival,id for update

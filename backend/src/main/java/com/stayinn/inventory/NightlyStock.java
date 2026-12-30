@@ -35,11 +35,7 @@ public class NightlyStock {
         for (UUID type:types) {
             int count=db.sql("select count(*) from physical_room where type_id=? and active")
                 .param(type).query(Integer.class).single();
-            schedule.verify(type,date);
-            if (db.sql("""
-                select exists(select from nightly_inventory where type_id=? and stay_date>=?
-                    and blocked+held+sold>?)
-                """).params(type,date,count).query(Boolean.class).single()) throw RoomSchedule.conflict();
+            schedule.verify(type,date,count);
             db.sql("update nightly_inventory set total=? where type_id=? and stay_date>=? and total<>?")
                 .params(count,type,date,count).update();
         }
