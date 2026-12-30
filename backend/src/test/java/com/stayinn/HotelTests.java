@@ -896,6 +896,54 @@ class HotelTests {
         assertEquals(1,count("select count(*) from payment_history where entity_id=? and status='PROCESSED'",item.refundId()));
     }
 
+    @Test void paymentPollBatchIsBoundedAndFair() throws Exception {
+        setupBooking();
+        var id=pending(checkout(arrival,1,null));
+        bookingTx.executeWithoutResult(tx->{
+            tx.setRollbackOnly();
+            db.sql("update payment_attempt set next_poll_at=null").update();
+            db.sql("""
+                insert into payment_attempt(id,booking_id,order_id,amount,status,created_at,updated_at)
+                select gen_random_uuid(),?,'order_batch'||i,100,'OPEN',now(),now() from generate_series(1,101) i
+                """).param(id).update();
+            when(gateway.payments(startsWith("order_batch"))).thenReturn(json.valueToTree(List.of()));
+            payments.sweep();
+            verify(gateway,times(100)).payments(startsWith("order_batch"));
+            payments.sweep();
+            verify(gateway,times(101)).payments(startsWith("order_batch"));
+            assertEquals(101,count("select count(*) from payment_history h join payment_attempt a on a.id=h.entity_id where a.booking_id=?",id));
+        });
+    }
+
+    @Test void paymentPollRequiresFreshFailureAndAcceptsLateEvidence() throws Exception {
+        setupBooking();
+        var id=pending(checkout(arrival,1,null));
+        var order=attempt(id,"failed");
+        receive(order);
+        var payment=order.orderId().replace("order_","pay_");
+        var failed=json.valueToTree(List.of(Map.of("id",payment,"order_id",order.orderId(),
+            "amount",order.amountPaise(),"currency","INR","status","failed")));
+        var captured=json.valueToTree(List.of(Map.of("id",payment,"order_id",order.orderId(),
+            "amount",order.amountPaise(),"currency","INR","status","captured")));
+        when(gateway.payments(order.orderId())).thenReturn(failed)
+            .thenThrow(new IllegalStateException("offline")).thenReturn(json.valueToTree(List.of()))
+            .thenReturn(failed).thenReturn(captured);
+        time=Clock.offset(time,Duration.ofHours(23));
+        payments.sweep();
+        time=Clock.offset(time,Duration.ofHours(1));
+        payments.sweep();
+        for(int i=0;i<3;i++) {
+            time=Clock.offset(time,Duration.ofMinutes(5));
+            payments.sweep();
+        }
+        verify(gateway,times(5)).payments(order.orderId());
+        assertEquals(1,count("select count(*) from payment_attempt where id=? and status='FAILED' and next_poll_at is null",order.attemptId()));
+        receive(order);
+        receive(order);
+        assertEquals(1,count("select count(*) from payment_refund join payment_receipt using(payment_id) where booking_id=?",id));
+        assertEquals("EXPIRED",trips.detail(buyer,id).state());
+    }
+
     @Test void onlineExpiryRacesCaptureAndRecovery() throws Exception {
         setupBooking();
         var id=pending(checkout(arrival,1,offer(1,1,"535.71")));
@@ -1472,6 +1520,26 @@ class HotelTests {
         assertEquals(0,count("select count(*) from desk_receipt where booking_id=?",id));
         atDesk(arrival.plusDays(1),12,0,0);
         assertThrows(AuthFailure.class,()->desk.options(owner,property,later,List.of()));
+    }
+
+    @Test void deskMovedLowerBalanceSettlesOnceWithoutRefund() throws Exception {
+        setupBooking();
+        db.sql("update room_type set base_price=2232.14 where id=?").param(unit).update();
+        var id=booked(checkout(arrival,2,null));
+        assertEquals("5000.00",trips.detail(buyer,id).amountDue());
+        var next=arrival.plusDays(1);
+        db.sql("update room_type set base_price=1785.71 where id=?").param(unit).update();
+        moves.confirm(buyer,id,movePreviews.preview(buyer,id,next).previewId());
+        assertEquals("4000.00",trips.detail(buyer,id).amountDue());
+        atDesk(next,12,0,0);
+        var settlement=assignment(id,"4000.00");
+        desk.checkIn(owner,property,id,settlement);
+        assertThrows(AuthFailure.class,()->desk.checkIn(owner,property,id,settlement));
+        assertEquals("4000.00",trips.detail(buyer,id).collected());
+        assertEquals("0.00",trips.detail(buyer,id).amountDue());
+        assertEquals(1,count("select count(*) from desk_receipt where booking_id=?",id));
+        assertTrue(payments.history(id).isEmpty());
+        assertEquals(0,count("select count(*) from payment_refund join payment_receipt using(payment_id) where booking_id=?",id));
     }
 
     @Test void deskMovedBalanceAndSuspension() throws Exception {

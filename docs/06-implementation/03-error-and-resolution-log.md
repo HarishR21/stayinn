@@ -200,3 +200,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-043 - Search hid expired holds until cleanup
 
 2026-12-30 · Harish R · SearchInventory and StayCapacity counted unreleased holds after the BR-INV-02 deadline. Use one server instant for nightly counts and continuity. HotelTests.quoteIgnoresExpiredPaymentBeforeSweep and quoteIgnoresExpiredMoveBeforeSweep check both sides of expiry.
+
+### ERR-044 - Repeated provider requests for historical failures
+
+2026-12-30 · Harish R · Payments.sweep loaded every OPEN and FAILED order on every pass. V22 and DEC-273 bound each claim and retire reconfirmed failures. HotelTests.paymentPollBatchIsBoundedAndFair and paymentPollRequiresFreshFailureAndAcceptsLateEvidence exercise the queue and late capture path.

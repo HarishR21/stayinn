@@ -301,3 +301,9 @@ Short chronological log so each new Codex conversation knows where the previous 
 - On feature/ep08-front-desk-and-no-shows from 6220f45, US08-03-T07 closes EP-08. Last test revision ac73f86. See a57afab for combined results, DEC-272, booking/NoShows, frontdesk/DeskQueries, partner/desk.html, booking/detail.ts and e2e/hotel.spec.ts. API-DSK-01/03 and API-BKG-03 cover no-show history and retained debt. V21 remains current.
 - Backend 173/173 plus focused 8/8, Angular 113/113, contract, build, both isolated desk journeys and 8 enabled regular Chromium cases passed. Local Compose running. Isolated services stopped. Preserve test images and volumes. Use VITEST_MAX_WORKERS=1 and run heavy checks sequentially.
 - Harish R handles the EP-08 merge into development and creates feature/ep09-reviews-and-reports. Discuss US09-01 Verified reviews before editing. Keep image boundaries and search burst deferred until release testing and US01-02 after EP-10.
+
+### SES-045 - 2026-12-30 - EP-01 through EP-08 corrective round · Harish R
+
+- On feature/ep08-front-desk-and-no-shows after 5ed945d, 9676e9a (EP08-T01) covers simultaneous moves and exact expiry in RoomSchedule, DateMoves, StayCapacity and SearchInventory. EP08-T02 covers Payments.sweep, V22, AC-DSK-04 and tracking. See DEC-273 and ERR-042 through ERR-044.
+- Backend 180/180, API compatibility, four HTTPS checks and eight regular Chromium cases passed. See 01-implementation-status.md for scope. Local Compose backend rebuilt and healthy. Preserve untracked frontend/public/test/ and existing volumes.
+- Harish R handles merge and the EP-09 branch. Discuss US09-01 before editing. Keep US01-02 after EP-10 and EP-03/04 image boundaries and EP-05 search burst for release testing.
