@@ -20,6 +20,17 @@ import { Breakdown } from '../stay/breakdown';
         <p>Check-in {{t.checkIn}} at 12:00 · Check-out {{t.checkOut}} at 11:00 (hotel time)</p>
         <p>Booked total ₹{{t.totalPrice}} · Includes ₹{{t.quote?.gst}} GST</p>
         @if(t.selection?.coupon){<p>Coupon · {{t.selection?.coupon}}</p>}
+        @if(t.retainedCharge!=null){
+          <p>Retained charge ₹{{t.retainedCharge}}</p>
+          @if(t.method==='PAY_AT_HOTEL'&&t.amountDue!=='0.00'){<p>Outstanding charge payable to the hotel.</p>}
+        }
+        @if(t.collected){
+          <dl class="settlement">
+            <dt>Collected for stay</dt><dd>₹{{t.collected}}</dd>
+            <dt>Total refund owed, including completed</dt><dd>₹{{t.refundCommitted}}</dd>
+            <dt>Refund completed</dt><dd>₹{{t.refunded}}</dd>
+          </dl>
+        }
         <strong>Amount due ₹{{t.amountDue}}</strong>
         @if(t.method==='ZERO_DUE'){<p>No payment required.</p>}
         @else if(t.method==='ONLINE'){<p>Online payment · Razorpay Test Mode</p>}
@@ -43,11 +54,24 @@ import { Breakdown } from '../stay/breakdown';
           @if(historyError()){<p role="alert">Could not load payments.</p>}
           @else if(!history()){<p role="status">Loading payments…</p>}
           @else {
-            @for(entry of history();track entry.attemptId){
+            @for(entry of history();track entry.paymentId||entry.attemptId){
+              <div class="payment">
               <p><strong>₹{{entry.amount}} · {{entry.status}}</strong> · {{entry.paymentId||entry.orderId||entry.attemptId}}</p>
-              @if(entry.refundId){
-                <p>Refund ₹{{entry.refundAmount}} · {{entry.refundStatus}} · {{entry.refundId}}</p>
+              @if(entry.applied===false){<p>This payment was not applied to the stay. It is refunded separately.</p>}
+              @for(part of entry.refunds;track part.refundId){
+                <div class="portion">
+                  <p>Refund ₹{{part.amount}} · {{part.status}} · {{part.refundId}}</p>
+                  <small>{{part.reason?.replaceAll('_',' ')}} @if(part.providerId){ · Razorpay {{part.providerId}} }</small>
+                  @if(part.status==='FAILED'){
+                    <p role="alert">Refund failed. Your booking status is unchanged. Keep this refund reference for support.</p>
+                  } @else if(part.status!=='PROCESSED'){
+                    <p>Awaiting confirmation. Refresh payments to check progress.</p>
+                  }
+                </div>
+              } @empty {
+                @if(entry.refundId){<p>Refund ₹{{entry.refundAmount}} · {{entry.refundStatus}} · {{entry.refundId}}</p>}
               }
+              </div>
             } @empty {<p>No payment attempts yet.</p>}
           }
           <button [disabled]="busy()" (click)="load()">Refresh payments</button>

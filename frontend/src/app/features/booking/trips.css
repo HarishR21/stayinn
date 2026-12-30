@@ -11,6 +11,12 @@ button:focus-visible { outline:3px solid #036ee4; outline-offset:2px; }
 button:disabled { opacity:.65; cursor:default; }
 .badge { display:inline-block; font-size:.8rem; letter-spacing:.05em; background:#eef5ff; color:#134c90; padding:.35rem .65rem; border-radius:.5rem; font-weight:700; }
 .balance { background:#edf6ff; }
+.settlement { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.4rem 1rem; margin:1rem 0; }
+.settlement dd { margin:0; font-weight:650; font-variant-numeric:tabular-nums; }
+.payment { padding:.7rem 0; border-top:1px solid #d3dfed; }
+.portion { border-left:3px solid #568fcb; padding-left:.75rem; margin:.8rem 0; }
+dialog ul { padding-left:1rem; }
+dialog { max-height:90dvh; overflow:auto; }
 [role=alert],button.danger { color:#a11c2a; }
 dialog { margin:auto; width:min(92vw,30rem); padding:1.5rem; border-radius:1rem; color:inherit; }
 dialog::backdrop { background:#08204288; }
