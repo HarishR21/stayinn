@@ -246,6 +246,9 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | DEC-237 | 2026-12-30 | Cities | Fix country to India. Select a state or union territory from the [national directory](https://www.india.gov.in/directory/contact-directory/state-uts). Normalize whitespace and limit names to 100 characters. Allow reactivation by PATCH. | Keep inactive city and state pairs unique under DEC-051. |
 | DEC-238 | 2026-12-30 | Amenities | Normalize whitespace and enforce globally unique case-insensitive names of 1–100 characters. Create or edit only. | Use BOTH when applicable to both levels. |
 | DEC-239 | 2026-12-30 | Catalogs | One Admin page with two tabs, pages of 10, 25 or 50 and actor-attributed UTC audit records for changes. | Start empty. Keep verification fixtures separate from release data. |
+| DEC-240 | 2026-12-30 | Hotel submission | Submit a complete listing in one multipart request with an owner-scoped creation key. No saved drafts. Corrections replace the rejected revision under a version check. | Preserve decisions and snapshots in hotel_history. |
+| DEC-241 | 2026-12-30 | Photos | Keep original uploads private in object storage. Use ordered references with the first hotel image as cover. Retain existing image IDs only within the corrected listing. | Reuse existing repository photos for verification. Clean up unclaimed objects after failed submissions. |
+| DEC-242 | 2026-12-30 | Inventory | During submission the form expands lists and numeric ranges into individual numbers for review. This qualifies DEC-057 for initial entry only. Keep counts derived and check uniqueness across types. | No bulk management endpoint. Initialize 180 hotel-local nights per type and extend the horizon at approval. |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 

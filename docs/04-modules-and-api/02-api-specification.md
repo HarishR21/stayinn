@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | API-001 |
 | Status | Approved |
-| Version | 1.2 |
+| Version | 1.3 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -90,6 +90,13 @@ API-PRT-04 ends restricted sessions. API-PRT-05 requires a trimmed `reason` of 5
 API-CAT-01 and 05 use case-insensitive partial `search`, zero-based `page`, `size` of 10, 25 or 50 and `sort` of `name,asc` or `name,desc`. City search includes state. Only Admins may request `status=ALL` or `INACTIVE`. The default is ACTIVE. The response includes the accepted states and union territories. Amenity `scope` matches exactly. `appliesTo=HOTEL` or `ROOM_TYPE` also matches BOTH.
 
 API-CAT-02 and 06 accept a name plus state or scope and return 201. India and active city status are server defaults. Names use 1–100 characters after whitespace normalization. API-CAT-03 and 07 accept partial edits with the current `version`. For reactivation send `active=true` with that version. Deactivation requires API-CAT-04 with the version in the body. Changes return the updated record. Handle 409 CITY_EXISTS, AMENITY_EXISTS or CATALOG_STALE by reviewing the current catalog. See DEC-237 to DEC-239.
+
+### Hotel submission details
+
+- API-HTL-01 and 04 use multipart form data with a JSON `metadata` part containing a UUID `requestId` and complete `listing`. Supply the reviewed `version` only for corrections. In each ordered image list, `upload:0` refers to the first repeated `files` part. Use each upload exactly once. A correction may also use current image UUIDs from that listing once each. Omit files when retaining all images. The first hotel photo is the cover.
+- Send an active city ID, scoped amenity IDs and decimal INR price strings with up to two fractional digits. Room numbers are strings unique across the property. Submit returns 201 with a Location and `hotelId`. A duplicate creation key for the owner returns 409. Correction returns 200 with the same hotel ID. Invalid uploads return 400 and storage failures return 503.
+- API-HTL-02 supports `search` across name, city and business, exact `status`, zero-based `page` and `size` of 10, 25 or 50. Latest submissions appear first. API-HTL-03 returns current inventory, amenity labels and review history. Decisions take the pending version and return 204. Rejection requires a trimmed reason of 5–500 characters. Stale or ineligible transitions return 409.
+- API-HTL-10 returns the original image with no-store caching. While private, only the active owner and Admin may preview it. Unavailable private images return 404. Publication requires approval and an active owner.
 
 ## Inventory, maintenance and pricing
 
@@ -193,3 +200,4 @@ Serve Swagger UI assets and configuration through the same proxy under [ARC-006]
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
 | 1.1 | 2026-12-29 | Harish R | Document Partner registration and review contracts for US03-01. |
 | 1.2 | 2026-12-30 | Harish R | Describe catalog filters, version checks and city reactivation. |
+| 1.3 | 2026-12-30 | Harish R | Specify hotel uploads, corrections, versioned decisions and image access. |

@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.3 |
+| Version | 1.4 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -92,6 +92,10 @@ DEC-234 to DEC-236 and BR-NTF-01 to BR-NTF-03 extend the Partner submission and 
 
 See [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java), [catalog UI tests](../../frontend/src/app/features/catalog/catalog.spec.ts) and [TC-US03-02](../../frontend/e2e/catalog.spec.ts) for API-CAT-01 through 07. AC-CAT-01 uses test doubles for approved hotels and existing assignments. In US03-03 connect CityUsage and AmenityUsage to live hotel data and exercise concurrent approval and assignment changes under the catalog locks.
 
+### US03-03 verification scope
+
+[HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) covers AC-HTL-01, active Partner submission, live AC-CAT-01 dependencies, occupancy and storage rollback. [PhotoLimitsTests](../../backend/src/test/java/com/stayinn/hotel/PhotoLimitsTests.java) checks decoder availability and dimension guards with simulated metadata. [UI tests](../../frontend/src/app/features/hotel/hotel.spec.ts) and [TC-US03-03](../../frontend/e2e/hotel.spec.ts) exercise correction, version checks and publication. Repeat AC-BKG-01 through search and booking in US05-01 and US06-02. See [implementation status](../06-implementation/01-implementation-status.md) for AC-NFR-05 fixture limits.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -101,3 +105,4 @@ See [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java), [
 | 1.1 | 2026-12-29 | Harish R | Map API-USR-01 to the US02-01 landing page and retain recovery coverage. |
 | 1.2 | 2026-12-29 | Harish R | Trace US03-01 approval and delivery tests and dependent scenarios. |
 | 1.3 | 2026-12-30 | Harish R | Trace catalog checks and real hotel dependencies. |
+| 1.4 | 2026-12-30 | Harish R | Trace hotel review, inventory, upload and dependent booking checks. |

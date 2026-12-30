@@ -92,7 +92,7 @@ docker @dc up -d --build --wait --wait-timeout 300
 
 1. Open [Partner registration](https://localhost:8443/register/partner), enter a business name and complete email verification through Mailpit. The applicant can check status and sign out.
 2. In another browser profile, use the development Admin above. Open [Applications](https://localhost:8443/admin/partner-applications), search by email and reject with a reason of 5–500 characters. In the applicant window select **Refresh status**. Correct the business name, full name or mobile and resubmit.
-3. Refresh the Admin queue with **Apply filters**, inspect **Application history** and approve the new submission. Approval ends restricted sessions. Sign in again as the Partner to see [My hotels](https://localhost:8443/partner/hotels). Hotel submission follows in US03-03.
+3. Refresh the Admin queue with **Apply filters**, inspect **Application history** and approve the new submission. Approval ends restricted sessions. Sign in again as the Partner to see [My hotels](https://localhost:8443/partner/hotels).
 4. Check Mailpit for submission, resubmission and decision emails. The ten-second delivery worker also stores inbox messages. Inbox navigation follows in US10-01. Failed channels retry after 1, 5 and 15 minutes. A crash after SMTP acceptance but before recording success can cause a repeat email.
 
 ## Try city and amenity catalogs
@@ -129,24 +129,34 @@ try {
 Set-Location ..
 ```
 
-Run TC-US03-02 separately after the regular suite, from the project root with the same TLS and external settings. This second stack keeps catalog fixtures in separate named volumes. The optional restart check affects only the catalog backend.
+## Submit and review a hotel
+
+1. Create an active city as Admin. Sign in as an approved Partner and open **My hotels** → **Add hotel**. Enter the property and contact details. Select applicable amenities and upload 1–10 hotel photos. The first is the cover.
+2. Enter a room type, nightly INR price and occupancy. Adjust adult and child limits, then add room numbers such as `001..003, G01, A-101`. Each type needs at least one room and accepts up to five photos. Review and submit. Leaving the wizard discards unsent changes.
+3. Open [Hotel submissions](https://localhost:8443/admin/hotel-submissions) as Admin. Review the property, rooms and photos. Reject with a reason, correct the rejected listing as its owner and resubmit. Approve the new revision as Admin. Images become public on approval while the owner is active.
+4. Upload JPEG, PNG or WebP files up to 5 MiB and 4096 pixels per axis. The development profile uses the private MinIO bucket. Automated checks reuse `frontend/public/resort.jpg` and `frontend/public/bright-hotel.png` in isolated fixtures.
+
+## Isolated browser checks
+
+Run TC-US03-02 and TC-US03-03 separately after the regular suite, from the project root with the same TLS and external settings. This second stack keeps catalog fixtures in separate named volumes. The optional restart check affects only the catalog backend.
 
 ```powershell
 $env:HTTPS_PORT = '8444'
 $env:MAILPIT_PORT = '8026'
 $catalog = @('compose','--project-name','stayinn-catalog','--env-file',$env:STAYINN_ENV_FILE,'-f','infrastructure/compose.yml','--profile','development')
-docker @catalog up -d --no-build --wait --wait-timeout 300 frontend mailpit
+docker @catalog up -d --no-build --wait --wait-timeout 300 frontend mailpit minio
 Remove-Item Env:HTTPS_PORT,Env:MAILPIT_PORT
 $env:STAYINN_CATALOG_TEST = '1'
+$env:STAYINN_HOTEL_TEST = '1'
 $env:STAYINN_CATALOG_RESTART = '1'
 $env:TEST_ADMIN_PASSWORD = (Get-Content -LiteralPath $env:STAYINN_ENV_FILE |
     Where-Object { $_.StartsWith('TEST_ADMIN_PASSWORD=') }) -replace '^TEST_ADMIN_PASSWORD=',''
 Push-Location frontend
 try {
-    npx.cmd playwright test e2e/catalog.spec.ts --workers=1
+    npx.cmd playwright test e2e/catalog.spec.ts e2e/hotel.spec.ts --workers=1
 } finally {
     Pop-Location
-    Remove-Item Env:TEST_ADMIN_PASSWORD,Env:STAYINN_CATALOG_RESTART,Env:STAYINN_CATALOG_TEST -ErrorAction SilentlyContinue
+    Remove-Item Env:TEST_ADMIN_PASSWORD,Env:STAYINN_CATALOG_RESTART,Env:STAYINN_CATALOG_TEST,Env:STAYINN_HOTEL_TEST -ErrorAction SilentlyContinue
     docker @catalog down
 }
 ```
@@ -167,9 +177,10 @@ Harish R creates one branch per epic from `development`. Commit each verified st
 |---|---|
 | Documented | Product scope, business rules, access matrix, architecture, API catalog, 11 epics and 30 stories |
 | Local | Guest registration, sign-in by email code or password, profile editing, password changes, recovery, account administration, logout, Angular shell, Spring Boot, OpenAPI, PostgreSQL sessions, private supporting services and Compose |
-| Local | Partner registration, review, correction, approval, notification delivery and empty hotel portfolio |
+| Local | Partner registration, review, correction, approval, notification delivery and hotel portfolio |
 | Local | Admin city and amenity catalogs, public active city and scoped amenity lookup |
-| Pending | Hotel submission, booking and other business features, inbox UI, verified Jenkins deployment, final seed data and public hosting |
+| Local | Complete hotel submission, private image previews, room stock, correction and Admin review |
+| Pending | Hotel controls, booking and other business features, inbox UI, verified Jenkins deployment, final seed data and public hosting |
 
 The delivery target is **31 December 2026 evening, India time**. The [risk register](docs/05-delivery/03-risk-register.md) flags the schedule. Hosting and hosted storage still need verification. The [final dataset](docs/05-delivery/04-deliverables-and-seed-data.md) will cover Chennai, Coimbatore and Bengaluru. Use isolated fixtures for development until then.
 

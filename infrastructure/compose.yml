@@ -29,6 +29,10 @@ services:
       PUBLIC_ORIGIN: https://localhost:${HTTPS_PORT:-8443}
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
+      IMAGE_ENDPOINT: http://minio:9000
+      IMAGE_BUCKET: ${MINIO_BUCKET:?}
+      IMAGE_ACCESS: ${MINIO_ROOT_USER:?}
+      IMAGE_SECRET: ${MINIO_ROOT_PASSWORD:?}
       OTP_SECRET: ${OTP_SECRET:?}
       TEST_ADMIN_PASSWORD: ${TEST_ADMIN_PASSWORD:-}
     healthcheck:

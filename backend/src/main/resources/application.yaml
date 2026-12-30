@@ -1,4 +1,7 @@
 spring:
+  servlet.multipart:
+    max-file-size: 5MB
+    max-request-size: 512MB
   autoconfigure.exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   application.name: stayinn
   jackson.deserialization.fail-on-unknown-properties: true
@@ -19,6 +22,7 @@ spring:
       mail.smtp.timeout: 5000
       mail.smtp.writetimeout: 5000
 server:
+  tomcat.max-part-count: 512
   servlet.session.cookie:
     secure: true
     http-only: true

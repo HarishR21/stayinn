@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
-import { AuthService, PartnersService } from '../../api';
+import { AuthService, HotelsService, PartnersService } from '../../api';
 import { applicantGuard, GuestAccess, partnerGuard } from '../../core/guest-access';
 import { GuestForm } from '../auth/guest-form';
 import PartnerApplication from './application';
@@ -23,18 +23,20 @@ describe('Partner approval',()=>{
     };
     const access={refresh:vi.fn().mockResolvedValue(false),restricted:vi.fn(),session:vi.fn(),expire:vi.fn(),clear:vi.fn()};
     TestBed.configureTestingModule({providers:[provideRouter([]),{provide:PartnersService,useValue:api},
+      {provide:HotelsService,useValue:{listHotels:()=>of({items:[],totalElements:0})}},
       {provide:AuthService,useValue:{csrf:()=>of({}),signOut:()=>of(null)}},{provide:GuestAccess,useValue:access}]});
     const navigate=vi.spyOn(TestBed.inject(Router),'navigateByUrl').mockResolvedValue(true);
     return {api,access,navigate};
   }
 
-  it('shows an empty portfolio with no premature submission control',()=>{
+  it('shows an empty portfolio and the hotel submission link',async()=>{
     setup();
     const fixture=TestBed.createComponent(Hotels);
+    await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No hotels yet');
-    expect(fixture.nativeElement.querySelector('button')).toBeNull();
-    expect(fixture.nativeElement.querySelector('a').getAttribute('href')).toBe('/profile');
+    expect(fixture.nativeElement.querySelector('a[href="/partner/hotels/new"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('a[href="/profile"]')).toBeTruthy();
   });
 
   it('routes by fresh account state',async()=>{

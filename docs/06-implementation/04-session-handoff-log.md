@@ -198,3 +198,9 @@ Short chronological log so each new Codex conversation knows where the previous 
 - On feature/ep03-partner-and-hotel-onboarding from d1dea0c through T10 b7eedf3. See backend/src/main/java/com/stayinn/hotel/, V9__catalogs.sql, frontend/src/app/features/catalog/, frontend/e2e/catalog.spec.ts and README.md. DEC-237 to DEC-239, ERR-018.
 - TC-US03-02 passed locally. Maven 58/58, Angular 35/35, Chromium catalog restart 1/1 and regressions 7/7 separately. See 01-implementation-status.md for coverage, contracts and AC-CAT-01 hotel dependencies. Normal Compose remains running. Isolated catalog stack stopped with volumes retained.
 - Discuss US03-03 Hotel submission and review on this branch. Integrate live catalog restrictions and API-HTL-01 authorization. Request required image files with exact specifications from Harish R. Do not generate images. EP-03 remains open. RSK-01 remains high with 23 unverified stories.
+
+### SES-028 - 2026-12-30 - US03-03 Hotel submission and review · Harish R
+
+- On feature/ep03-partner-and-hotel-onboarding from 9d79ded through T16 3b65b56. See V10__hotel_submission.sql, backend/src/main/java/com/stayinn/hotel/ and inventory/, frontend/src/app/features/hotel/, frontend/e2e/hotel.spec.ts and README.md. DEC-240 to DEC-242, ERR-019 to ERR-020.
+- TC-US03-03 passed locally. Maven 68/68, Angular 41/41, Chromium 9/9 across separate runs. Local Compose running. Isolated catalog stack stopped with volumes retained. See 01-implementation-status.md for AC-NFR-05 fixture limits and AC-BKG-01 follow-ups. Use repository originals only. Do not generate images.
+- Discuss US03-04 Hotel controls before edits. Include approved-field restrictions, suspension, owner deactivation and account restoration under AC-HTL-02 and AC-AUT-04. EP-03 stays open. Harish R manages merges. RSK-01 remains high with 22 unverified stories.
