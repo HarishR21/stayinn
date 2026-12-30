@@ -553,6 +553,18 @@ class HotelTests {
         booked(checkout(arrival.plusDays(2),3,null));
     }
 
+    @Test void bookingPreservesCapacityAfterTypeEdit() throws Exception {
+        setupBooking();
+        var id=booked(checkout(arrival,1,null));
+        inventory.type(owner,property,unit,new TypeEdit(1L,"Suite","View","5000",6,4,2,true,
+            List.of(shared),List.of()),List.of());
+        assertEquals(1,count("""
+            select count(*) from room_commitment c join room_type t on t.id=c.type_id
+            where c.booking_id=? and (t.max_occupancy,t.max_adults,t.max_children)=(6,4,2)
+            and c.snapshot @> '{"maxOccupancy":8,"maxAdults":8,"maxChildren":4}'::jsonb
+            """,id));
+    }
+
     @Test void bookingValidationAndStalePrice() throws Exception {
         setupBooking();
         var body=checkout(arrival,1,null);
