@@ -46,9 +46,12 @@ class CatalogTests {
         send(patch(path),admin,Map.of("version",2,"terms",terms)).andExpect(status().isOk());
         var guest=UUID.randomUUID();
         login(guest,"GUEST","ACTIVE");
-        for (String state:List.of("RESERVED","CONSUMED"))
+        for (String state:List.of("RESERVED","CONSUMED")) {
+            var booking=UUID.randomUUID();
+            db.sql("insert into booking values (?,?,?,?,?)").params(booking,guest,booking.toString(),booking,"{}").update();
             db.sql("insert into coupon_use values (?,?,?,?,now()+interval '10 minutes')")
-                .params(UUID.randomUUID(),id,guest,state).update();
+                .params(booking,id,guest,state).update();
+        }
         mvc.perform(get(coupon).cookie(admin).param("search",code).param("status","ACTIVE"))
             .andExpect(jsonPath("$.items[0].reserved").value(1)).andExpect(jsonPath("$.items[0].consumed").value(1))
             .andExpect(jsonPath("$.items[0].locked").value(true));

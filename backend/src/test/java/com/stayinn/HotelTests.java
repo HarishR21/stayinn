@@ -459,8 +459,10 @@ class HotelTests {
         assertEquals(0,count("select count(*) from coupon_use where coupon_id=?",coupon.id()));
         assertEquals(0,count("select sum(held+sold) from nightly_inventory where type_id=?",type));
         assertEquals(0,count("select count(*) from room_commitment where type_id=?",type));
+        var reserved=UUID.randomUUID();
+        db.sql("insert into booking values (?,?,?,?,?)").params(reserved,guest,reserved.toString(),reserved,"{}").update();
         db.sql("insert into coupon_use values (?,?,?,'RESERVED',now()+interval '1 minute')")
-            .params(UUID.randomUUID(),coupon.id(),guest).update();
+            .params(reserved,coupon.id(),guest).update();
         mvc.perform(post(path).with(csrf()).cookie(cookie).contentType("application/json").content(json.writeValueAsBytes(body)))
             .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COUPON_UNAVAILABLE"));
         db.sql("update coupon_use set expires_at=now() where coupon_id=?").param(coupon.id()).update();
