@@ -7,15 +7,18 @@ import { firstValueFrom } from 'rxjs';
 import { AuthService, HotelDetail, HotelsService } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
 import { Photos } from './photos';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Switcher } from './switcher';
 import { Summary } from './summary';
 
 @Component({
-  imports:[RouterLink,DatePipe,TitleCasePipe,MatButton,FormsModule,Summary],
+  imports:[RouterLink,DatePipe,TitleCasePipe,MatButton,FormsModule,Summary,Switcher],
   providers:[Photos],
   styleUrls:['../auth/auth.css','../auth/accounts.css','./hotel.css'],
   template:`
     <section class="directory">
       <a class="link" [routerLink]="admin?'/admin/hotel-submissions':'/partner/hotels'">{{admin?'Hotel submissions':'My hotels'}}</a>
+      @if (!admin) { <hotel-switcher [current]="id"/> }
       @if (error()) { <p class="error" role="alert">{{error()}} <button class="link" (click)="load()">Refresh</button></p> }
       @if (data(); as detail) {
         @let row=detail.hotel!;
@@ -57,7 +60,8 @@ export default class Detail {
   private auth=inject(AuthService);
   private access=inject(GuestAccess);
   private route=inject(ActivatedRoute);
-  readonly id=this.route.snapshot.paramMap.get('id')!;
+  id=this.route.snapshot.paramMap.get('id')!;
+  private revision=0;
   readonly admin=!!this.route.snapshot.data['admin'];
   readonly busy=signal(false);
   readonly data=signal<HotelDetail|null>(null);
@@ -65,15 +69,25 @@ export default class Detail {
   reject=false;
   reason='';
 
-  constructor() { void this.load(); }
+  constructor() {
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(params=>{
+      this.id=params.get('id') ?? this.id;
+      this.reason='';
+      this.reject=false;
+      void this.load();
+    });
+  }
 
   async load() {
+    const revision=++this.revision;
     this.error.set('');
     this.busy.set(true);
     this.data.set(null);
-    try { this.data.set(await firstValueFrom(this.api.hotelDetail(this.id))); }
-    catch (e) { this.fail(e); }
-    finally { this.busy.set(false); }
+    try {
+      const detail=await firstValueFrom(this.api.hotelDetail(this.id));
+      if (revision===this.revision) this.data.set(detail);
+    } catch (e) { if (revision===this.revision) this.fail(e); }
+    finally { if (revision===this.revision) this.busy.set(false); }
   }
 
   async decide() {
