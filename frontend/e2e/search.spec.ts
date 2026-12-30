@@ -35,4 +35,15 @@ test('AC-SRC-07 shared page two restores room order, filters and live totals',as
   await page.reload();
   await expect(page.locator('article')).toContainText('Hotel 11');
   await expect(page.getByRole('button',{name:'Next'})).toBeDisabled();
+  await page.route('**/api/v1/hotels/10',route=>route.fulfill({json:{profile:{id:'10',name:'Hotel 11'},gallery:[]}}));
+  await page.route('**/api/v1/hotels/10/reviews*',route=>route.fulfill({json:{items:[]}}));
+  await page.route('**/api/v1/hotels/10/availability*',route=>route.fulfill({json:[]}));
+  await page.getByRole('link',{name:'View details'}).click();
+  await expect(page).toHaveURL(/\/hotels\/10\?/);
+  await expect(page.getByRole('heading',{name:'Hotel 11',level:1})).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/search\?/);
+  await expect(page.locator('article')).toContainText('Hotel 11');
+  expect(new URL(page.url()).searchParams.get('page')).toBe('1');
+  await expect(page.getByLabel('Maximum total')).toHaveValue('15000.00');
 });

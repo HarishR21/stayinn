@@ -447,8 +447,10 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
     await guest.getByLabel('Check-in').fill(start.toISOString().slice(0,10));
     await guest.locator('summary').click();
     await button(guest,'Add room').click();
-    await guest.getByLabel('Adults').last().fill('0');
-    await guest.getByLabel('Children').last().fill('1');
+    const secondRoom=guest.getByRole('group',{name:'Room 2',exact:true});
+    await secondRoom.getByLabel('Adults').fill('0');
+    await secondRoom.getByLabel('Children').fill('1');
+    await expect(guest.locator('summary')).toContainText('2 rooms · 3 guests');
     await button(guest,'Search hotels').click();
     const card=guest.locator('article');
     await expect(card).toContainText('Standard');
@@ -474,6 +476,29 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
     await guest.goBack();
     await expect(guest).toHaveURL(shared);
     await expect(card).toContainText('7364.66');
+    await test.step('TC-US05-02 Inspect the gallery and select the last Standard manually',async()=>{
+      await guest.getByRole('link',{name:'View details'}).click();
+      await expect(guest.getByText('No guest reviews yet.')).toBeVisible();
+      await expect(guest.locator('aside#summary')).toContainText('Select a room type');
+      const enlarge=guest.getByRole('button',{name:/Enlarge .* photo/}).first();
+      await enlarge.click();
+      await expect(guest.getByRole('dialog')).toBeVisible();
+      await guest.keyboard.press('Escape');
+      await button(guest,'Select Standard for room 1').click();
+      await expect(button(guest,'Remove Standard for room 1')).toBeVisible();
+      await expect(button(guest,'Select Standard for room 2')).toHaveCount(0);
+      await button(guest,'Select Suite for room 2').click();
+      await expect(guest.locator('#summary')).toContainText('7364.66');
+      await guest.locator('#summary summary').first().click();
+      await expect(guest.locator('#summary details').first()).toContainText('2075.09');
+      await fits(guest);
+      await guest.locator('stay-picker').getByLabel('Adults').first().fill('9');
+      await expect(guest.locator('stay-picker [role=alert]')).toContainText('Sold out');
+      await expect(guest.locator('#summary')).not.toContainText('7364.66');
+      await guest.getByRole('link',{name:'Back to results'}).click();
+      await expect(card).toContainText('7364.66');
+      await guest.setViewportSize({width:360,height:850});
+    });
     await button(page,'Edit room D-007').click();
     await page.getByLabel('Active room',{exact:true}).uncheck();
     page.once('dialog',d=>d.accept());
@@ -488,4 +513,81 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
   });
   await visitor.dispose();
   await admin.close();
+});
+
+test('TC-US05-02 Restore an exact stay after registration and password login',async({browser,request})=>{
+  test.skip(process.env.STAYINN_HOTEL_TEST!=='1','Use the isolated hotel journey data.');
+  test.setTimeout(180000);
+  // The preceding hotel journey leaves five Suites available in its unique destination.
+  const cities=await (await request.get('/api/v1/cities?search=Bay%20City&size=50')).json();
+  const start=new Date(Date.now()+14*86400000);
+  const date=(offset:number)=>new Date(start.getTime()+offset*86400000).toISOString().slice(0,10);
+  const checkIn=date(0),checkOut=date(2);
+  let hotel='';
+  let search='';
+  for(const city of cities.items.sort((a:any,b:any)=>b.createdAt.localeCompare(a.createdAt))){
+    const params=new URLSearchParams({cityId:city.id,checkIn,checkOut});
+    params.append('room','2,0');
+    params.append('room','0,1');
+    const response=await request.get('/api/v1/hotels?'+params);
+    const card=(await response.json()).items?.find((item:any)=>item.recommendation.every((r:any)=>r.name==='Suite'));
+    if(card){
+      hotel=card.hotelId;
+      search=params.toString();
+      break;
+    }
+  }
+  expect(hotel).toBeTruthy();
+  const email=randomUUID()+'@example.test',password=randomUUID()+'Aa1!';
+  const availability='/api/v1/hotels/'+hotel+'/availability?'+search;
+  const before=await (await request.get(availability)).json();
+  for(const register of [true,false]) {
+    const guest=await browser.newPage({baseURL:'https://localhost:8444'});
+    const button=(name:string)=>guest.getByRole('button',{name,exact:true});
+    await guest.goto('/hotels/'+hotel+'?'+search);
+    await button('Select Suite for room 1').click();
+    await expect(button('Remove Suite for room 1')).toBeVisible();
+    await button('Select Suite for room 2').click();
+    const summary=guest.locator('#summary');
+    await expect(summary).toContainText('Stay total');
+    const total=await summary.locator('.total h3').innerText();
+    await guest.getByLabel('Check-out',{exact:true}).fill(date(3));
+    await expect(summary).toContainText(date(3));
+    await expect(summary.locator('.total h3')).not.toHaveText(total);
+    await guest.getByLabel('Check-out',{exact:true}).fill(checkOut);
+    await expect(summary.locator('.total h3')).toHaveText(total);
+    await button(register?'Register to continue':'Sign in to continue').click();
+    await guest.getByLabel('Email address').fill(email);
+    await guest.locator('#password').fill(password);
+    if(register){
+      await guest.getByLabel('Full name').fill('Review Guest');
+      await guest.getByLabel('Mobile number').fill('0123456789');
+      await guest.getByLabel('Confirm password').fill(password);
+      await button('Send verification code').click();
+      let code='';
+      await expect.poll(async()=>{
+        const mail='http://localhost:8026/api/v1';
+        const result=await guest.request.get(mail+'/search',{params:{query:'to:'+email}});
+        const item=(await result.json()).messages[0];
+        if(!item) return false;
+        const message=await (await guest.request.get(mail+'/message/'+item.ID)).json();
+        code=message.Text.match(/\b[0-9]{6}\b/)?.[0]??'';
+        return code.length===6;
+      },{timeout:45000}).toBe(true);
+      await guest.getByLabel('Verification code',{exact:true}).fill(code);
+      await button('Verify and create account').click();
+    } else {
+      await button('Sign in').click();
+    }
+    await expect(summary).toContainText('Review your stay');
+    await expect(summary).toContainText('Room 2 · Suite');
+    await expect(summary).toContainText('0 adults · 1 children');
+    await expect(summary.locator('.total h3')).toHaveText(total);
+    await expect(summary).toContainText('No booking has been created');
+    expect(await guest.evaluate(()=>sessionStorage.getItem('stayinn.pendingStay'))).toBeNull();
+    await button('Recheck price').click();
+    await expect(summary).toContainText('Review your stay');
+    await guest.close();
+  }
+  expect(await (await request.get(availability)).json()).toEqual(before);
 });
