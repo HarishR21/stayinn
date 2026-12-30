@@ -24,6 +24,7 @@ public class Cancellation {
     record Stay(UUID bookingId,UUID guestId,UUID hotelId,UUID ownerId,String reference,String state,int version,
                 LocalDate arrival,String zone,Instant noShowAt,BigDecimal firstTotal,BigDecimal firstNet,
                 BigDecimal commissionRate,BigDecimal due,BigDecimal paid) {}
+    public record RefundPortion(String paymentId,String amount) {}
     public record Preview(UUID previewId,Instant expiresAt,String retained,String refund,String amountDue) {}
     record Amounts(BigDecimal retained,BigDecimal net,BigDecimal due,BigDecimal refund) {}
 

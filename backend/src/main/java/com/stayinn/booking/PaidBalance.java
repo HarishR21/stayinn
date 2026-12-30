@@ -21,4 +21,19 @@ record PaidBalance(List<Source> sources) {
     }
 
     BigDecimal available() { return collected().subtract(committed()); }
+
+    List<Cancellation.RefundPortion> allocate(BigDecimal requested) {
+        if(requested.signum()<0 || requested.compareTo(available())>0)
+            throw new IllegalArgumentException("Refund exceeds available receipts");
+        var result=new ArrayList<Cancellation.RefundPortion>();
+        var left=requested;
+        for(var source:sources) {
+            if(left.signum()==0) break;
+            var share=source.remaining().min(left);
+            if(share.signum()==0) continue;
+            result.add(new Cancellation.RefundPortion(source.paymentId,share.toPlainString()));
+            left=left.subtract(share);
+        }
+        return List.copyOf(result);
+    }
 }
