@@ -12,4 +12,6 @@ export * from './partners.service';
 import { PartnersService } from './partners.service';
 export * from './pricing.service';
 import { PricingService } from './pricing.service';
-export const APIS = [AdministrationService, AuthService, CatalogService, HotelsService, InventoryService, PartnersService, PricingService];
+export * from './search.service';
+import { SearchService } from './search.service';
+export const APIS = [AdministrationService, AuthService, CatalogService, HotelsService, InventoryService, PartnersService, PricingService, SearchService];
