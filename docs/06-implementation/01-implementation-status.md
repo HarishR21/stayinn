@@ -27,7 +27,7 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 
 ## Implementation queue
 
-**Next** Discuss US09-03 Platform reports on feature/ep09-reviews-and-reports. See SES-047.
+**Next** US09-03 Platform reports on feature/ep09-reviews-and-reports from 75f7fa2. See SES-047.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -55,7 +55,8 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US08-03 | Done | TC-US08-03 and combined EP-08 verification passed. See SES-044. |
 | US09-01 | Done | V23, API-REV-01/02, discovery ratings, My Trips and TC-US09-01 verified. See SES-046. |
 | US09-02 | Done | API-COM-01/02, audit history, Partner delivery and rate snapshots verified. See SES-047. |
-| US09-03 through US10-02 | Planned | Follow the backlog in order. |
+| US09-03 | In progress | V25 reads quoted room-nights and historical inventory. Verification pending. |
+| US10-01 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
