@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.13 |
+| Version | 1.14 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -130,6 +130,10 @@ See [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java), [
 
 [Checkout](../../frontend/src/app/features/booking/checkout.spec.ts) and [My Trips](../../frontend/src/app/features/booking/trips.spec.ts) cover eligibility, retries, state grouping and preview consent. [TC-US06-02](../../frontend/e2e/coupons.spec.ts) exercises both supported payment outcomes and cancellation. US07-01 links [PaymentHolds](../../backend/src/main/java/com/stayinn/booking/PaymentHolds.java), [Payments](../../backend/src/main/java/com/stayinn/booking/Payments.java) and [Refunds](../../backend/src/main/java/com/stayinn/booking/Refunds.java) to API-PAY-01 through 03. See [RazorpayTests](../../backend/src/test/java/com/stayinn/booking/RazorpayTests.java), the online cases in [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java), [payment UI tests](../../frontend/src/app/features/booking/payments.spec.ts) and [TC-US07-01](../../frontend/e2e/coupons.spec.ts). Date-change holds remain with US07-03. EP-08 supplies physical check-in and desk collection. See [verification evidence](../06-implementation/01-implementation-status.md) for the actual scope of each check.
 
+### US07-02 settlement evidence
+
+BR-REF-01 and DEC-267 link API-CAN-01/02 and API-PAY-03 to [PaidBalance](../../backend/src/main/java/com/stayinn/booking/PaidBalance.java), V18 and [SettlementTests](../../backend/src/test/java/com/stayinn/booking/SettlementTests.java). For AC-CAN-01 through 04 see [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) settlementWeekendRequiresFreshConsent, settlementTwoRoomsWholeStayOnly, bookingCancellationTimeBoundaries, settlementDeskExactlyOneDayBeforeArrival and bookingAllTripGroupsAndZeroCancellation. For AC-PAY-01/02 see settlementPriorObligationsAndChangedSource, settlementConcurrentCancellationAndReplay, settlementRetryWithEarlierRefund and onlineExpiryRacesCaptureAndRecovery. [TC-US07-02](../../frontend/e2e/coupons.spec.ts) checks the provider-backed Guest journey. See [execution evidence](../06-implementation/01-implementation-status.md).
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -149,3 +153,4 @@ See [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java), [
 | 1.11 | 2026-12-30 | Harish R | Trace coupon controls, Guest previews and dependent booking checks. |
 | 1.12 | 2026-12-30 | Harish R | Trace Guest booking, settlement, cancellation, missed arrivals and shared scenarios. |
 | 1.13 | 2026-12-30 | Harish R | Trace US07-01 payment, expiry and refund checks. |
+| 1.14 | 2026-12-30 | Harish R | Trace US07-02 settlement and retry verification. |

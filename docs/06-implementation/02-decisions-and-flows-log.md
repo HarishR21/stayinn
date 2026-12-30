@@ -273,6 +273,7 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | DEC-264 | 2026-12-30 | Booked capacities | Under DEC-063 and BR-INV-05, BookingInventory.sell copies maxOccupancy, maxAdults and maxChildren from the locked type into each new room_commitment.snapshot. Keep actual party counts in their own columns. | Later edits cannot change the agreed limits. Leave historical snapshots without these keys unchanged because current limits may differ from the original ones. |
 | DEC-265 | 2026-12-30 | Online payment | Use Razorpay Standard Web Checkout with external Test Mode keys, verified server-side capture and scheduled reconciliation for interrupted checkouts. | Preserve the original ten-minute deadline under DEC-095. |
 | DEC-266 | 2026-12-30 | Late capture | Extend DEC-115 to pending cancellations. Record each unapplied receipt and request a full refund once. | Never restore a terminal booking or its resources. |
+| DEC-267 | 2026-12-30 | Refund allocation | Return excess to the latest applied payment first, up to its remaining uncommitted amount. Continue to older payments until fully allocated. | Preserve exact per-payment settlement and support later top-ups without charging or refunding twice. |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 

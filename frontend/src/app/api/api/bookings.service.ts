@@ -51,7 +51,7 @@ export class BookingsService extends BaseService {
 
     /**
      * API-CAN-02 Accept an exact cancellation preview
-     * Send previewId and consent&#x3D;true. A stale preview requires fresh consent. Replaying a successful cancellation returns the same trip.
+     * Send previewId and consent&#x3D;true. A change in receipt allocation, balance or charge requires fresh consent. Replaying a successful cancellation returns the same trip.
      * @endpoint post /api/v1/bookings/{bookingId}/cancel
      * @param bookingId
      * @param cancelStay
@@ -313,6 +313,7 @@ export class BookingsService extends BaseService {
 
     /**
      * API-PAY-03 Read own payment attempts and linked refunds
+     * Each receipt includes all refund obligations newest first. The scalar refund fields describe the latest one. Failed obligations remain committed.
      * @endpoint get /api/v1/bookings/{bookingId}/payments
      * @param bookingId
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -368,7 +369,7 @@ export class BookingsService extends BaseService {
 
     /**
      * API-CAN-01 Preview whole-stay cancellation
-     * Returns the charge, refund and due amount. Valid for five minutes subject to the arrival cutoff and unchanged settlement.
+     * Returns the locked charge, collected funds, committed refunds, latest-first refund portions and outstanding debt. Valid for five minutes subject to the arrival cutoff and unchanged settlement.
      * @endpoint get /api/v1/bookings/{bookingId}/cancellation-preview
      * @param bookingId
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.

@@ -19,12 +19,21 @@ public class Trips {
     private final Clock clock;
     public record Trip(UUID bookingId,String bookingReference,String hotelName,LocalDate checkIn,LocalDate checkOut,
                        String state,String totalPrice,String amountDue,String method,Instant createdAt,Instant expiresAt,
-                       boolean canCancel,String email,BookingInput selection,StayQuote quote) {}
+                       boolean canCancel,String email,BookingInput selection,StayQuote quote,
+                       String collected,String refundCommitted,String refunded,String retainedCharge) {}
     public record TripPage(List<Trip> items,int page,int size,long totalElements) {}
     private static final Map<String,List<String>> GROUPS=Map.of(
         "PENDING",List.of("PENDING_PAYMENT"),"UPCOMING",List.of("CONFIRMED"),"ACTIVE",List.of("CHECKED_IN"),
         "PAST",List.of("CHECKED_OUT"),"OTHERS",List.of("CANCELLED","EXPIRED","NO_SHOW"));
     private static final String OWNED=" from booking b join booked_stay s on b.id=s.booking_id where b.guest_id=:guest ";
+
+    private static final String SELECT="""
+        select b.*,s.*,
+            (select coalesce(sum(amount),0.00) from payment_receipt where booking_id=b.id and applied) collected,
+            (select coalesce(sum(committed),0.00) from payment_receipt where booking_id=b.id and applied) refund_committed,
+            (select coalesce(sum(r.amount),0.00) from payment_refund r join payment_receipt p using(payment_id)
+                where p.booking_id=b.id and p.applied and r.status='PROCESSED') refunded
+        """;
 
     private Trip map(java.sql.ResultSet rs,int index) throws java.sql.SQLException {
         var expires=rs.getTimestamp("expires_at");
@@ -34,11 +43,12 @@ public class Trips {
             rs.getString("total"),rs.getString("due"),rs.getString("method"),rs.getTimestamp("created_at").toInstant(),
             expires==null?null:expires.toInstant(),(state.equals("PENDING_PAYMENT")&&clock.instant().isBefore(expires.toInstant()))||state.equals("CONFIRMED")&&clock.instant().isBefore(rs.getTimestamp("no_show_at").toInstant()),
             rs.getString("email"),json.readValue(rs.getString("request_body"),BookingInput.class),
-            json.readValue(rs.getString("quote"),StayQuote.class));
+            json.readValue(rs.getString("quote"),StayQuote.class),rs.getString("collected"),rs.getString("refund_committed"),
+            rs.getString("refunded"),rs.getString("retained_charge"));
     }
 
     public Trip detail(UUID guest,UUID id) {
-        return db.sql("select b.*,s.*"+OWNED+" and b.id=:id").param("guest",guest).param("id",id)
+        return db.sql(SELECT+OWNED+" and b.id=:id").param("guest",guest).param("id",id)
             .query(this::map).optional().orElseThrow(()->new AuthFailure(404,"RESOURCE_NOT_FOUND"));
     }
 
@@ -50,7 +60,7 @@ public class Trips {
         var params=Map.of("guest",guest,"states",states);
         var count=db.sql("select count(*)"+filter).params(params).query(Long.class).single();
         var order=group.equals("UPCOMING")?"arrival asc":"created_at desc";
-        var items=db.sql("select b.*,s.*"+filter+" order by "+order+",b.id limit 10 offset :offset")
+        var items=db.sql(SELECT+filter+" order by "+order+",b.id limit 10 offset :offset")
             .params(params).param("offset",10L*page).query(this::map).list();
         return new TripPage(items,page,10,count);
     }

@@ -67,16 +67,38 @@ public class Payments {
     }
 
 
+    public record RefundDetail(UUID refundId,String paymentId,String providerId,String amount,String status,
+                               String reason,String failure,Instant createdAt,Instant updatedAt) {}
     public record PaymentEntry(UUID attemptId,String orderId,String status,String amount,Instant createdAt,String failure,
-                               String paymentId,UUID refundId,String refundAmount,String refundStatus,String refundReason) {}
+                               String paymentId,Boolean applied,List<RefundDetail> refunds,
+                               UUID refundId,String refundAmount,String refundStatus,String refundReason) {}
+    record CollectionRow(UUID attemptId,String orderId,String status,String amount,Instant createdAt,String failure,
+                         String paymentId,Boolean applied) {}
 
+    @org.springframework.transaction.annotation.Transactional(readOnly=true,
+        isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public List<PaymentEntry> history(UUID booking) {
-        return db.sql("""
+        var rows=db.sql("""
             select a.id attempt_id,a.order_id,a.status,a.amount::text amount,a.created_at,a.failure,
-                   p.payment_id,r.id refund_id,r.amount::text refund_amount,r.status refund_status,r.reason refund_reason
+                   p.payment_id,p.applied
             from payment_attempt a left join payment_receipt p on a.id=p.attempt_id
-            left join payment_refund r using(payment_id) where a.booking_id=? order by a.created_at desc
-            """).param(booking).query(PaymentEntry.class).list();
+            where a.booking_id=? order by a.created_at desc,a.id desc
+            """).param(booking).query(CollectionRow.class).list();
+        var byPayment=new HashMap<String,List<RefundDetail>>();
+        var details=db.sql("""
+            select r.id refund_id,r.payment_id,r.provider_id,r.amount::text amount,r.status,r.reason,r.failure,
+                   r.created_at,r.updated_at from payment_refund r join payment_receipt p using(payment_id)
+            where p.booking_id=? order by r.created_at desc,r.id desc
+            """).param(booking).query(RefundDetail.class).list();
+        for(var detail:details) byPayment.computeIfAbsent(detail.paymentId,k->new ArrayList<>()).add(detail);
+        return rows.stream().map(row->{
+            var portions=byPayment.getOrDefault(row.paymentId,List.of());
+            // Existing clients read the latest refund from the original scalar fields.
+            var latest=portions.isEmpty()?null:portions.getFirst();
+            return new PaymentEntry(row.attemptId,row.orderId,row.status,row.amount,row.createdAt,row.failure,
+                row.paymentId,row.applied,portions,latest==null?null:latest.refundId,latest==null?null:latest.amount,
+                latest==null?null:latest.status,latest==null?null:latest.reason);
+        }).toList();
     }
 
     public record Evidence(@jakarta.validation.constraints.NotBlank String orderId,

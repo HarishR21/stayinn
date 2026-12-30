@@ -27,4 +27,8 @@ export interface Trip {
     email?: string;
     selection?: BookingInput;
     quote?: StayQuote;
+    collected?: string;
+    refundCommitted?: string;
+    refunded?: string;
+    retainedCharge?: string;
 }

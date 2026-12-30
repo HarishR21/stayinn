@@ -64,6 +64,8 @@ export * from './rateNight';
 export * from './ratePreview';
 export * from './reactivation';
 export * from './receipt';
+export * from './refundDetail';
+export * from './refundPortion';
 export * from './refusal';
 export * from './registrationInput';
 export * from './rejection';

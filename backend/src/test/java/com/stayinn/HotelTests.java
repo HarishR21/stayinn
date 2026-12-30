@@ -68,6 +68,9 @@ class HotelTests {
             insert into partner_profile(account_id,application_id,business_name,submitted_at,review_status)
             values (?,?,'Partner business',now(),'APPROVED')
             """).params(id,UUID.randomUUID()).update();
+        return signInAgain(address);
+    }
+    Cookie signInAgain(String address) throws Exception {
         return mvc.perform(post(root+"sessions/password").with(csrf()).contentType("application/json")
             .content(json.writeValueAsBytes(Map.of("email",address,"password",password))))
             .andExpect(status().isOk()).andReturn().getResponse().getCookie("SESSION");
@@ -665,6 +668,192 @@ class HotelTests {
         assertEquals("PROCESSED",payments.history(id).getFirst().refundStatus());
     }
 
+    @Test void settlementWeekendRequiresFreshConsent() throws Exception {
+        var zone=ZoneId.of("Asia/Kolkata");
+        var friday=arrival.plusDays(4);
+        var cutoff=friday.atTime(12,0).atZone(zone).toInstant().minusSeconds(86400);
+        time=Clock.fixed(cutoff.minusSeconds(86400),zone);
+        setupBooking();
+        db.sql("update room_type set base_price=6000 where id=?").param(unit).update();
+        for(long i=1;i<10;i++) inventory.room(owner,property,null,new RoomEdit(i,unit,"10"+i,null,true));
+        int[] sold={9,8,4};
+        for(int i=0;i<sold.length;i++)
+            db.sql("update nightly_inventory set sold=? where type_id=? and stay_date=?")
+                .params(sold[i],unit,friday.plusDays(i)).update();
+        var code=UUID.randomUUID().toString().substring(0,12);
+        coupons.create(admin,code,new com.stayinn.coupon.CouponTerms(
+            com.stayinn.coupon.CouponTerms.Kind.PERCENT,"5","1500",null,null,null,null,1,1),true);
+        var id=pending(checkout(friday,3,code));
+        receive(attempt(id,"captured"));
+        time=Clock.fixed(cutoff.minusSeconds(1),zone);
+        var free=cancellation.preview(buyer,id);
+        assertEquals("22688.28",free.refund());
+        time=Clock.fixed(cutoff,zone);
+        assertEquals("PREVIEW_STALE",assertThrows(AuthFailure.class,
+            ()->cancellation.cancel(buyer,id,free.previewId())).getMessage());
+        assertEquals("CONFIRMED",trips.detail(buyer,id).state());
+        var late=cancellation.preview(buyer,id);
+        assertEquals("9281.88",late.retained());
+        assertEquals("13406.40",late.refund());
+        cancellation.cancel(buyer,id,late.previewId());
+        var trip=trips.detail(buyer,id);
+        assertEquals(late.retained(),trip.retainedCharge());
+        assertEquals(late.refund(),trip.refundCommitted());
+        assertEquals("0.00",trip.refunded());
+    }
+
+    @Test void settlementPriorObligationsAndChangedSource() throws Exception {
+        setupBooking();
+        var id=pending(checkout(arrival,2,null));
+        receive(attempt(id,"captured"));
+        var old=payments.history(id).getFirst().paymentId();
+        var original=cancellation.preview(buyer,id);
+        // Represent a later top-up without exposing a date-change action in this story.
+        var second=UUID.randomUUID();
+        var newer="pay_"+second.toString().replace("-","");
+        db.sql("""
+            insert into payment_attempt(id,booking_id,amount,status,created_at,updated_at)
+            values (?,?,2000,'CAPTURED',now(),now())
+            """).params(second,id).update();
+        db.sql("""
+            insert into payment_receipt(payment_id,attempt_id,booking_id,amount,applied,received_at,stay_version)
+            values (?,?,?,2000,true,now()+interval '1 day',3)
+            """).params(newer,second,id).update();
+        db.sql("""
+            insert into payment_refund(id,payment_id,amount,reason,status,created_at,updated_at)
+            values (?,?,2000,'CHANGE','PROCESSED',now(),now())
+            """).params(UUID.randomUUID(),old).update();
+        var revised=cancellation.preview(buyer,id);
+        assertEquals(original.refund(),revised.refund());
+        assertEquals("2000.00",revised.previouslyCommitted());
+        assertEquals("13200.00",revised.collected());
+        assertEquals(newer,revised.portions().getFirst().paymentId());
+        assertEquals("2000.00",revised.portions().getFirst().amount());
+        assertEquals("9200.00",revised.portions().getLast().amount());
+        assertEquals("PREVIEW_STALE",assertThrows(AuthFailure.class,
+            ()->cancellation.cancel(buyer,id,original.previewId())).getMessage());
+        cancellation.cancel(buyer,id,revised.previewId());
+        cancellation.cancel(buyer,id,revised.previewId());
+        var history=payments.history(id);
+        assertEquals(2,history.size());
+        assertEquals(3,history.stream().mapToInt(p->p.refunds().size()).sum());
+        assertEquals("13200.00",trips.detail(buyer,id).refundCommitted());
+        assertEquals("2000.00",trips.detail(buyer,id).refunded());
+        assertEquals(0,count("select sum(sold) from nightly_inventory where type_id=?",unit));
+        mvc.perform(get(root+"bookings/"+id+"/payments").cookie(customer))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test void settlementTwoRoomsWholeStayOnly() throws Exception {
+        customer=login(buyer,"GUEST","ACTIVE");
+        property=submissions.submit(owner,null,input(List.of("upload:0"),
+            List.of(type("Standard","101",2),type("Deluxe","102",4)),null),List.of(photo())).hotelId();
+        reviews.decide(admin,property,0,null);
+        var types=db.sql("select id from room_type where hotel_id=? order by name desc")
+            .param(property).query(UUID.class).list();
+        unit=types.getFirst();
+        db.sql("update room_type set base_price=case name when 'Standard' then 2000 else 3000 end where hotel_id=?")
+            .param(property).update();
+        db.sql("insert into price_override(type_id,stay_date,price) values (?,?,1500),(?,?,1535.71)")
+            .params(unit,arrival.plusDays(1),types.getLast(),arrival.plusDays(1)).update();
+        var stay=Map.of("checkIn",arrival,"checkOut",arrival.plusDays(2),"rooms",
+            types.stream().map(type->Map.of("roomTypeId",type,"adults",1,"children",0)).toList());
+        var quote=change(customer,"hotels/"+property+"/quotes",stay).andExpect(status().isOk())
+            .andReturn().getResponse();
+        var body=checkout(arrival,2,null);
+        body.put("stay",stay);
+        body.put("quoteId",json.readTree(quote.getContentAsString()).get("quoteId").asString());
+        var id=pending(body);
+        receive(attempt(id,"captured"));
+        time=Clock.fixed(arrival.atTime(11,0).atZone(ZoneId.of("Asia/Kolkata")).toInstant(),ZoneOffset.UTC);
+        var preview=cancellation.preview(buyer,id);
+        assertEquals("9000.00",preview.collected());
+        assertEquals("5600.00",preview.retained());
+        assertEquals("3400.00",preview.refund());
+        // Advancing to arrival day expired the original booking session.
+        customer=signInAgain(buyer+"@example.test");
+        change(customer,"bookings/"+id+"/cancel",Map.of("previewId",preview.previewId(),"consent",true,
+            "roomTypeId",unit)).andExpect(status().isBadRequest());
+        assertEquals("CONFIRMED",trips.detail(buyer,id).state());
+        cancellation.cancel(buyer,id,preview.previewId());
+        assertEquals(2,count("select count(*) from room_commitment where booking_id=? and released_at is not null",id));
+        assertEquals("3400.00",payments.history(id).getFirst().refundAmount());
+    }
+
+    @Test void settlementDeskExactlyOneDayBeforeArrival() throws Exception {
+        setupBooking();
+        var id=booked(checkout(arrival,1,null));
+        var cutoff=arrival.atTime(12,0).atZone(ZoneId.of("Asia/Kolkata")).toInstant().minusSeconds(86400);
+        time=Clock.fixed(cutoff,ZoneOffset.UTC);
+        var preview=cancellation.preview(buyer,id);
+        assertEquals("0.00",preview.refund());
+        assertEquals("5600.00",preview.amountDue());
+        assertTrue(preview.portions().isEmpty());
+        cancellation.cancel(buyer,id,preview.previewId());
+        assertEquals("5600.00",trips.detail(buyer,id).amountDue());
+        assertTrue(payments.history(id).isEmpty());
+    }
+
+    @Test void settlementConcurrentCancellationAndReplay() throws Exception {
+        setupBooking();
+        var id=pending(checkout(arrival,2,null));
+        receive(attempt(id,"captured"));
+        var token=cancellation.preview(buyer,id).previewId();
+        var barrier=new CyclicBarrier(2);
+        try(var pool=Executors.newFixedThreadPool(2)) {
+            Callable<Boolean> accept=()->{
+                barrier.await(10,TimeUnit.SECONDS);
+                cancellation.cancel(buyer,id,token);
+                return true;
+            };
+            var a=pool.submit(accept);
+            var b=pool.submit(accept);
+            assertTrue(a.get()&&b.get());
+        }
+        assertEquals(1,count("select count(*) from booking_history where booking_id=? and next_state='CANCELLED'",id));
+        assertEquals(0,count("select sum(sold) from nightly_inventory where type_id=?",unit));
+        var entry=payments.history(id).getFirst();
+        assertEquals(1,entry.refunds().size());
+        assertThrows(org.springframework.dao.DataIntegrityViolationException.class,()->db.sql("""
+            insert into payment_refund(id,payment_id,amount,reason,status,created_at,updated_at)
+            values (?,?,0.01,'EXTRA','REQUESTED',now(),now())
+            """).params(UUID.randomUUID(),entry.paymentId()).update());
+        assertEquals("11200.00",trips.detail(buyer,id).refundCommitted());
+    }
+
+    @Test void settlementRetryWithEarlierRefund() throws Exception {
+        setupBooking();
+        var id=pending(checkout(arrival,2,null));
+        receive(attempt(id,"captured"));
+        var payment=payments.history(id).getFirst().paymentId();
+        var prior=UUID.randomUUID();
+        var provider="rfnd_"+UUID.randomUUID().toString().replace("-","");
+        db.sql("""
+            insert into payment_refund(id,payment_id,provider_id,amount,reason,status,created_at,updated_at)
+            values (?,?,?,100,'CHANGE','PENDING',now()-interval '1 day',now())
+            """).params(prior,payment,provider).update();
+        var preview=cancellation.preview(buyer,id);
+        assertEquals("11100.00",preview.refund());
+        cancellation.cancel(buyer,id,preview.previewId());
+        var item=payments.history(id).getFirst();
+        var amount=new java.math.BigDecimal("11100.00");
+        var result=json.valueToTree(Map.of("id","rfnd_"+payment.substring(4),"payment_id",payment,
+            "receipt",item.refundId().toString(),"currency","INR","amount",1110000,"status","processed"));
+        when(gateway.refund(payment,item.refundId(),amount))
+            .thenThrow(new com.stayinn.booking.RazorpayGateway.RefundRejected()).thenReturn(result);
+        var old=json.valueToTree(List.of(Map.of("id",provider,"payment_id",payment,"receipt",prior.toString(),
+            "currency","INR","amount",10000,"status","processed")));
+        when(gateway.refunds(payment)).thenReturn(old);
+        refunds.dispatch();
+        assertEquals("FAILED",payments.history(id).getFirst().refundStatus());
+        time=Clock.offset(time,Duration.ofMinutes(6));
+        refunds.dispatch();
+        refunds.dispatch();
+        assertEquals("11200.00",trips.detail(buyer,id).refunded());
+        assertEquals(2,payments.history(id).getFirst().refunds().size());
+        verify(gateway,times(2)).refund(payment,item.refundId(),amount);
+    }
+
     @Test void onlineNoShowAndBrowserRecovery() throws Exception {
         var zone=ZoneId.of("Asia/Kolkata");
         var friday=arrival.plusDays(4);
@@ -1121,7 +1310,7 @@ class HotelTests {
         var cutoff=arrival.atTime(23,59).atZone(zone).toInstant();
         var clock=mock(Clock.class);
         var service=new com.stayinn.booking.Cancellation(db,clock,context.getBean(com.stayinn.booking.Refunds.class),context.getBean(com.stayinn.booking.PaymentHolds.class),
-            context.getBean(com.stayinn.booking.BookingInventory.class),context);
+            context.getBean(com.stayinn.booking.BookingInventory.class),context,json);
         bookingTx.executeWithoutResult(tx->{
             when(clock.instant()).thenReturn(noon.minusSeconds(86401));
             var free=service.preview(buyer,id);

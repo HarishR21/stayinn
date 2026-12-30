@@ -30,20 +30,21 @@ public class Refunds {
         var id=UUID.randomUUID();
         var time=now();
         int rows=db.sql("""
-            insert into payment_refund(id,payment_id,amount,reason,status,created_at,updated_at)
-            select ?,payment_id,?,?,'REQUESTED',?,? from payment_receipt
-            where booking_id=? and amount>=? and ((cast(? as text) is null and applied) or payment_id=?)
-            """).params(id,amount,reason,time,time,booking,amount,payment,payment).update();
+            insert into payment_refund(id,payment_id,amount,reason,status,created_at,updated_at,stay_version)
+            select ?,p.payment_id,?,?,'REQUESTED',?,?,s.version from payment_receipt p
+            join booked_stay s using(booking_id)
+            where p.booking_id=? and p.payment_id=? and p.amount-p.committed>=?
+            """).params(id,amount,reason,time,time,booking,payment,amount).update();
         if(rows!=1) throw new IllegalStateException("Missing source payment");
-        notify(booking,"INITIATED");
+        notify(booking,id,amount,"INITIATED");
     }
 
-    private void notify(UUID booking,String state) {
+    private void notify(UUID booking,UUID refund,BigDecimal amount,String state) {
         var recipients=new ArrayList<>(db.sql("select guest_id from booking where id=?").param(booking).query(UUID.class).list());
         if(state.equals("FAILED")) recipients.addAll(db.sql("select id from account where role='ADMIN' and status='ACTIVE'")
             .query(UUID.class).list());
         outbox.enqueue("REFUND_"+state,booking,"Refund "+state.toLowerCase(Locale.ROOT),
-            "Refund status changed to "+state+".",recipients);
+            "Refund "+refund+" for INR "+amount.toPlainString()+" is "+state+".",recipients);
     }
 
     record Item(UUID id,UUID bookingId,String paymentId,BigDecimal amount,String status,String providerId) {}
@@ -72,8 +73,20 @@ public class Refunds {
         if(!first) {
             var existing=gateway.refunds(item.paymentId);
             if(!existing.isArray()) return;
-            for(var result:existing) apply(item,result);
-            if(!existing.isEmpty() || item.providerId!=null) return;
+            for(var result:existing) {
+                if(item.id.toString().equals(result.path("receipt").asString(""))) {
+                    apply(item,result);
+                    return;
+                }
+            }
+            if(item.providerId!=null) return;
+            for(var result:existing) {
+                boolean known=db.sql("""
+                    select exists(select from payment_refund where payment_id=? and id::text=? and provider_id=?)
+                    """).params(item.paymentId,result.path("receipt").asString(""),result.path("id").asString(""))
+                    .query(Boolean.class).single();
+                if(!known) return;
+            }
         }
         try {
             apply(item,gateway.refund(item.paymentId,item.id,item.amount));
@@ -83,7 +96,7 @@ public class Refunds {
                     update payment_refund set status='FAILED',failure='REQUEST_REJECTED',updated_at=?
                     where id=? and status='SUBMITTING' and provider_id is null
                     """).params(now(),item.id).update();
-                if(changed==1) notify(item.bookingId,"FAILED");
+                if(changed==1) notify(item.bookingId,item.id,item.amount,"FAILED");
             });
         }
     }
@@ -96,14 +109,16 @@ public class Refunds {
         var status=switch(result.path("status").asString("")) {
             case "processed" -> "PROCESSED";
             case "failed" -> "FAILED";
-            default -> "PENDING";
+            case "pending" -> "PENDING";
+            default -> null;
         };
+        if(status==null) return;
         tx.executeWithoutResult(s->{
             int changed=db.sql("""
                 update payment_refund set provider_id=?,status=?,failure=?,updated_at=?
                 where id=? and status<>'PROCESSED' and status<>? and (provider_id is null or provider_id=?)
                 """).params(provider,status,status.equals("FAILED")?"PROVIDER_FAILED":null,now(),item.id,status,provider).update();
-            if(changed==1 && !status.equals("PENDING")) notify(item.bookingId,status.equals("FAILED")?"FAILED":"COMPLETED");
+            if(changed==1 && !status.equals("PENDING")) notify(item.bookingId,item.id,item.amount,status.equals("FAILED")?"FAILED":"COMPLETED");
         });
     }
 }

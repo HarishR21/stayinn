@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-002 |
 | Status | Approved |
-| Version | 1.2 |
+| Version | 1.3 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01, 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -176,6 +176,8 @@ Measure the exact time remaining until 12:00 on the currently confirmed arrival 
 Use the latest accepted booking snapshot, including nightly adjustments and allocated coupon shares. Do not apply current prices. The first-night charge for a one-night stay is the whole amount. Use the revised snapshot after a successful date change.
 
 **BR-REF-01.** Before confirmation, show the exact refund, retained charge and any outstanding amount. Compare the retained charge with payments collected for this stay, accounting for previous and already committed refunds. Refund only the positive excess. Record a shortfall as amount_due. For an unpaid Pay at Hotel stay this means zero refund and either no debt or the first-night charge. The same first-night charge applies to a Pay at Hotel no-show. The Partner can mark desk payment received. A fully discounted stay has no refundable payment.
+
+**Allocation (DEC-267).** Return the refundable excess to the most recently received applied payment first. Break ties by higher stay revision and then descending payment ID. Subtract every prior refund obligation on that payment, including those awaiting delivery or retry, before assigning another portion. Never apply a late or duplicate capture to the stay. Renew cancellation consent if the source balances, charge, refund or debt change.
 
 Recheck eligibility and the preview under lock on confirmation. If the cutoff, booking version or payment balance changes the amounts, require a fresh preview and consent. Refuse an ineligible cancellation. On success cancel once, release inventory, retain consumed coupon usage, record history and initiate any refund due.
 
@@ -364,3 +366,4 @@ Authentication messages stay separate. Apply [authentication expiry and retry co
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
 | 1.1 | 2026-12-30 | Harish R | Define gallery changes and protect suspended hotel locations. |
 | 1.2 | 2026-12-30 | Harish R | Clarify prospective rates and protected prices under DEC-251 and DEC-252. |
+| 1.3 | 2026-12-30 | Harish R | Specify latest-first refund allocation and refreshed consent under DEC-267. |
