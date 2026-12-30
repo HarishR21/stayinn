@@ -245,4 +245,132 @@ class HotelTests {
             assertEquals(List.of(200,409),List.of(results.get(0).get(),results.get(1).get()).stream().sorted().toList());
         }
     }
+
+    @Autowired HotelControls controls;
+
+    ResultActions editHotel(Cookie user,UUID id,Object patch,MockMultipartFile... files) throws Exception {
+        var req=multipart(org.springframework.http.HttpMethod.PATCH,root+"hotels/"+id)
+            .file(new MockMultipartFile("metadata","metadata.json","application/json",json.writeValueAsBytes(patch)));
+        for (var file:files) req.file(file);
+        return mvc.perform(req.cookie(user).with(csrf()));
+    }
+
+    ResultActions change(Cookie user,String path,Object body) throws Exception {
+        var req=post(root+path).cookie(user).with(csrf());
+        if (body!=null) req.contentType("application/json").content(json.writeValueAsBytes(body));
+        return mvc.perform(req);
+    }
+
+    @Test void galleryChangesAreAtomicAndScoped() throws Exception {
+        var suite=new UnitType("Suite","Sea view","2500",2,2,1,List.of(shared),List.of("upload:1"),
+            List.of(new RoomNumber("101",null)));
+        var id=submissions.submit(owner,null,input(List.of("upload:0"),List.of(suite),null),List.of(photo(),photo())).hotelId();
+        var original=reviews.detail(owner,false,id).listing();
+        var room=original.types().getFirst().images().getFirst();
+        var patch=new HashMap<String,Object>(Map.of("version",1,"description","New view","amenities",List.of(),"images",original.images()));
+        editHotel(partner,id,patch).andExpect(status().isConflict());
+        reviews.decide(admin,id,0,null);
+        editHotel(reviewer,id,patch).andExpect(status().isForbidden());
+        editHotel(login(UUID.randomUUID(),"PARTNER","ACTIVE"),id,patch).andExpect(status().isNotFound());
+        for (var key:List.of("name","address","types","ownerId","phone","zone","status","commission")) {
+            patch.put(key,"Changed");
+            editHotel(partner,id,patch).andExpect(status().isBadRequest());
+            patch.remove(key);
+        }
+        for (var invalid:List.of(List.of(),List.of(room),reviews.detail(owner,false,create()).listing().images(),
+                Collections.nCopies(11,original.images().getFirst()),List.of("upload:0"))) {
+            patch.put("images",invalid);
+            editHotel(partner,id,patch).andExpect(status().isBadRequest());
+        }
+        var old=original.images().getFirst();
+        patch.put("images",List.of("upload:0",old));
+        editHotel(partner,id,patch,photo()).andExpect(status().isNoContent());
+        var edited=reviews.detail(owner,false,id);
+        assertEquals("New view",edited.listing().description());
+        assertTrue(edited.listing().amenities().isEmpty());
+        assertEquals(original.types(),edited.listing().types());
+        assertEquals("APPROVED",edited.hotel().status());
+        assertEquals(2,edited.listing().images().size());
+        assertEquals(old,edited.listing().images().getLast());
+        assertEquals("HOTEL_EDITED",edited.history().getFirst().action());
+        editHotel(partner,id,patch,photo()).andExpect(status().isConflict());
+        patch.put("version",2);
+        patch.put("images",List.of(edited.hotel().cover()));
+        editHotel(partner,id,patch).andExpect(status().isNoContent());
+        mvc.perform(get(root+"images/"+old).cookie(reviewer)).andExpect(status().isNotFound());
+        mvc.perform(get(root+"images/"+room)).andExpect(status().isOk());
+        assertEquals(180,count("select count(*) from nightly_inventory n join room_type t on n.type_id=t.id where hotel_id=?",id));
+        patch.put("version",3);
+        patch.put("images",List.of("upload:0"));
+        doThrow(new java.io.IOException()).when(storage).put(anyString(),anyString(),any(),anyLong());
+        editHotel(partner,id,patch,photo()).andExpect(status().isServiceUnavailable());
+        assertEquals(edited.hotel().cover(),reviews.detail(owner,false,id).hotel().cover());
+    }
+
+    @Test void suspensionProtectsSalesAndKeepsOperationalData() throws Exception {
+        UUID id=create();
+        String prefix="hotels/"+id;
+        var decision=Map.of("version",1,"reason","  Repairs  ");
+        change(reviewer,prefix+"/suspend",decision).andExpect(status().isConflict());
+        reviews.decide(admin,id,0,null);
+        String image=root+"images/"+reviews.detail(owner,false,id).hotel().cover();
+        change(partner,prefix+"/suspend",decision).andExpect(status().isForbidden());
+        change(reviewer,prefix+"/suspend",Map.of("version",1,"reason","     ")).andExpect(status().isBadRequest());
+        change(reviewer,prefix+"/suspend",decision).andExpect(status().isNoContent());
+        change(reviewer,prefix+"/suspend",decision).andExpect(status().isConflict());
+        assertEquals(0,count("select count(*) from sellable_hotel where id=?",id));
+        mvc.perform(get(image)).andExpect(status().isNotFound());
+        mvc.perform(get(image).cookie(partner)).andExpect(status().isOk());
+        mvc.perform(get(image).cookie(reviewer)).andExpect(status().isOk());
+        var detail=reviews.detail(owner,false,id);
+        assertEquals("Repairs",detail.hotel().reason());
+        editHotel(partner,id,new HotelControls.HotelPatch(2L,"Repainting",List.of(shared),detail.listing().images()))
+            .andExpect(status().isNoContent());
+        assertEquals("Repairs",reviews.detail(owner,false,id).hotel().reason());
+        assertThrows(AuthFailure.class,()->cities.edit(admin,city,new CityService.CityPatch(0L,"Rename",null,null)));
+        cities.deactivate(admin,city,new CityService.CityVersion(0L));
+        var restore=Map.of("version",3,"remarks","  Open  ");
+        change(partner,prefix+"/reactivate",restore).andExpect(status().isForbidden());
+        change(reviewer,prefix+"/reactivate",restore).andExpect(status().isConflict());
+        cities.edit(admin,city,new CityService.CityPatch(1L,null,null,true));
+        change(reviewer,prefix+"/reactivate",restore).andExpect(status().isNoContent());
+        change(reviewer,prefix+"/reactivate",restore).andExpect(status().isConflict());
+        assertEquals("Open",reviews.detail(owner,false,id).history().getFirst().reason());
+        assertEquals(1,count("select count(*) from sellable_hotel where id=?",id));
+        assertEquals(4,count("select count(*) from notification_delivery d join notification_event e on e.id=d.event_id where target_id=? and event_type in ('HOTEL_SUSPENDED','HOTEL_REACTIVATED')",id));
+        mvc.perform(get(image)).andExpect(status().isOk());
+    }
+
+    @Test void accountDeactivationSuspendsOnlyApprovedProperties() throws Exception {
+        UUID first=create(),second=create(),pending=create(),rejected=create(),paused=create();
+        for (var id:List.of(first,second,paused)) reviews.decide(admin,id,0,null);
+        controls.suspend(admin,paused,new HotelControls.Suspension(1L,"Repairs"));
+        reviews.decide(admin,rejected,0,"Clarify address");
+        String prefix="users/"+owner;
+        change(partner,prefix+"/deactivate",Map.of("currentPassword","wrong")).andExpect(status().isBadRequest());
+        assertEquals(2,count("select count(*) from sellable_hotel where owner_id=?",owner));
+        change(partner,prefix+"/deactivate",Map.of("currentPassword",password)).andExpect(status().isNoContent());
+        for (var id:List.of(first,second,paused)) assertEquals("SUSPENDED",reviews.detail(admin,true,id).hotel().status());
+        assertEquals("Repairs",reviews.detail(admin,true,paused).hotel().reason());
+        assertEquals("PENDING_APPROVAL",reviews.detail(admin,true,pending).hotel().status());
+        assertEquals("REJECTED",reviews.detail(admin,true,rejected).hotel().status());
+        assertEquals(2,count("select count(*) from hotel_history where actor_id=? and actor_type='PARTNER' and action='HOTEL_SUSPENDED'",owner));
+        assertThrows(AuthFailure.class,()->reviews.decide(admin,pending,0,null));
+        assertThrows(AuthFailure.class,()->controls.reactivate(admin,first,new HotelControls.Reactivation(2L,null)));
+        change(reviewer,prefix+"/reactivate",null).andExpect(status().isNoContent());
+        assertEquals(0,count("select count(*) from sellable_hotel where owner_id=?",owner));
+        controls.reactivate(admin,first,new HotelControls.Reactivation(2L,null));
+        change(reviewer,prefix+"/deactivate",Map.of("reason","Partner request")).andExpect(status().isNoContent());
+        assertEquals(0,count("select count(*) from sellable_hotel where owner_id=?",owner));
+        assertEquals(1,count("select count(*) from hotel_history where hotel_id=? and actor_type='ADMIN' and action='HOTEL_SUSPENDED'",first));
+    }
+
+    @Test void editAndSuspensionSerializeOnOneRevision() throws Exception {
+        UUID id=create();
+        reviews.decide(admin,id,0,null);
+        var row=reviews.detail(owner,false,id).listing();
+        race(()->controls.edit(owner,id,new HotelControls.HotelPatch(1L,"Edited",List.of(),row.images()),List.of()),
+            ()->controls.suspend(admin,id,new HotelControls.Suspension(1L,"Repairs")));
+        assertEquals(3,reviews.detail(admin,true,id).history().size());
+    }
 }
