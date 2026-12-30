@@ -21,12 +21,14 @@ class HotelHistory {
     @Transactional(propagation=Propagation.MANDATORY)
     public void record(HotelSubmission.Change change) {
         boolean submission=change.action().endsWith("SUBMITTED");
+        String role=db.sql("select role from account where id=?").param(change.actor()).query(String.class).single();
         UUID owner=db.sql("""
             insert into hotel_history(hotel_id,version,actor_id,actor_type,occurred_at,action,from_status,to_status,reason,snapshot)
             select id,version,?,?,?,?,?,status,?,profile from hotel where id=?
             returning (select owner_id from hotel where id=hotel_history.hotel_id)
-            """).params(change.actor(),submission ? "PARTNER" : "ADMIN",Timestamp.from(clock.instant()),
+            """).params(change.actor(),role,Timestamp.from(clock.instant()),
                 change.action(),change.from(),change.reason(),change.hotel()).query(UUID.class).single();
+        if (change.action().equals("HOTEL_EDITED")) return;
         var recipients=new ArrayList<UUID>();
         recipients.add(owner);
         if (submission) recipients.addAll(db.sql("select id from account where role='ADMIN' and status='ACTIVE'")
