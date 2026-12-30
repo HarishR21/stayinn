@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.5 |
+| Version | 1.6 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -100,6 +100,10 @@ See [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java), [
 
 [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java), [hotel UI tests](../../frontend/src/app/features/hotel/hotel.spec.ts) and [TC-US03-04](../../frontend/e2e/hotel.spec.ts) cover approved and suspended gallery edits, switching, Admin controls and account dependencies. Recheck discovery in US05-01, concurrent booking and deactivation in US06-02, and existing stays in US07-03.
 
+### US04-01 verification scope
+
+[HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) exercises API-INV-01 to 06, API-HTL-10, AC-INV-01, gallery validation and commitment fixtures. [RoomScheduleTests](../../backend/src/test/java/com/stayinn/inventory/RoomScheduleTests.java) covers continuity. [Management tests](../../frontend/src/app/features/inventory/management.spec.ts) and [TC-US04-01](../../frontend/e2e/hotel.spec.ts) exercise editing, occupancy suggestions and transfer counts. Repeat AC-BKG-01 in US05-01 and US06-02. See implementation status for AC-NFR-05 fixture limits and real allocation dependencies.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -111,3 +115,4 @@ See [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java), [
 | 1.3 | 2026-12-30 | Harish R | Trace catalog checks and real hotel dependencies. |
 | 1.4 | 2026-12-30 | Harish R | Trace hotel review, inventory, upload and dependent booking checks. |
 | 1.5 | 2026-12-30 | Harish R | Trace hotel controls and owner gallery verification. |
+| 1.6 | 2026-12-30 | Harish R | Trace room management tests and deferred integrations. |

@@ -23,11 +23,11 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs and hotel controls verified locally | Inventory management, other features, seed and hosting pending. |
+| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls and room management verified locally | Calendar, maintenance, overrides, other features, seed and hosting pending. |
 
 ## Implementation queue
 
-**In progress** US04-01 Room management on feature/ep04-inventory-and-rates from 1835003. Harish R approved DEC-247 and DEC-248. Verification pending.
+**Next for discussion** US04-02 Availability and maintenance on feature/ep04-inventory-and-rates. EP-04 remains open.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -40,6 +40,7 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US03-02 | Done | TC-US03-02 passed locally. Live AC-CAT-01 dependencies verified in US03-03. See SES-027. |
 | US03-03 | Done | TC-US03-03 and AC-HTL-01 passed locally. See SES-028 and shared acceptance checks below. |
 | US03-04 | Done | TC-US03-04 passed. EP-03 verified locally. See SES-029 and the remaining shared scenarios below. |
+| US04-01 | Done | TC-US04-01 passed locally. See SES-030 and the remaining shared scenarios below. |
 | US04-02 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
@@ -139,3 +140,12 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - Frontend npm run api:generate, npm run api:check, npm run build and npm test -- --watch=false --coverage passed. 46/46 tests and 1333/1425 business lines (93.54%). features/hotel/hotel.spec.ts covers late responses, switching, stale revisions, allowed edit fields, duplicate decisions, unsaved changes and session loss.
 - Local Compose rebuild and infrastructure/deploy.ps1 -SmokeOnly passed all four HTTPS probes. Chromium npx playwright test with --workers=1 passed 7 normal tests including TC-US03-01 and 2 isolated tests for TC-US03-02 and TC-US03-03 with the TC-US03-04 step in frontend/e2e/hotel.spec.ts. Verified real MinIO uploads and deletion using repository originals, denied public reads during suspension, restored visibility, multi-property selection, email, independent account restoration, 360/768/1440 px layouts and backend restart. See README.md for the opt-in flags.
 - AC-HTL-02 and AC-AUT-04 cover the local hotel and account flows. Reuse sellable_hotel for discovery and new sales in US05-01 and US06-02. Recheck status under lock at booking time. US06-02 must enforce active reservation safeguards during deactivation, including concurrent bookings. US07-03 must exercise existing commitments during suspension. Verify desk, reviews and reports in their respective stories. Carry the AC-NFR-05 WebP and real dimension fixture checks from SES-028 into release testing.
+
+## US04-01 verification · Harish R · 2026-12-30
+
+- Branch feature/ep04-inventory-and-rates from 1835003. T01–T15 span 1f23ea9 through 7ee49ca. T16 records verification. DEC-247 and DEC-248. FR-INV-01 and FR-BKG-01, API-INV-01 to 06 and API-HTL-10. V12__room_management.sql, inventory/, hotel/InventoryManagement.java and frontend/src/app/features/inventory/.
+- backend/mvnw.cmd -B -ntp verify "-Djacoco.append=false" passed 79/79 with PostgreSQL Testcontainers. scripts/Measure-BackendCoverage.ps1 measured overall 1397/1450 (96.34%) and business logic 1142/1164 (98.11%). HotelTests.manageTypesNumbersAndSnapshots, inventoryAccessAndValidation, protectCommitmentsAndReallocate, competingTransfersAndReductions and holdDeadlineAndConcurrentInventory cover AC-INV-01 including fixed assignments, expired holds, rollback, ownership, counters, snapshots and concurrent writes. RoomScheduleTests checks alternating blocks, half-open dates and backtracking.
+- Frontend npm run api:generate, npm run api:check, npm run build and npm test -- --watch=false --coverage passed. 51/51 tests, 1552/1650 business lines (94.06%) including 97.29% inventory. management.spec.ts covers revision mismatches, stale responses, category defaults, filters, pagination, transfers and error states.
+- Local Compose rebuild and infrastructure/deploy.ps1 -SmokeOnly passed all four HTTPS checks. Regular Chromium suite passed 7/7 with --workers=1. The isolated catalog test passed. After ERR-021 the hotel.spec.ts rerun passed TC-US03-03, TC-US03-04 and TC-US04-01 with restarts, 360/768/1440 px layouts, real MinIO uploads (including local room-valid.png), duplicate rejection, both transfer counts and room/type activity. Five development services healthy. Isolated stack stopped with volumes preserved.
+- AC-BKG-01 setup and occupancy checks use the shared rules and fixture stays. Repeat through live search and booking in US05-01 and US06-02. AC-NFR-05 uses existing JPEG and PNG files and PhotoLimitsTests simulated 4096/4097 axis metadata. The four local PNGs measure 1254 × 1254, 887 × 1774, 1536 × 1024 and 1774 × 887 respectively in filename order. Real WebP and exact dimension uploads remain release checks.
+- US04-02 must connect the maintenance workflow, calendar and daily horizon extension to the same locks and continuity checks. US06-02 must create and release the corresponding room_commitment rows with booking, coupon and expiry effects in one transaction. Preserve fixed assignments in US08-01. The current fixture checks do not verify those future integrations.

@@ -174,6 +174,14 @@ The smoke script checks local HTTPS only. The Jenkins scaffold covers build veri
 
 Landing image from [Unsplash](https://images.unsplash.com/photo-1571896349842-33c89424de2d). The supplied StayInn artwork is in docs/templates.
 
+## Room management
+
+1. Sign in as the active Partner who owns an approved or suspended hotel. Open **My hotels**, choose **View details** and select **Manage rooms**.
+2. Under **Room types**, add a name, description and nightly rate. Review both suggested limits after entering maximum occupancy. Choose room amenities and up to five photos. A new type starts with no rooms.
+3. Under **Physical rooms**, add a number such as A-101 and an optional floor. Edit the room to transfer it to another type at this hotel or change its active status. Confirm the change. Check both counts under **Room types**.
+4. Inactive rooms reserve their number. Deactivating a type stops new sales while preserving individual room flags. A stale revision requires cancelling the edit and selecting **Refresh inventory**. Changes that would displace an existing stay are refused.
+5. The isolated hotel browser test includes TC-US04-01. It uses public/test/room-valid.png if available and falls back to public/bright-hotel.png. Local test originals under public/test are excluded from the application build. Commitment tests use PostgreSQL fixtures pending the live booking and desk stories.
+
 ## Delivery and known gaps
 
 One implementation conversation covers one [user story](docs/05-delivery/05-product-backlog.md). Each completed story must leave a runnable application and preserve earlier workflows. See the [definition of done](docs/05-delivery/06-definition-of-done.md) and [traceability matrix](docs/02-requirements/07-requirements-traceability-matrix.md).
@@ -188,7 +196,8 @@ Harish R creates one branch per epic from `development`. Commit each verified st
 | Local | Admin city and amenity catalogs, public active city and scoped amenity lookup |
 | Local | Complete hotel submission, private image previews, room stock, correction and Admin review |
 | Local | Hotel switching, owner gallery updates, suspension and independent reactivation |
-| Pending | Room management, booking and other business features, inbox UI, verified Jenkins deployment, final seed data and public hosting |
+| Local | Room types, occupancy limits, room galleries, individual numbers, transfers and active counts |
+| Pending | Availability calendar, maintenance, overrides, booking and other business features, inbox UI, verified Jenkins deployment, final seed data and public hosting |
 
 The delivery target is **31 December 2026 evening, India time**. The [risk register](docs/05-delivery/03-risk-register.md) flags the schedule. Hosting and hosted storage still need verification. The [final dataset](docs/05-delivery/04-deliverables-and-seed-data.md) will cover Chennai, Coimbatore and Bengaluru. Use isolated fixtures for development until then.
 
