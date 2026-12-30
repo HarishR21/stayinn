@@ -4,5 +4,6 @@
 !angular.json
 !.postcssrc.json
 !public/**
+public/test/**
 !src/**
 !nginx/**
