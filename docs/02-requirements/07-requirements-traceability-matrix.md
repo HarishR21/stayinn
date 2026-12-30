@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.17 |
+| Version | 1.18 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -146,6 +146,10 @@ For BR-DSK-01/02, BR-INV-03 and BR-MNT-01 see [DeskController](../../backend/src
 
 BR-DSK-03/04 and DEC-271 link API-DSK-05/06 to [Departures](../../backend/src/main/java/com/stayinn/booking/Departures.java) and [DepartureSettlement](../../backend/src/main/java/com/stayinn/booking/DepartureSettlement.java). AC-DSK-05 uses DepartureAmountsTests.inclusiveBoundaryAndRetainedNights and [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) departureManualReceiptAndOwnership, departureCutoffAndStaleConsent, departureNoRefundAtEleven and departureOnlineFullRefund. AC-DSK-06 uses departureOverdueUntilActualCheckout and the maintenance checks. See [Partner tests](../../frontend/src/app/features/partner/departure.spec.ts), [TC-US08-02](../../frontend/e2e/hotel.spec.ts) and [verification](../06-implementation/01-implementation-status.md).
 
+### US08-03 missed arrival verification
+
+BR-NSH-01 and FR-NSH-01 link the [sweep](../../backend/src/main/java/com/stayinn/booking/NoShows.java), [settlement](../../backend/src/main/java/com/stayinn/booking/Cancellation.java) and [desk queues](../../backend/src/main/java/com/stayinn/frontdesk/DeskQueries.java) to API-DSK-01/03 and API-BKG-03. In [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java), AC-NSH-01 uses onlineNoShowAndBrowserRecovery. AC-NSH-02 uses bookingUnpaidWeekendNoShow, missedArrivalOneNightPrepaid and missedArrivalTwoRoomDeskAfterMidnight. AC-NSH-03 and the overdue sweep cases of AC-JOB-01 use missedArrivalCheckInWinsBeforeCutoff, missedArrivalRaceAtCutoffAndDebt and bookingNoShowSweepAndCutoff. See [TC-US08-03](../../frontend/e2e/hotel.spec.ts) and [execution evidence](../06-implementation/01-implementation-status.md).
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -169,3 +173,4 @@ BR-DSK-03/04 and DEC-271 link API-DSK-05/06 to [Departures](../../backend/src/ma
 | 1.15 | 2026-12-30 | Harish R | Trace fixed-duration moves, inventory and top-up outcomes. |
 | 1.16 | 2026-12-30 | Harish R | Trace arrival checks and room assignment to the Partner desk. |
 | 1.17 | 2026-12-30 | Harish R | Trace whole-stay checkout, settlement and overdue occupancy. |
+| 1.18 | 2026-12-30 | Harish R | Trace no-show processing, races and payment collection. |

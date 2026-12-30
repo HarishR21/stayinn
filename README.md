@@ -211,6 +211,14 @@ Choose a full refund or no refund when eligible. Both release the same unused ni
 
 For TC-US08-02, use the TC-US08-01 setup above with `STAYINN_DEPARTURE_TEST=1` and `STAYINN_DESK_RESTART=1`. This variant books three nights, checks out two rooms on arrival day and verifies both roles after restart.
 
+## Reconcile a missed arrival
+
+At 23:59 on the hotel's arrival date, check-in and cancellation close. The automatic five-minute sweep also catches earlier missed arrivals after downtime. While settlement is pending the desk hides the full balance. Refresh **Front desk → No-shows** to find a booking by reference or primary Guest name. Only the system can classify a no-show.
+
+The hotel retains the first night for every room, including allocated discounts and GST. For Pay at Hotel, use **Record payment** once the full outstanding charge is received. Settled stays remain searchable. Online balances show the refund owed and completed for the missed arrival. In **My Trips**, Guests can see the retained charge, amount due and any refund history.
+
+For TC-US08-03 use the isolated TC-US08-01 setup with `STAYINN_NO_SHOW_TEST=1` instead of the departure flag. The test uses Docker to set only the new test account's confirmed desk booking deadline in `stayinn-catalog-db-1` to one minute ago. It waits up to 330 seconds for the scheduled sweep, checks both portals and records a test receipt. Leave this flag unset for regular runs.
+
 ## Isolated browser checks
 
 Run TC-US03-02 and TC-US03-03 separately after the regular suite, from the project root with the same TLS and external settings. This second stack keeps catalog fixtures in separate named volumes. The optional restart check affects only the catalog backend.

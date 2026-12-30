@@ -278,6 +278,7 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | DEC-269 | 2026-12-30 | Front desk | API-DSK-04 records full manual Cash, UPI or Card receipt with optional reference and checks in all rooms together. API-DSK-03 collects retained debts. Recompute remaining choices after each selection. | No partial collection, transfer or gateway call. Preserve the current agreed stay and hotel-local cutoffs. |
 | DEC-270 | 2026-12-30 | US08-01 commits | Group T01 through T24 into at most eight commits including documentation. | Story-specific exception to DEC-223. |
 | DEC-271 | 2026-12-30 | Departures | Preview for five minutes and revalidate after locking. Confirm the whole stay with an explicit all-or-none decision if refundable. Reuse DEC-267 for online payments. Record full manual returns by Cash, UPI or Card with an optional reference. | End occupancy immediately and retain sold nights through the inclusive 11:00 rule regardless of settlement. |
+| DEC-272 | 2026-12-30 | Missed arrivals | Keep classification and retry with SYSTEM. Include settled stays in a separate hotel-scoped No-shows queue. Allow collection of outstanding retained desk charges only. | No manual classification or reversal. Separate no-show refunds from earlier date-change refunds. |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 

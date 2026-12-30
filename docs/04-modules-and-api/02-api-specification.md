@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | API-001 |
 | Status | Approved |
-| Version | 1.13 |
+| Version | 1.14 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -181,7 +181,7 @@ API-SRC-04 requires CSRF and a JSON body with `checkIn`, `checkOut`, optional `a
 
 | ID | Method | Path | Allowed | Purpose |
 |---|---|---|---|---|
-| API-DSK-01 | GET | `/api/v1/hotels/{hotelId}/front-desk` | P | Select queue ARRIVALS, DEPARTURES, CURRENT, OVERDUE or BALANCES. Filter all counts by reference or primary Guest name with search. Zero-based page of ten. |
+| API-DSK-01 | GET | `/api/v1/hotels/{hotelId}/front-desk` | P | Select ARRIVALS, DEPARTURES, CURRENT, OVERDUE, BALANCES or NO_SHOWS. Filter all counts by reference or primary Guest name with search. Zero-based page of ten. NO_SHOWS lists newest arrival dates first and includes settled stays. |
 | API-DSK-02 | GET | `/api/v1/bookings/{bookingId}/room-options` | P | Send hotelId and optional ordered selected room UUIDs. Each row offers choices consistent with preceding selections and suggests a feasible completion. |
 | API-DSK-03 | POST | `/api/v1/bookings/{bookingId}/desk-payments` | P | Send hotelId, version and the full retained cancellation or no-show payment. Record one receipt. |
 | API-DSK-04 | POST | `/api/v1/bookings/{bookingId}/check-in` | P | Send hotelId, booking version, every commitmentId and roomId pair and payment only if due. Commit receipt, actual assignments, Partner audit and check-in together. |
@@ -223,6 +223,8 @@ Serve Swagger UI assets and configuration through the same proxy under [ARC-006]
 
 Under DEC-269, desk payment contains an exact two-decimal INR amount string, method CASH, UPI or CARD and an optional reference up to 80 characters. Never enter card details. Return state, occurredAt and receiptId when collected. A stale version, conflicting room selection, repeated receipt or invalid arrival window returns 409. Refresh the queues before retrying an uncertain result.
 
+For US08-03, awaitingSweep indicates an arrival whose cutoff passed before settlement. Exclude that full balance from BALANCES. For NO_SHOW, retainedCharge and due distinguish the charge from the uncollected debt. The noShowRefund and noShowRefunded amounts include only NO_SHOW obligations and their completed portions. refundFailed indicates a failed portion. API-DSK-03 accepts only the outstanding full desk debt. API-BKG-03 continues to show totals across the entire stay, with individual refund reasons available through API-PAY-03.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -242,3 +244,4 @@ Under DEC-269, desk payment contains an exact two-decimal INR amount string, met
 | 1.11 | 2026-12-30 | Harish R | Document the move preview, acceptance, abandonment and top-up identifier. |
 | 1.12 | 2026-12-30 | Harish R | Specify hotel-scoped queues, room choices, arrival receipts and retained debts. |
 | 1.13 | 2026-12-30 | Harish R | Define checkout consent and manual refund acknowledgement. Guest trips include checkedOutAt, checkoutRefund and zone. |
+| 1.14 | 2026-12-30 | Harish R | Add the historical no-show queue and settlement fields. |
