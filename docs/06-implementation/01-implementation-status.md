@@ -27,7 +27,7 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 
 ## Implementation queue
 
-**Next** EP-08 is ready for Harish R to merge. Discuss US09-01 Verified reviews on the new EP-09 branch. See SES-045.
+**Next** US09-01 Verified reviews on feature/ep09-reviews-and-reports from 307f504, including SES-045.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -53,7 +53,8 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US08-01 | Done | TC-US08-01 passed. See SES-042 and the verification below. |
 | US08-02 | Done | TC-US08-02 passed. See SES-043 and the verification below. |
 | US08-03 | Done | TC-US08-03 and combined EP-08 verification passed. See SES-044. |
-| US09-01 through US10-02 | Planned | Follow the backlog in order. |
+| US09-01 | In progress | V23 defines one review per stay and derives ratings from published rows. Verification pending. |
+| US09-02 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
