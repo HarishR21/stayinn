@@ -184,3 +184,11 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-039 - Browser checks during simultaneous restarts
 
 2026-12-30 · Harish R · The first regular Chromium run missed the five-second Partner login redirect. The retry passed Partner but registration saw a 502 past the 60-second restart window and Swagger UI did not load in time during overlapping local and isolated restarts. Run the regular restart suite on its own after stopping the isolated stack and finishing Maven. Keep the original timeouts. See SES-041.
+
+### ERR-040 - Quotes failed for provisional demand
+
+2026-12-30 · Harish R · StayCapacity uses unpersisted probes without IDs. Looking up null in the immutable arriving set in RoomSchedule.allocate caused a 500 on quotes. Check for a commitment ID before testing arrival membership. HotelTests.bookingDeskAndOwnership and deskAccessSearchAndReceipt passed after correction. Keep Maven runs sequential because recompilation during an earlier test startup temporarily removed SessionExpiry.class.
+
+### ERR-041 - Maintenance and check-in deadlocked
+
+2026-12-30 · Harish R · HotelTests.deskBlockedRoomAndMaintenanceRace exposed a PostgreSQL cycle. Maintenance held the owner account while waiting for inventory. The receipt foreign key needed that account after check-in locked inventory. Arrivals.lock now takes a shared account lock before room locks and rechecks active status.

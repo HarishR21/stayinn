@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | API-001 |
 | Status | Approved |
-| Version | 1.11 |
+| Version | 1.12 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -181,10 +181,10 @@ API-SRC-04 requires CSRF and a JSON body with `checkIn`, `checkOut`, optional `a
 
 | ID | Method | Path | Allowed | Purpose |
 |---|---|---|---|---|
-| API-DSK-01 | GET | `/api/v1/hotels/{hotelId}/front-desk` | P | List arrivals, departures, active stays, overdue stays and balances. Search by reference or Guest name. |
-| API-DSK-02 | GET | `/api/v1/bookings/{bookingId}/room-options` | P | Show provisional suggestions and eligible alternatives for all booked rooms. |
-| API-DSK-03 | POST | `/api/v1/bookings/{bookingId}/desk-payments` | P | Record receipt of the full outstanding desk amount once, including applicable retained debts. |
-| API-DSK-04 | POST | `/api/v1/bookings/{bookingId}/check-in` | P | Check the arrival window and full settlement, then assign every room together. |
+| API-DSK-01 | GET | `/api/v1/hotels/{hotelId}/front-desk` | P | Select queue ARRIVALS, DEPARTURES, CURRENT, OVERDUE or BALANCES. Filter all counts by reference or primary Guest name with search. Zero-based page of ten. |
+| API-DSK-02 | GET | `/api/v1/bookings/{bookingId}/room-options` | P | Send hotelId and optional ordered selected room UUIDs. Each row offers choices consistent with preceding selections and suggests a feasible completion. |
+| API-DSK-03 | POST | `/api/v1/bookings/{bookingId}/desk-payments` | P | Send hotelId, version and the full retained cancellation or no-show payment. Record one receipt. |
+| API-DSK-04 | POST | `/api/v1/bookings/{bookingId}/check-in` | P | Send hotelId, booking version, every commitmentId and roomId pair and payment only if due. Commit receipt, actual assignments, Partner audit and check-in together. |
 | API-DSK-05 | GET | `/api/v1/bookings/{bookingId}/check-out-preview` | P | Return unused nights, locked amounts and the available refund choices. |
 | API-DSK-06 | POST | `/api/v1/bookings/{bookingId}/check-out` | P | Record departure and any all-or-none refund decision. Release unused nights in either case. |
 
@@ -221,6 +221,8 @@ Only the backend confirms verified online payments. No client may set a booking 
 
 Serve Swagger UI assets and configuration through the same proxy under [ARC-006](../03-architecture/06-deployment-and-operations.md). At implementation, compare registered application routes against the enabled catalog and generated OpenAPI document. Cover inputs, responses, role restrictions and errors for each enabled operation.
 
+Under DEC-269, desk payment contains an exact two-decimal INR amount string, method CASH, UPI or CARD and an optional reference up to 80 characters. Never enter card details. Return state, occurredAt and receiptId when collected. A stale version, conflicting room selection, repeated receipt or invalid arrival window returns 409. Refresh the queues before retrying an uncertain result.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -238,3 +240,4 @@ Serve Swagger UI assets and configuration through the same proxy under [ARC-006]
 | 1.9 | 2026-12-30 | Harish R | Document public details, review pages, constrained choices and provisional quotes. |
 | 1.10 | 2026-12-30 | Harish R | Describe cancellation allocation and independent refund history. |
 | 1.11 | 2026-12-30 | Harish R | Document the move preview, acceptance, abandonment and top-up identifier. |
+| 1.12 | 2026-12-30 | Harish R | Specify hotel-scoped queues, room choices, arrival receipts and retained debts. |
