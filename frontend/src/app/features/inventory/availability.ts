@@ -7,9 +7,10 @@ import { GuestAccess } from '../../core/guest-access';
 import { Switcher } from '../hotel/switcher';
 import { CalendarGrid, Selection } from './calendar';
 import { MaintenancePanel } from './maintenance';
+import { NightlyRates } from './rates';
 
 @Component({
-  imports:[RouterLink,Switcher,CalendarGrid,MaintenancePanel],
+  imports:[RouterLink,Switcher,CalendarGrid,MaintenancePanel,NightlyRates],
   styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css'],
   template:`
     <section class="directory">
@@ -29,6 +30,7 @@ import { MaintenancePanel } from './maintenance';
           <availability-grid [attr.inert]="writing?'':null" [rows]="data.types!" [selected]="selected()"
             (choose)="selected.set($event);message.set('')"/>
           @if (selected(); as day) {
+            <nightly-rates [data]="data" [selection]="day" [attr.inert]="writing?'':null"/>
             <room-maintenance [data]="data" [selection]="day" [preferred]="preferred"
               (writing)="writing=$event" (saved)="preferred=$event.room;load($event.message)"/>
           }
