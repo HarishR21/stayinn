@@ -1,8 +1,8 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ElementRef, viewChild } from '@angular/core';
 import { Reviews } from './reviews';
 import { Gallery } from './gallery';
 import { Picker, fromSearch } from './picker';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { GuestAccess } from '../../core/guest-access';
 import { saveStay, signature, takeStay } from './resume';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -23,7 +23,7 @@ export default class Stay {
   private router=inject(Router);
   readonly access=inject(GuestAccess);
   private saved=takeStay(this.route.snapshot.queryParamMap.get('resume'),this.id);
-  readonly search={...this.route.snapshot.queryParams,resume:null};
+  readonly search:Params={...this.route.snapshot.queryParams,resume:null};
   readonly initial=this.saved?.selection??fromSearch(this.route.snapshot.queryParamMap);
   readonly authError=signal('');
 
@@ -49,7 +49,33 @@ export default class Stay {
   private requests=new Subject<QuoteRequest|null>();
   request:QuoteRequest|null=null;
 
-  update(request:QuoteRequest|null){ this.requests.next(request); }
+  readonly summary=viewChild<ElementRef<HTMLElement>>('summary');
+  readonly guest=computed(()=>this.access.session()?.role==='GUEST' && this.access.session()?.status==='ACTIVE');
+  readonly reviewing=signal(false);
+  readonly previous=signal('');
+  private compare=this.saved ? {signature:this.saved.signature,total:this.saved.total}:null;
+  private continuing=!!this.saved;
+
+  update(request:QuoteRequest|null){
+    if(this.request && !request){
+      this.continuing=false;
+      this.compare=null;
+    }
+    this.reviewing.set(false);
+    this.previous.set('');
+    this.authError.set('');
+    this.requests.next(request);
+  }
+
+  review(){
+    const current=this.quote();
+    if(!this.guest()||!current||!this.request) return;
+    this.compare={signature:signature(current),total:current.totalPrice!};
+    this.continuing=true;
+    this.update(this.request);
+  }
+
+  focusSummary(){ this.summary()?.nativeElement.focus(); }
 
   constructor() {
     if(this.saved) {
@@ -63,6 +89,8 @@ export default class Stay {
       this.loading.set(!!body);
       if(!body) return EMPTY;
       return this.api.quote(this.id,body).pipe(catchError(err=>{
+        this.continuing=false;
+        this.compare=null;
         this.loading.set(false);
         this.quoteError.set(err.status===409?'Sold out. Review the available room types.':
           err.status===404?'This hotel is no longer available.':'Could not verify the price. Check availability again.');
@@ -78,6 +106,13 @@ export default class Stay {
         return;
       }
       this.quote.set(value);
+      if(this.continuing){
+        if(this.compare && signature(value)!==this.compare.signature) this.previous.set(this.compare.total);
+        else this.reviewing.set(true);
+        this.continuing=false;
+        this.compare=null;
+        setTimeout(()=>this.focusSummary());
+      }
     });
     this.retry.pipe(startWith(undefined),switchMap(()=>{
       this.error.set('');

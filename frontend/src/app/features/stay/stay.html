@@ -1,4 +1,4 @@
-<a class="back" routerLink="/search" [queryParams]="search">← Back to results</a>
+<a class="back" [routerLink]="search['cityId']?'/search':'/'" [queryParams]="search">{{search['cityId']?'← Back to results':'← Find hotels'}}</a>
 @if(error()) {
   <p role="alert">{{error()}}</p>
   <button (click)="retry.next()">Retry hotel</button>
@@ -24,8 +24,8 @@
       <section><stay-picker #picker [hotel]="data" [initial]="initial" (selection)="update($event)"/></section>
       <stay-reviews [id]="id"/>
     </div>
-    <aside class="box" id="summary" tabindex="-1">
-      <h2>Your stay</h2>
+    <aside #summary class="box" id="summary" tabindex="-1" aria-live="polite">
+      <h2>{{reviewing() && guest()?'Review your stay':'Your stay'}}</h2>
       @if(loading()){ <p role="status">Checking the latest total…</p> }
       @else if(quoteError()){
         <p role="alert">{{quoteError()}}</p>
@@ -44,14 +44,29 @@
           <h3>Stay total ₹{{q.totalPrice}}</h3>
           <p>Includes ₹{{q.gst}} GST</p>
           <small>Prices may change. No rooms are held.</small>
-          @if(!access.signedIn()){
+          @if(previous()){
+            <p role="alert">The price changed. Previous total ₹{{previous()}}. New total ₹{{q.totalPrice}}. Review the nightly amounts.</p>
+          }
+          @if(guest()){
+            @if(reviewing()){
+              <p>Quote only. No booking has been created.</p>
+              <button (click)="review()">Recheck price</button>
+            } @else {
+              <button class="primary" (click)="review()">{{previous()?'Accept revised price':'Continue to review'}}</button>
+            }
+          } @else if(!access.signedIn()){
             <button class="primary" (click)="authenticate('/login')">Sign in to continue</button>
             <button (click)="authenticate('/register')">Register to continue</button>
             @if(authError()){<p role="alert">{{authError()}}</p>}
+          } @else {
+            <p>Use a Guest account to continue to review.</p>
           }
         </div>
       } @else { <p>Select a room type for each room to see the full quote.</p> }
     </aside>
+    @if(quote(); as q){
+      <button class="mobile-total primary" (click)="focusSummary()">₹{{q.totalPrice}} · View stay summary</button>
+    }
   </div>
 } @else {
   <p role="status">Loading hotel…</p>
