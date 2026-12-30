@@ -11,7 +11,7 @@ public record BookingInput(@NotNull UUID hotelId,@Valid @NotNull QuoteRequest st
     @NotBlank @Size(max=100) String primaryName,@NotNull @Pattern(regexp="[0-9]{10}") String mobile,
     List<@NotBlank @Size(max=100) String> occupants,@Size(max=500) String requests,
     @Size(max=32) String coupon,@NotNull Method method,@NotNull @AssertTrue Boolean consent) {
-    public enum Method { PAY_AT_HOTEL, ZERO_DUE }
+    public enum Method { PAY_AT_HOTEL, ZERO_DUE, ONLINE }
     public BookingInput {
         if (primaryName!=null) primaryName=primaryName.strip();
         if (occupants==null) occupants=List.of();
