@@ -144,3 +144,11 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-029 — Booking reference matched a closed dialog
 
 2026-12-30 · Harish R · TC-US06-02 in frontend/e2e/coupons.spec.ts matched both the visible reference and the hotel plus reference inside the closed cancellation dialog after reload. Use an exact text match for the standalone reference. Cancelled the interrupted fixture through My Trips after checking zero due.
+
+### ERR-030 — Missing capacity limits in booked room snapshots
+
+2026-12-30 · Harish R · BookingInventory.sell serialized the public RoomOption, which contains prices and amenities but omits capacity limits. Capture all three limits in the same locked insert (DEC-264). HotelTests.bookingPreservesCapacityAfterTypeEdit verifies the original values after a Partner edit.
+
+### ERR-031 — Browser test prerequisites
+
+2026-12-30 · Harish R · Without NODE_EXTRA_CA_CERTS the Playwright API client rejected local TLS. Without TEST_ADMIN_PASSWORD the regular Admin and Partner tests skipped. Use the README settings in the test process. Start the entire isolated Compose development profile and check all five services. Targeting frontend alone left Mailpit and MinIO stopped.

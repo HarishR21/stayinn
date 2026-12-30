@@ -27,7 +27,7 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 
 ## Implementation queue
 
-**Next** EP-06 verified locally. Harish R merges feature/ep06-bookings-and-coupons into development and creates feature/ep07-payments-and-trip-changes. Discuss US07-01 Online payment and expiry before editing.
+**Next** EP-06 merged in 61f8736. Harish R merges fix/ep06-bookings-and-coupons into development before creating feature/ep07-payments-and-trip-changes. Discuss US07-01 Online payment and expiry before editing.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -46,7 +46,7 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US05-01 | Done | TC-US05-01 passed locally. See SES-033 and the integration and performance checks below. |
 | US05-02 | Done | TC-US05-02 and combined EP-05 journeys passed locally. See SES-034 and dependent checks below. |
 | US06-01 | Done | TC-US06-01 passed locally. See SES-035 and dependent booking checks below. |
-| US06-02 | Done | TC-US06-02 and both EP-06 journeys passed locally. See SES-036 and the remaining payment and front-desk checks below. |
+| US06-02 | Done | TC-US06-02 and both EP-06 journeys passed locally. See SES-036, SES-037 and the remaining payment and front-desk checks below. |
 | US07-01 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
@@ -206,3 +206,10 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - Frontend npm test -- --watch=false --coverage with VITEST_MAX_WORKERS=1 passed 92/92. Business lines 2546/2694 (94.5%). checkout.spec.ts covers eligibility, profile, duplicate submissions, conflicts and retry keys. trips.spec.ts covers grouped results, ownership failures, preview consent and stale recovery.
 - Before and after restarting the isolated backend, PostgreSQL showed three cancelled stays with zero debt (including the interrupted ERR-029 fixture), six released room commitments, zero held or sold, one consumed coupon and one successful zero payment. History and the outbox each contained three confirmations and three cancellations. Stopped the isolated stack with volumes intact. Verified all five local services healthy and the five live booking and cancellation operations in OpenAPI.
 - npm run api:generate, npm run api:check, npm run build, local Docker Compose rebuild and infrastructure/deploy.ps1 -SmokeOnly passed. npx playwright test e2e --workers=1 passed eight regular tests. The five isolated tests were excluded from this run. npx playwright test e2e/coupons.spec.ts --workers=1 passed both TC-US06-01 and TC-US06-02 on 8444 using an existing Bay City hotel. Tested Admin and Guest coupon flows, booking confirmation and reload, cancellation from My Trips, the four-night zero balance and 360/768/1440 px layouts. The separate catalog and hotel setup journeys were not rerun. Keep real-image boundaries and NFR-PER-01 search burst testing for release.
+
+## US06-02 correction · Harish R · 2026-12-30
+
+- T29–T32 on fix/ep06-bookings-and-coupons through 5ea26df. See DEC-264 and ERR-030/031. HotelTests.bookingPreservesCapacityAfterTypeEdit checks BR-INV-05. bookingRechecksAdultLimitAndHotelMembership and bookingSameDayCutoffInHotelZone check AC-BKG-01/03.
+- bookingLastCouponAcrossIndependentHotels checks AC-BKG-11 and AC-CPN-03/05 with two owners and compares the entire booked stay after deactivation. bookingDeskAndOwnership and bookingVersusPartnerDeactivation cover AC-AUT-04. bookingUnpaidWeekendNoShow confirms INR 22,688.28 total and INR 9,281.88 due after a repeated no-show call (AC-NSH-02).
+- Maven clean verify passed 126/126 with PostgreSQL. scripts/Measure-BackendCoverage.ps1 reported 2307/2382 overall (96.85%) and 1974/2008 business lines (98.31%). Angular passed 92/92 with 94.5% line coverage. API generation, drift check against the clean export, production build, Compose rebuild and four HTTPS smoke checks passed.
+- Playwright passed 8 regular and 5 isolated journeys across runs. TC-US03-03 timed out waiting 20 seconds for Pending Approval. PostgreSQL confirmed the interrupted Bay View 5b42ae61 fixture remains pending on the isolated stack. Both hotel.spec.ts journeys passed on rerun without timeout changes. Both TC-US06 journeys passed. PostgreSQL confirmed all four new desk and zero-due room snapshots retained limits of 8/8/4 after cancellation, with all rooms released and zero due. Keep the EP-03/04 real-image boundaries and EP-05 search burst for release.

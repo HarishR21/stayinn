@@ -49,6 +49,8 @@ class HotelTests {
     @Autowired AmenityService amenities;
     @Autowired PropertyImages images;
     @MockitoBean ImageStore storage;
+    @MockitoBean Clock clock;
+    Clock time=Clock.systemUTC();
 
     UUID owner=UUID.randomUUID(),admin=UUID.randomUUID(),city,shared;
     String root="/api/v1/",password=UUID.randomUUID()+"Aa1!";
@@ -72,6 +74,8 @@ class HotelTests {
     }
 
     @BeforeEach void setup() throws Exception {
+        when(clock.instant()).thenAnswer(call->time.instant());
+        when(clock.withZone(any())).thenAnswer(call->time.withZone(call.getArgument(0)));
         jpeg=Files.readAllBytes(Path.of("../frontend/public/resort.jpg"));
         reviewer=login(admin,"ADMIN","ACTIVE");
         partner=login(owner,"PARTNER","ACTIVE");
@@ -502,6 +506,10 @@ class HotelTests {
     }
 
     Map<String,Object> checkout(LocalDate start,int nights,String code) throws Exception {
+        return checkout(customer,property,unit,start,nights,code);
+    }
+
+    Map<String,Object> checkout(Cookie customer,UUID property,UUID unit,LocalDate start,int nights,String code) throws Exception {
         var stay=selection(start,nights,unit,2,0);
         var quote=code==null?change(customer,"hotels/"+property+"/quotes",stay)
             :change(customer,"coupon-previews",Map.of("hotelId",property,"code",code,"stay",stay));
@@ -549,8 +557,50 @@ class HotelTests {
         for(var account:List.of(buyer,owner))
             change(reviewer,"users/"+account+"/deactivate",Map.of("reason","Paused")).andExpect(status().isConflict());
         change(customer,"users/"+buyer+"/deactivate",Map.of("currentPassword",password)).andExpect(status().isConflict());
+        change(partner,"users/"+owner+"/deactivate",Map.of("currentPassword",password))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ACTIVE_BOOKINGS"));
         reserve(customer,UUID.randomUUID(),body).andExpect(jsonPath("$.code").value("GUEST_OVERLAP"));
         booked(checkout(arrival.plusDays(2),3,null));
+    }
+
+    @Test void bookingPreservesCapacityAfterTypeEdit() throws Exception {
+        setupBooking();
+        var id=booked(checkout(arrival,1,null));
+        inventory.type(owner,property,unit,new TypeEdit(1L,"Suite","View","5000",6,4,2,true,
+            List.of(shared),List.of()),List.of());
+        assertEquals(1,count("""
+            select count(*) from room_commitment c join room_type t on t.id=c.type_id
+            where c.booking_id=? and (t.max_occupancy,t.max_adults,t.max_children)=(6,4,2)
+            and c.snapshot @> '{"maxOccupancy":8,"maxAdults":8,"maxChildren":4}'::jsonb
+            """,id));
+    }
+
+    @Test void bookingRechecksAdultLimitAndHotelMembership() throws Exception {
+        setupBooking();
+        var body=checkout(arrival,1,null);
+        inventory.type(owner,property,unit,managed(1,"Suite",4,List.of()),List.of());
+        body.put("stay",selection(arrival,1,unit,5,0));
+        reserve(customer,UUID.randomUUID(),body).andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code").value("SOLD_OUT"));
+        var other=db.sql("select id from room_type where hotel_id=?").param(approved()).query(UUID.class).single();
+        body.put("stay",Map.of("checkIn",arrival,"checkOut",arrival.plusDays(1),"rooms",List.of(
+            Map.of("roomTypeId",unit,"adults",2,"children",0),
+            Map.of("roomTypeId",other,"adults",1,"children",0))));
+        reserve(customer,UUID.randomUUID(),body).andExpect(status().isNotFound());
+        assertEquals(0,count("select count(*) from booking where guest_id=?",buyer));
+    }
+
+    @Test void bookingSameDayCutoffInHotelZone() throws Exception {
+        var zone=ZoneId.of("Asia/Kolkata");
+        var cutoff=arrival.atTime(22,0).atZone(zone).toInstant();
+        time=Clock.fixed(cutoff.minusSeconds(1),zone);
+        setupBooking();
+        var body=checkout(arrival,1,null);
+        time=Clock.fixed(cutoff,zone);
+        reserve(customer,UUID.randomUUID(),body).andExpect(status().isBadRequest());
+        assertEquals(0,count("select count(*) from booking where guest_id=?",buyer));
+        time=Clock.fixed(cutoff.minusSeconds(1),zone);
+        booked(body);
     }
 
     @Test void bookingValidationAndStalePrice() throws Exception {
@@ -614,6 +664,15 @@ class HotelTests {
 
     @Test void bookingVersusGuestDeactivation() throws Exception {
         setupBooking();
+        raceDeactivation(buyer,403);
+    }
+
+    @Test void bookingVersusPartnerDeactivation() throws Exception {
+        setupBooking();
+        raceDeactivation(owner,409);
+    }
+
+    void raceDeactivation(UUID account,int denied) throws Exception {
         var request=inputFor(checkout(arrival,2,null));
         try(var pool=Executors.newFixedThreadPool(2)) {
             var barrier=new CyclicBarrier(2);
@@ -624,12 +683,15 @@ class HotelTests {
             });
             var deactivation=pool.submit(()->{
                 barrier.await(10,TimeUnit.SECONDS);
-                return change(reviewer,"users/"+buyer+"/deactivate",Map.of("reason","Request"))
+                return change(reviewer,"users/"+account+"/deactivate",Map.of("reason","Request"))
                     .andReturn().getResponse().getStatus();
             });
             int result=creation.get();
-            assertTrue(result==201||result==403);
+            assertTrue(result==201||result==denied);
             assertEquals(result==201?409:204,deactivation.get());
+            assertEquals(result==201?"ACTIVE":"DEACTIVATED",
+                db.sql("select status from account where id=?").param(account).query(String.class).single());
+            assertEquals(result==201?2:0,count("select sum(sold) from nightly_inventory where type_id=?",unit));
             assertEquals(result==201?1:0,count("select count(*) from booking where guest_id=?",buyer));
         }
     }
@@ -639,6 +701,35 @@ class HotelTests {
         coupons.create(admin,code,new com.stayinn.coupon.CouponTerms(com.stayinn.coupon.CouponTerms.Kind.FLAT,
             amount,null,null,null,null,null,total,personal),true);
         return code;
+    }
+
+    @Test void bookingLastCouponAcrossIndependentHotels() throws Exception {
+        setupBooking();
+        var host=UUID.randomUUID();
+        login(host,"PARTNER","ACTIVE");
+        var hotel=submissions.submit(host,null,valid(),List.of(photo())).hotelId();
+        reviews.decide(admin,hotel,0,null);
+        var type=db.sql("select id from room_type where hotel_id=?").param(hotel).query(UUID.class).single();
+        var other=UUID.randomUUID();
+        var guest=login(other,"GUEST","ACTIVE");
+        var code=offer(1,1,"1000");
+        var first=inputFor(checkout(arrival,2,code));
+        var second=inputFor(checkout(guest,hotel,type,arrival,2,code));
+        race(()->bookings.create(buyer,UUID.randomUUID(),first),
+             ()->bookings.create(other,UUID.randomUUID(),second));
+        var coupon=coupons.list(code,"ALL",0,10).items().getFirst();
+        assertEquals(1,coupon.consumed());
+        var winner=db.sql("select booking_id from coupon_use where coupon_id=? and state='CONSUMED'")
+            .param(coupon.id()).query(UUID.class).single();
+        var saved=db.sql("select * from booked_stay where booking_id=?").param(winner).query().singleRow();
+        coupons.activate(admin,coupon.id(),coupon.version(),false);
+        assertEquals(saved,db.sql("select * from booked_stay where booking_id=?").param(winner).query().singleRow());
+        assertEquals(1,count("select count(*) from booking where guest_id=?",buyer)
+            +count("select count(*) from booking where guest_id=?",other));
+        assertEquals(1,count("select count(*) from booking_history where booking_id=?",winner));
+        assertEquals(2,count("select sum(sold) from nightly_inventory where type_id=?",unit)
+            +count("select sum(sold) from nightly_inventory where type_id=?",type));
+        assertEquals(1,count("select count(*) from room_commitment where booking_id=?",winner));
     }
 
     @Test void bookingCouponRacesAndFirstUse() throws Exception {
@@ -714,6 +805,38 @@ class HotelTests {
         assertEquals(2,count("select count(*) from booking_history where booking_id=?",id));
         assertEquals(1,trips.list(buyer,"OTHERS","",0).totalElements());
         assertEquals(0,trips.list(buyer,"UPCOMING","",0).totalElements());
+    }
+
+    @Test void bookingUnpaidWeekendNoShow() throws Exception {
+        var zone=ZoneId.of("Asia/Kolkata");
+        var friday=arrival.plusDays(4);
+        time=Clock.fixed(friday.minusDays(2).atTime(12,0).atZone(zone).toInstant(),zone);
+        setupBooking();
+        db.sql("update room_type set base_price=6000 where id=?").param(unit).update();
+        for(long i=1;i<10;i++) inventory.room(owner,property,null,new RoomEdit(i,unit,"10"+i,null,true));
+        // AC-NSH-02 starts with 9, 8 and 4 of ten rooms sold on successive nights.
+        int[] sold={9,8,4};
+        for(int i=0;i<sold.length;i++)
+            db.sql("update nightly_inventory set sold=? where type_id=? and stay_date=?")
+                .params(sold[i],unit,friday.plusDays(i)).update();
+        var code=UUID.randomUUID().toString().substring(0,12);
+        coupons.create(admin,code,new com.stayinn.coupon.CouponTerms(
+            com.stayinn.coupon.CouponTerms.Kind.PERCENT,"5","1500",null,null,null,null,1,1),true);
+        var id=booked(checkout(friday,3,code));
+        assertEquals("22688.28",trips.detail(buyer,id).amountDue());
+        time=Clock.fixed(friday.atTime(23,59).atZone(zone).toInstant(),zone);
+        cancellation.noShow(buyer,id);
+        time=Clock.offset(time,Duration.ofMinutes(2));
+        cancellation.noShow(buyer,id);
+        var trip=trips.detail(buyer,id);
+        assertEquals("NO_SHOW",trip.state());
+        assertEquals("9281.88",trip.amountDue());
+        assertEquals(List.of(10,8,4),db.sql("""
+            select sold from nightly_inventory where type_id=? and stay_date between ? and ? order by stay_date
+            """).params(unit,friday,friday.plusDays(2)).query(Integer.class).list());
+        assertEquals(0,count("select count(*) from booking_payment where booking_id=?",id));
+        assertEquals(1,count("select count(*) from coupon_use where booking_id=? and state='CONSUMED'",id));
+        assertEquals(1,count("select count(*) from booking_history where booking_id=? and actor_type='SYSTEM'",id));
     }
 
     @Test void bookingNoShowSweepAndCutoff() throws Exception {

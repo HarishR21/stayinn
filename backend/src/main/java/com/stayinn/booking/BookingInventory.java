@@ -41,10 +41,12 @@ public class BookingInventory {
             db.sql("""
                 insert into room_commitment(id,booking_id,booking_reference,type_id,room_id,arrival,departure,
                     adults,children,snapshot)
-                values(?,?,?,?,(select id from physical_room where type_id=? and active order by id limit 1),
-                       ?,?,?,?,cast(? as jsonb))
-                """).params(UUID.randomUUID(),id,reference,type,type,start,end,
-                    room.adults().intValueExact(),room.children().intValueExact(),snapshot).update();
+                select ?,?,?,t.id,(select id from physical_room where type_id=t.id and active order by id limit 1),
+                       ?,?,?,?,cast(? as jsonb) || jsonb_build_object(
+                           'maxOccupancy',t.max_occupancy,'maxAdults',t.max_adults,'maxChildren',t.max_children)
+                from room_type t where t.id=?
+                """).params(UUID.randomUUID(),id,reference,start,end,
+                    room.adults().intValueExact(),room.children().intValueExact(),snapshot,type).update();
         }
         // RoomSchedule reassigns provisional placements as a group, respecting fixed rooms and blocks.
         stock.refresh(input.hotelId(),zone,types);
