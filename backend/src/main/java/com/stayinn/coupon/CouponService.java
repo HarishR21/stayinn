@@ -70,6 +70,26 @@ public class CouponService {
         return Discount.allocate(coupon.terms,lines);
     }
 
+    @Transactional(propagation=Propagation.MANDATORY)
+    public Coupon forBooking(String code) {
+        var id=db.sql("select id from coupon where code=? and active for update").param(normalize(code))
+            .query(UUID.class).optional().orElseThrow(()->new Unavailable("This coupon is unknown or inactive."));
+        var now=clock.instant();
+        db.sql("update coupon_use set state='RELEASED' where coupon_id=? and state='RESERVED' and expires_at<=?")
+            .params(id,stamp(now)).update();
+        return read(id,now);
+    }
+
+    @Transactional(propagation=Propagation.MANDATORY)
+    public void consume(UUID booking,UUID guest,Coupon locked,java.math.BigDecimal subtotal,int nights) {
+        var current=forBooking(locked.code);
+        long personal=db.sql("select count(*) from coupon_use where coupon_id=? and guest_id=? and state<>'RELEASED'")
+            .params(current.id,guest).query(Long.class).single();
+        current.terms.check(clock.instant(),subtotal,nights,current.reserved+current.consumed,personal);
+        db.sql("insert into coupon_use(booking_id,coupon_id,guest_id,state) values (?,?,?,'CONSUMED')")
+            .params(booking,current.id,guest).update();
+    }
+
     private Coupon read(UUID id,Instant now) {
         return db.sql(SELECT+" where c.id=?").params(stamp(now),id).query(this::map).single();
     }
