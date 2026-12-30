@@ -19,6 +19,10 @@ import { Breakdown } from '../stay/breakdown';
       <section class="balance">
         <h2>{{t.hotelName}}</h2>
         <p>Check-in {{t.checkIn}} at 12:00 · Check-out {{t.checkOut}} at 11:00 (hotel time)</p>
+        @if (t.checkedOutAt) {
+          <p>Checked out {{departureTime(t.checkedOutAt,t.zone!)}} · {{t.zone}}</p>
+          <p>Checkout refund ₹{{t.checkoutRefund}}</p>
+        }
         <p>Booked total ₹{{t.totalPrice}} · Includes ₹{{t.quote?.gst}} GST</p>
         @if(t.selection?.coupon){<p>{{t.datesChanged?"Original coupon":"Coupon"}} · {{t.selection?.coupon}}</p>}
         @if(t.retainedCharge!=null){
@@ -150,6 +154,9 @@ import { Breakdown } from '../stay/breakdown';
   `
 })
 export default class TripDetail {
+  departureTime(at:string,zone:string) {
+    return new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:zone}).format(new Date(at));
+  }
   private api=inject(BookingsService);
   private auth=inject(AuthService);
   readonly dialog=viewChild.required<ElementRef<HTMLDialogElement>>('cancelDialog');

@@ -14,6 +14,8 @@ form.actions label{flex:1 1 18rem}
 dialog{width:min(34rem,94vw);max-height:90dvh;margin:auto;padding:1.5rem;border:0;border-radius:1.25rem}
 dialog::backdrop{background:#102e4077}
 dialog label{margin-block:1rem;display:grid;gap:.4rem}
+.received input[type=radio]{padding:0;margin:0;flex:none}
+fieldset{min-width:0}
 .received{display:flex;align-items:center}
 .received input{width:1.2rem;height:1.2rem;accent-color:#104656}
 @media(max-width:760px){.stay{grid-template-columns:1fr}.queues{grid-template-columns:1fr 1fr;gap:.5rem}.queues button{padding:.7rem}}

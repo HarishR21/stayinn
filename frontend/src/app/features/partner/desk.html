@@ -29,7 +29,9 @@
           @if(row.numbers){<p>Rooms {{row.numbers}}</p>}
         </div>
         <div>₹{{row.due}} due<p>{{row.method?.replaceAll('_',' ')}}</p></div>
-        @if (row.eligible) {
+        @if (row.state==='CHECKED_IN') {
+          <button matButton="filled" (click)="message.set('');departure.open(hotel,row)">Check out</button>
+        } @else if (row.eligible) {
           <button matButton="filled" (click)="open(row,dialog)">Check in</button>
         } @else if (row.state==='NO_SHOW'||row.state==='CANCELLED') {
           <button matButton="outlined" (click)="open(row,dialog)">Record payment</button>
@@ -75,3 +77,4 @@
     </div>
   }
 </dialog>
+<desk-departure #departure (finished)="message.set($event);load(queue,page)"/>
