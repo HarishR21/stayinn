@@ -21,6 +21,9 @@
         <button [attr.aria-pressed]="queue===q[0]" (click)="load(q[0])">{{q[1]}} <strong>{{view.counts?.[q[0]]}}</strong></button>
       }
     </div>
+    @if (queue==='NO_SHOWS') {
+      <p>Missed arrivals appear here after the automatic check at or after 23:59 hotel time. The first night is retained for every room.</p>
+    }
     @for (row of view.items; track row.bookingId) {
       <article class="stay">
         <div><h3>{{row.guest}}</h3><strong>{{row.reference}}</strong></div>
@@ -28,12 +31,32 @@
           <p>{{row.state?.replaceAll('_',' ')}} @if(row.overdue){<strong class="error">Overdue</strong>}</p>
           @if(row.numbers){<p>Rooms {{row.numbers}}</p>}
         </div>
-        <div>₹{{row.due}} due<p>{{row.method?.replaceAll('_',' ')}}</p></div>
+        <div>
+          @if (row.awaitingSweep) {
+            <p>Arrival closed · Settlement pending</p>
+          } @else {
+            @if (row.state==='NO_SHOW') {
+              <p>First night ₹{{row.retainedCharge}}</p>
+              @if (row.method==='ONLINE') {
+                @if (row.noShowRefund==='0.00') { <p>No refund due</p> }
+                @else {
+                  <p>Refunded ₹{{row.noShowRefunded}} of ₹{{row.noShowRefund}}</p>
+                  @if (row.refundFailed) { <strong class="error">Refund needs attention</strong> }
+                  @else if (row.noShowRefund!==row.noShowRefunded) { <p>Refund pending</p> }
+                }
+              } @else if (row.due==='0.00') {
+                <p>{{row.retainedCharge==='0.00'?'No charge':'Paid at desk'}}</p>
+              }
+            }
+            <strong>₹{{row.due}} due</strong>
+          }
+          <p>{{row.method?.replaceAll('_',' ')}}</p>
+        </div>
         @if (row.state==='CHECKED_IN') {
           <button matButton="filled" (click)="message.set('');departure.open(hotel,row)">Check out</button>
         } @else if (row.eligible) {
           <button matButton="filled" (click)="open(row,dialog)">Check in</button>
-        } @else if (row.state==='NO_SHOW'||row.state==='CANCELLED') {
+        } @else if ((row.state==='NO_SHOW'||row.state==='CANCELLED') && row.method==='PAY_AT_HOTEL' && row.due!=='0.00') {
           <button matButton="outlined" (click)="open(row,dialog)">Record payment</button>
         }
       </article>
@@ -52,6 +75,7 @@
     <h2 id="desk-title">{{row.eligible?'Confirm check-in':'Record payment'}}</h2>
     <p>{{row.guest}} · {{row.reference}}</p>
     <p>{{row.arrival}} – {{row.departure}}</p>
+    @if (row.state==='NO_SHOW') { <p>Missed arrival · First night ₹{{row.retainedCharge}}</p> }
     @if (row.requests) { <p>Requests · {{row.requests}}</p> }
     @if (busy()) { <p role="status">Updating…</p> }
     @if (problem()) { <p role="alert" class="error">{{problem()}}</p> }

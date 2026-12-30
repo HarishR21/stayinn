@@ -11,7 +11,7 @@ import { Departure } from './departure';
 
 const queues = [
   ['ARRIVALS','Arrivals'], ['DEPARTURES','Departures'], ['CURRENT','Current stays'],
-  ['OVERDUE','Overdue'], ['BALANCES','Pending payments'],
+  ['OVERDUE','Overdue'], ['BALANCES','Pending payments'], ['NO_SHOWS','No-shows'],
 ] as const;
 type Queue = typeof queues[number][0];
 
