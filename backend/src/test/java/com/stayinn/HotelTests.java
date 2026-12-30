@@ -634,6 +634,60 @@ class HotelTests {
         }
     }
 
+    String offer(int total,int personal,String amount) {
+        var code=UUID.randomUUID().toString().substring(0,12);
+        coupons.create(admin,code,new com.stayinn.coupon.CouponTerms(com.stayinn.coupon.CouponTerms.Kind.FLAT,
+            amount,null,null,null,null,null,total,personal),true);
+        return code;
+    }
+
+    @Test void bookingCouponRacesAndFirstUse() throws Exception {
+        setupBooking();
+        var other=UUID.randomUUID();
+        login(other,"GUEST","ACTIVE");
+        for(boolean same:List.of(false,true)) {
+            String code=offer(same?3:1,1,"1000");
+            var start=arrival.plusDays(same?7:0);
+            var first=inputFor(checkout(start,2,code));
+            var second=inputFor(checkout(start.plusDays(3),2,code));
+            race(()->bookings.create(buyer,UUID.randomUUID(),first),
+                 ()->bookings.create(same?buyer:other,UUID.randomUUID(),second));
+            var locked=coupons.list(code,"ALL",0,10).items().getFirst();
+            assertEquals(1,locked.consumed());
+            assertTrue(locked.locked());
+            coupons.activate(admin,locked.id(),locked.version(),false);
+            assertEquals(1,count("select count(*) from coupon_use where coupon_id=? and state='CONSUMED'",locked.id()));
+        }
+        assertEquals(4,count("select sum(sold) from nightly_inventory where type_id=?",unit));
+        assertEquals(2,count("select count(*) from booked_stay where hotel_id=? and coupon_terms is not null",property));
+    }
+
+    @Test void bookingConcurrentReplayZeroAndCommission() throws Exception {
+        setupBooking();
+        var code=offer(1,1,"1000000");
+        var body=checkout(arrival,4,code);
+        var key=UUID.randomUUID();
+        var input=inputFor(body);
+        try(var pool=Executors.newFixedThreadPool(2)) {
+            var barrier=new CyclicBarrier(2);
+            Callable<UUID> submit=()->{barrier.await(10,TimeUnit.SECONDS);return bookings.create(buyer,key,input);};
+            var results=pool.invokeAll(List.of(submit,submit));
+            var id=results.getFirst().get();
+            assertEquals(id,results.getLast().get());
+            reserve(customer,key,body).andExpect(status().isCreated()).andExpect(jsonPath("$.amountDue").value("0.00"));
+            assertEquals(1,count("select count(*) from booking_payment where amount=0 and outcome='SUCCESS' and booking_id=?",id));
+            assertEquals(1,count("select count(*) from coupon_use where booking_id=?",id));
+            assertEquals(1,count("select count(*) from booking_history where booking_id=?",id));
+            assertEquals(4,count("select sum(sold) from nightly_inventory where type_id=?",unit));
+            body.put("requests","changed");
+            reserve(customer,key,body).andExpect(jsonPath("$.code").value("IDEMPOTENCY_CONFLICT"));
+        }
+        db.sql("update hotel set commission=10 where id=?").param(property).update();
+        var next=booked(checkout(arrival.plusWeeks(1),2,offer(2,1,"1000")));
+        assertEquals("900.00/8100.00",db.sql("select commission||'/'||payout from booked_stay where booking_id=?")
+            .param(next).query(String.class).single());
+    }
+
     @Test void exactRoomQuoteRepricesWithoutHolds() throws Exception {
         var h=approved();
         var type=db.sql("select id from room_type where hotel_id=?").param(h).query(UUID.class).single();
