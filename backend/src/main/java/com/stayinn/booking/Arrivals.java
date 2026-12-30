@@ -27,11 +27,11 @@ public class Arrivals {
     public record CheckIn(@NotNull Integer version,@NotEmpty @Size(max=4) List<@NotNull @Valid Assignment> assignments,
                           @Valid DeskPayment payment) {}
     public record DeskResult(String state,Instant occurredAt,UUID receiptId) {}
-    record Stay(String state,int version,LocalDate arrival,String zone,BigDecimal due,String method) {}
+    record Stay(String state,int version,LocalDate arrival,String zone,BigDecimal due,String method,Instant noShowAt) {}
 
     Stay lock(UUID actor,UUID hotel,UUID id) {
         var stay=db.sql("""
-            select s.state,s.version,s.arrival,s.zone,s.due,s.method from booked_stay s
+            select s.state,s.version,s.arrival,s.zone,s.due,s.method,s.no_show_at from booked_stay s
             join hotel h on h.id=s.hotel_id join account a on a.id=h.owner_id
             where s.booking_id=? and h.id=? and h.owner_id=? and a.status='ACTIVE'
             and h.status in ('APPROVED','SUSPENDED') for update of s
@@ -52,7 +52,7 @@ public class Arrivals {
 
     private Instant eligible(Stay stay) {
         var now=clock.instant();
-        if(!stay.state.equals("CONFIRMED") || !open(stay.arrival,stay.zone,now))
+        if(!stay.state.equals("CONFIRMED") || !now.isBefore(stay.noShowAt) || !open(stay.arrival,stay.zone,now))
             throw new AuthFailure(409,"INVALID_TRANSITION");
         return now;
     }
