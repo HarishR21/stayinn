@@ -3,10 +3,11 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom, switchMap } from 'rxjs';
 import { AuthService, BookingsService, Trip, Preview, PaymentEntry } from '../../api';
 import { RazorpayCheckout } from './razorpay-checkout';
+import { MoveDates } from './move-dates';
 import { Breakdown } from '../stay/breakdown';
 
 @Component({
-  imports:[RouterLink,Breakdown],
+  imports:[RouterLink,Breakdown,MoveDates],
   styleUrls:['./trips.css'],
   template:`
     <a routerLink="/my-trips" [queryParams]="{group:group()}">← My Trips</a>
@@ -36,6 +37,8 @@ import { Breakdown } from '../stay/breakdown';
         @else if(t.method==='ONLINE'){<p>Online payment · Razorpay Test Mode</p>}
         @else if(t.amountDue!=='0.00'){<p>Pay at Hotel</p>}
       </section>
+      @if(t.canChange){<app-move-dates [trip]="t" (updated)="load()" />}
+      @if(t.datesChanged){<p>Dates changed. This stay has used its one date change.</p>}
       @if(t.state==='PENDING_PAYMENT'){
         <section aria-labelledby="payment-heading">
           <h2 id="payment-heading">Complete payment</h2>
@@ -91,7 +94,9 @@ import { Breakdown } from '../stay/breakdown';
       }
       @if(t.canCancel){
         <h2>Cancellation policy</h2>
-        @if(t.state==='PENDING_PAYMENT'){
+        @if(t.canChange){<app-move-dates [trip]="t" (updated)="load()" />}
+      @if(t.datesChanged){<p>Dates changed. This stay has used its one date change.</p>}
+      @if(t.state==='PENDING_PAYMENT'){
           <p>Cancel this unpaid hold at no charge. Any payment received later will be refunded.</p>
         } @else {
           <p>Cancel more than 24 hours before local noon on arrival for no charge. Later cancellations and no-shows cost the first night for every room. Cancellation closes at check-in or 23:59 on arrival, whichever comes first.</p>
