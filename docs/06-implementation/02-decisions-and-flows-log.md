@@ -262,6 +262,8 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | DEC-253 | 2026-12-30 | Search eligibility | Exclude same-day arrivals from 22:00 hotel time. Default to tomorrow after the cutoff. Reject malformed and globally invalid searches with 400. Omit individual properties that cannot fit a valid party. | Preserve per-room counts in repeated room parameters. Search makes no holds. |
 | DEC-254 | 2026-12-30 | Recommendations | Break equal combination prices by room type name then ID in requested room order. Apply desktop filters immediately and use Apply and Clear on mobile. Reset page on criteria changes. | Keep DEC-080 for ordering hotels. |
 | DEC-255 | 2026-12-30 | Search integrations | Hide the details action until US05-02. Use New until US09-01 publishes reviews. Exercise rating logic with fixtures and shared pricing with supplied discount allocations. | Verify details navigation, real reviews, coupon use and booking snapshots in their owning stories. |
+| DEC-256 | 2026-12-30 | Manual selection | Keep compatible explicit choices through date and occupancy edits. Clear incompatible ones with an explanation. Never preselect the recommendation. | Display hotel and room galleries separately. Quote exactly the chosen types. |
+| DEC-257 | 2026-12-30 | Guest return | Allow visitor quotes. Use tab-scoped storage to preserve the search, rooms and previous prices through Guest login or registration. Recheck before review and require acknowledgment of higher or lower prices. | End at review without a hold. Booking creation and locked prices follow in EP-06. |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 
