@@ -1,0 +1,69 @@
+package com.stayinn.booking;
+
+import com.stayinn.auth.AuthFailure;
+import com.stayinn.inventory.NightlyStock;
+import com.stayinn.search.StayOptions.*;
+import java.time.*;
+import java.sql.Timestamp;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.ObjectMapper;
+
+@Component
+@RequiredArgsConstructor
+class BookingInventory {
+    private final JdbcClient db;
+    private final NightlyStock stock;
+    private final ObjectMapper json;
+
+    Set<UUID> lock(BookingInput input,String zone) {
+        var types=new TreeSet<UUID>();
+        input.stay().rooms().forEach(r->types.add(r.roomTypeId()));
+        stock.lock(input.hotelId(),types);
+        stock.refresh(input.hotelId(),zone,types);
+        return types;
+    }
+
+    void sell(UUID id,String reference,BookingInput input,StayQuote quote,Set<UUID> types,String zone) {
+        var start=quote.checkIn();
+        var end=quote.checkOut();
+        for(int i=0;i<quote.rooms().size();i++) {
+            var room=input.stay().rooms().get(i);
+            var type=room.roomTypeId();
+            int changed=db.sql("""
+                update nightly_inventory set sold=sold+1 where type_id=? and stay_date>=? and stay_date<?
+                    and blocked+held+sold<total
+                """).params(type,start,end).update();
+            if(changed!=end.toEpochDay()-start.toEpochDay()) throw new AuthFailure(409,"SOLD_OUT");
+            var snapshot=json.writeValueAsString(Map.of("position",i+1,"room",quote.rooms().get(i)));
+            db.sql("""
+                insert into room_commitment(id,booking_id,booking_reference,type_id,room_id,arrival,departure,
+                    adults,children,snapshot)
+                values(?,?,?,?,(select id from physical_room where type_id=? and active order by id limit 1),
+                       ?,?,?,?,cast(? as jsonb))
+                """).params(UUID.randomUUID(),id,reference,type,type,start,end,
+                    room.adults().intValueExact(),room.children().intValueExact(),snapshot).update();
+        }
+        // RoomSchedule reassigns provisional placements as a group, respecting fixed rooms and blocks.
+        stock.refresh(input.hotelId(),zone,types);
+    }
+
+    void release(UUID booking,UUID hotel,Instant now,boolean retainFirst) {
+        var types=db.sql("select distinct type_id from room_commitment where booking_id=?")
+            .param(booking).query(UUID.class).list();
+        if(types.isEmpty()) throw new IllegalStateException("Missing booked rooms");
+        stock.lock(hotel,types);
+        db.sql("""
+            with released as (
+                update room_commitment set released_at=? where booking_id=? and released_at is null
+                returning type_id,arrival,departure
+            ), counts as (
+                select type_id,arrival,departure,count(*) rooms from released group by type_id,arrival,departure
+            )
+            update nightly_inventory n set sold=sold-c.rooms from counts c
+            where n.type_id=c.type_id and stay_date>=c.arrival+? and stay_date<c.departure
+            """).params(Timestamp.from(now),booking,retainFirst?1:0).update();
+    }
+}
