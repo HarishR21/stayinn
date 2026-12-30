@@ -36,15 +36,15 @@ public class Refunds {
             where p.booking_id=? and p.payment_id=? and p.amount-p.committed>=?
             """).params(id,amount,reason,time,time,booking,payment,amount).update();
         if(rows!=1) throw new IllegalStateException("Missing source payment");
-        notify(booking,"INITIATED");
+        notify(booking,id,amount,"INITIATED");
     }
 
-    private void notify(UUID booking,String state) {
+    private void notify(UUID booking,UUID refund,BigDecimal amount,String state) {
         var recipients=new ArrayList<>(db.sql("select guest_id from booking where id=?").param(booking).query(UUID.class).list());
         if(state.equals("FAILED")) recipients.addAll(db.sql("select id from account where role='ADMIN' and status='ACTIVE'")
             .query(UUID.class).list());
         outbox.enqueue("REFUND_"+state,booking,"Refund "+state.toLowerCase(Locale.ROOT),
-            "Refund status changed to "+state+".",recipients);
+            "Refund "+refund+" for INR "+amount.toPlainString()+" is "+state+".",recipients);
     }
 
     record Item(UUID id,UUID bookingId,String paymentId,BigDecimal amount,String status,String providerId) {}
@@ -96,7 +96,7 @@ public class Refunds {
                     update payment_refund set status='FAILED',failure='REQUEST_REJECTED',updated_at=?
                     where id=? and status='SUBMITTING' and provider_id is null
                     """).params(now(),item.id).update();
-                if(changed==1) notify(item.bookingId,"FAILED");
+                if(changed==1) notify(item.bookingId,item.id,item.amount,"FAILED");
             });
         }
     }
@@ -118,7 +118,7 @@ public class Refunds {
                 update payment_refund set provider_id=?,status=?,failure=?,updated_at=?
                 where id=? and status<>'PROCESSED' and status<>? and (provider_id is null or provider_id=?)
                 """).params(provider,status,status.equals("FAILED")?"PROVIDER_FAILED":null,now(),item.id,status,provider).update();
-            if(changed==1 && !status.equals("PENDING")) notify(item.bookingId,status.equals("FAILED")?"FAILED":"COMPLETED");
+            if(changed==1 && !status.equals("PENDING")) notify(item.bookingId,item.id,item.amount,status.equals("FAILED")?"FAILED":"COMPLETED");
         });
     }
 }
