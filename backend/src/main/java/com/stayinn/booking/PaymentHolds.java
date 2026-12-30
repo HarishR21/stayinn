@@ -71,11 +71,11 @@ public class PaymentHolds {
             """).params(paid?null:stamp,h.bookingId,paid).update();
         coupons.settleReservation(h.bookingId,paid);
         db.sql("""
-            update booked_stay set state=?,version=version+1,due=0,
+            update booked_stay set state=?,version=version+1,due=0,retained_charge=case when ? then null else 0 end,
                 retained_net=case when ? then retained_net else 0 end,
                 commission=case when ? then commission else 0 end,payout=case when ? then payout else 0 end
             where booking_id=? and state='PENDING_PAYMENT'
-            """).params(state,paid,paid,paid,h.bookingId).update();
+            """).params(state,paid,paid,paid,paid,h.bookingId).update();
         events.publishEvent(new BookingService.Changed(h.bookingId,h.guestId,h.ownerId,h.reference,h.version+1,
             h.state,state,paid?"PAYMENT_CAPTURED":state.equals("EXPIRED")?"HOLD_TIMEOUT":"GUEST_CANCEL",now));
         return paid;

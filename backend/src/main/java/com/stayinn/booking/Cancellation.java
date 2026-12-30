@@ -59,18 +59,19 @@ public class Cancellation {
             holds.finish(holds.lock(guest,id),"CANCELLED");
             return;
         }
-        finish(stay,amounts,now,false);
+        finish(stay,amounts,balance,now,false);
     }
 
-    private void finish(Stay stay,Amounts amounts,Instant now,boolean missed) {
+    private void finish(Stay stay,Amounts amounts,PaidBalance balance,Instant now,boolean missed) {
         inventory.release(stay.bookingId,stay.hotelId,now,missed);
         var commission=Settlement.commission(amounts.net,stay.commissionRate);
         String state=missed?"NO_SHOW":"CANCELLED";
         db.sql("""
-            update booked_stay set state=?,version=version+1,retained_net=?,commission=?,payout=?,due=?
+            update booked_stay set state=?,version=version+1,retained_net=?,commission=?,payout=?,due=?,retained_charge=?
             where booking_id=?
-            """).params(state,amounts.net,commission,amounts.net.subtract(commission),amounts.due,stay.bookingId).update();
-        refunds.request(stay.bookingId,null,amounts.refund,state);
+            """).params(state,amounts.net,commission,amounts.net.subtract(commission),amounts.due,amounts.retained,stay.bookingId).update();
+        for(var portion:balance.allocate(amounts.refund))
+            refunds.request(stay.bookingId,portion.paymentId,new BigDecimal(portion.amount),state);
         events.publishEvent(new BookingService.Changed(stay.bookingId,stay.guestId,stay.ownerId,stay.reference,
             stay.version+1,stay.state,state,missed?"ARRIVAL_CUTOFF":"GUEST_CANCEL",now));
     }
@@ -81,9 +82,10 @@ public class Cancellation {
         var now=clock.instant();
         if(!stay.state.equals("CONFIRMED") || now.isBefore(stay.noShowAt)) return;
         var zero=BigDecimal.ZERO.setScale(2);
-        var paid=PaidBalance.lock(db,id).available();
+        var balance=PaidBalance.lock(db,id);
+        var paid=balance.available();
         finish(stay,new Amounts(stay.firstTotal,stay.firstNet,stay.firstTotal.subtract(paid).max(zero),
-            paid.subtract(stay.firstTotal).max(zero)),now,true);
+            paid.subtract(stay.firstTotal).max(zero)),balance,now,true);
     }
 
     private Stay lock(UUID guest,UUID id) {

@@ -30,10 +30,11 @@ public class Refunds {
         var id=UUID.randomUUID();
         var time=now();
         int rows=db.sql("""
-            insert into payment_refund(id,payment_id,amount,reason,status,created_at,updated_at)
-            select ?,payment_id,?,?,'REQUESTED',?,? from payment_receipt
-            where booking_id=? and amount>=? and ((cast(? as text) is null and applied) or payment_id=?)
-            """).params(id,amount,reason,time,time,booking,amount,payment,payment).update();
+            insert into payment_refund(id,payment_id,amount,reason,status,created_at,updated_at,stay_version)
+            select ?,p.payment_id,?,?,'REQUESTED',?,?,s.version from payment_receipt p
+            join booked_stay s using(booking_id)
+            where p.booking_id=? and p.payment_id=? and p.amount-p.committed>=?
+            """).params(id,amount,reason,time,time,booking,payment,amount).update();
         if(rows!=1) throw new IllegalStateException("Missing source payment");
         notify(booking,"INITIATED");
     }
