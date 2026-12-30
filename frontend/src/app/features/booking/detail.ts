@@ -1,7 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, viewChild, ElementRef } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
-import { BookingsService, Trip } from '../../api';
+import { firstValueFrom, switchMap } from 'rxjs';
+import { AuthService, BookingsService, Trip, Preview } from '../../api';
 import { Breakdown } from '../stay/breakdown';
 
 @Component({
@@ -38,12 +38,67 @@ import { Breakdown } from '../stay/breakdown';
       @if(t.canCancel){
         <h2>Cancellation policy</h2>
         <p>Cancel more than 24 hours before check-in for no charge. Later cancellations and no-shows cost the first night for every room. Cancellation closes at check-in or 23:59 on arrival, whichever comes first.</p>
+        <button class="danger" [disabled]="busy()" (click)="preview()">Cancel booking</button>
+        <dialog #cancelDialog aria-labelledby="cancel-title" (cancel)="busy()?$event.preventDefault():null">
+          <h2 id="cancel-title">Cancel the entire stay?</h2>
+          <p>{{t.hotelName}} · {{t.bookingReference}}</p>
+          @if(amounts();as value){
+            <p>Retained charge ₹{{value.retained}}</p>
+            <p>Refund ₹{{value.refund}}</p>
+            <p>Amount due ₹{{value.amountDue}}</p>
+            @if(t.selection?.coupon){<p>The coupon use will remain consumed.</p>}
+            <label><input type="checkbox" [checked]="consent()" (change)="consent.set($any($event.target).checked)"> I accept these amounts and want to cancel all rooms.</label>
+            <button class="danger" [disabled]="busy()||!consent()" (click)="confirm()">Confirm cancellation</button>
+          }
+          @if(busy()){<p role="status">Checking booking…</p>}
+          @if(failure()){
+            <p role="alert">{{failure()}}</p>
+            <button [disabled]="busy()" (click)="preview()">Refresh preview</button>
+          }
+          <button [disabled]="busy()" (click)="cancelDialog.close();load()">Close</button>
+        </dialog>
       }
     } @else {<p role="status">Loading booking…</p>}
   `
 })
 export default class TripDetail {
   private api=inject(BookingsService);
+  private auth=inject(AuthService);
+  readonly dialog=viewChild.required<ElementRef<HTMLDialogElement>>('cancelDialog');
+  readonly amounts=signal<Preview|null>(null);
+  readonly consent=signal(false);
+  readonly busy=signal(false);
+  readonly failure=signal('');
+  async preview(){
+    if(this.busy()) return;
+    this.amounts.set(null);
+    this.consent.set(false);
+    this.failure.set('');
+    this.busy.set(true);
+    const modal=this.dialog().nativeElement;
+    if(!modal.open) modal.showModal();
+    try { this.amounts.set(await firstValueFrom(this.api.previewCancellation(this.id))); }
+    catch(e:any) { this.failure.set(e.error?.detail??'Could not load this preview.'); }
+    finally { this.busy.set(false); }
+  }
+
+  async confirm(){
+    const previewId=this.amounts()?.previewId;
+    if(!previewId||!this.consent()||this.busy()) return;
+    this.busy.set(true);
+    try {
+      const trip=await firstValueFrom(this.auth.csrf().pipe(switchMap(()=>
+        this.api.cancelBooking(this.id,{previewId,consent:true}))));
+      this.dialog().nativeElement.close();
+      this.trip.set(trip);
+    } catch(e:any){
+      this.failure.set(e.error?.detail??'Could not confirm cancellation. Check the booking before retrying.');
+    } finally {
+      this.consent.set(false);
+      this.amounts.set(null);
+      this.busy.set(false);
+    }
+  }
   private id=inject(ActivatedRoute).snapshot.paramMap.get('id')!;
   readonly trip=signal<Trip|null>(null);
   readonly error=signal('');
