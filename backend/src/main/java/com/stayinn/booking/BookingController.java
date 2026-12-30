@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 public class BookingController {
     private final SessionService sessions;
     private final BookingService bookings;
+    private final PaymentHolds holds;
     private final Trips trips;
     private final Cancellation cancellation;
 
@@ -43,7 +44,9 @@ public class BookingController {
     private UUID guest(HttpSession session,Authentication auth) {
         var user=sessions.current(session,auth);
         if(!"GUEST".equals(user.role())||!"ACTIVE".equals(user.status())) throw new AuthFailure(403,"ACCESS_DENIED");
-        return UUID.fromString(auth.getName());
+        var guest=UUID.fromString(auth.getName());
+        holds.expireDue(guest);
+        return guest;
     }
 
     @PostMapping

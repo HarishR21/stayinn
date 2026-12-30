@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class Cancellation {
     private final JdbcClient db;
     private final Clock clock;
+    private final PaymentHolds holds;
     private final BookingInventory inventory;
     private final ApplicationEventPublisher events;
 
@@ -45,6 +46,10 @@ public class Cancellation {
                 and expires_at>? and retained=? and due=? and accepted_at is null
             """).params(Timestamp.from(now),token,id,stay.version,Timestamp.from(now),amounts.retained,stay.due).update();
         if(valid!=1) throw new AuthFailure(409,"PREVIEW_STALE");
+        if(stay.state.equals("PENDING_PAYMENT")) {
+            holds.finish(holds.lock(guest,id),"CANCELLED");
+            return;
+        }
         finish(stay,amounts,now,false);
     }
 
@@ -78,6 +83,10 @@ public class Cancellation {
     }
 
     private Amounts assess(Stay stay,Instant now) {
+        if(stay.state.equals("PENDING_PAYMENT")) {
+            var zero=BigDecimal.ZERO.setScale(2);
+            return new Amounts(zero,zero,zero,zero);
+        }
         if(!stay.state.equals("CONFIRMED") || !now.isBefore(stay.noShowAt)) throw new AuthFailure(409,"INVALID_TRANSITION");
         var noon=stay.arrival.atTime(12,0).atZone(ZoneId.of(stay.zone)).toInstant();
         return calculate(now,noon,stay.firstTotal,stay.firstNet,BigDecimal.ZERO.setScale(2));
