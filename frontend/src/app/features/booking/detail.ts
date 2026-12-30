@@ -3,10 +3,11 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom, switchMap } from 'rxjs';
 import { AuthService, BookingsService, Trip, Preview, PaymentEntry } from '../../api';
 import { RazorpayCheckout } from './razorpay-checkout';
+import { MoveDates } from './move-dates';
 import { Breakdown } from '../stay/breakdown';
 
 @Component({
-  imports:[RouterLink,Breakdown],
+  imports:[RouterLink,Breakdown,MoveDates],
   styleUrls:['./trips.css'],
   template:`
     <a routerLink="/my-trips" [queryParams]="{group:group()}">← My Trips</a>
@@ -19,7 +20,7 @@ import { Breakdown } from '../stay/breakdown';
         <h2>{{t.hotelName}}</h2>
         <p>Check-in {{t.checkIn}} at 12:00 · Check-out {{t.checkOut}} at 11:00 (hotel time)</p>
         <p>Booked total ₹{{t.totalPrice}} · Includes ₹{{t.quote?.gst}} GST</p>
-        @if(t.selection?.coupon){<p>Coupon · {{t.selection?.coupon}}</p>}
+        @if(t.selection?.coupon){<p>{{t.datesChanged?"Original coupon":"Coupon"}} · {{t.selection?.coupon}}</p>}
         @if(t.retainedCharge!=null){
           <p>Retained charge ₹{{t.retainedCharge}}</p>
           @if(t.method==='PAY_AT_HOTEL'&&t.amountDue!=='0.00'){<p>Outstanding charge payable to the hotel.</p>}
@@ -36,6 +37,20 @@ import { Breakdown } from '../stay/breakdown';
         @else if(t.method==='ONLINE'){<p>Online payment · Razorpay Test Mode</p>}
         @else if(t.amountDue!=='0.00'){<p>Pay at Hotel</p>}
       </section>
+      @if(t.pendingMove;as m){
+        <section aria-labelledby="move-payment">
+          <h2 id="move-payment">Complete your date change</h2>
+          <p>Your original dates are still confirmed.</p>
+          <p>Proposed stay {{m.plan?.replacement?.checkIn}} – {{m.plan?.replacement?.checkOut}}</p>
+          <p>New total ₹{{m.plan?.replacement?.totalPrice}} · Razorpay Test Mode</p>
+          <p>Time remaining <strong role="timer">{{remaining()}}</strong></p>
+          <button class="primary" [disabled]="busy()||!seconds()" (click)="pay()">Pay difference ₹{{m.plan?.topUp}}</button>
+          <button [disabled]="busy()" (click)="load()">Check status</button>
+          <button [disabled]="busy()" (click)="abandon()">Abandon change</button>
+        </section>
+      }
+      @if(t.canChange){<app-move-dates [trip]="t" (updated)="load()" />}
+      @if(t.datesChanged){<p>Dates changed. This stay has used its one date change.</p>}
       @if(t.state==='PENDING_PAYMENT'){
         <section aria-labelledby="payment-heading">
           <h2 id="payment-heading">Complete payment</h2>
@@ -123,6 +138,7 @@ import { Breakdown } from '../stay/breakdown';
             <button class="danger" [disabled]="busy()||!consent()" (click)="confirm()">Confirm cancellation</button>
           }
           @if(busy()){<p role="status">Checking booking…</p>}
+          @if(t.pendingMove){<p>Cancelling the original stay also releases your proposed dates.</p>}
           @if(failure()){
             <p role="alert">{{failure()}}</p>
             <button [disabled]="busy()" (click)="preview()">Refresh preview</button>
@@ -195,8 +211,9 @@ export default class TripDetail {
   }
   tick(){
     const t=this.trip();
-    if(t?.state!=='PENDING_PAYMENT'||!t.expiresAt) return;
-    const left=Math.max(0,Math.ceil((Date.parse(t.expiresAt)-Date.now())/1000));
+    const deadline=t?.pendingMove?.expiresAt??(t?.state==='PENDING_PAYMENT'?t.expiresAt:null);
+    if(!deadline){ this.refreshed=false; this.seconds.set(0); return; }
+    const left=Math.max(0,Math.ceil((Date.parse(deadline)-Date.now())/1000));
     this.seconds.set(left);
     if(!left&&!this.busy()&&!this.refreshed){
       this.refreshed=true;
@@ -206,19 +223,30 @@ export default class TripDetail {
   remaining(){
     return Math.floor(this.seconds()/60)+':'+String(this.seconds()%60).padStart(2,'0');
   }
+  async abandon(){
+    const move=this.trip()?.pendingMove?.moveId;
+    if(!move||this.busy()) return;
+    this.busy.set(true);
+    try {
+      await firstValueFrom(this.auth.csrf().pipe(switchMap(()=>this.api.abandonMove(this.id,move))));
+      await this.load();
+    } catch { this.paymentMessage.set('Could not abandon the change. Check status before retrying.'); }
+    finally { this.busy.set(false); }
+  }
   async pay(){
-    if(this.busy()||!this.seconds()||this.trip()?.state!=='PENDING_PAYMENT') return;
+    const move=this.trip()?.pendingMove?.moveId;
+    if(this.busy()||!this.seconds()||(!move&&this.trip()?.state!=='PENDING_PAYMENT')) return;
     this.busy.set(true);
     this.paymentMessage.set('Opening secure test checkout…');
     try {
-      const order=await firstValueFrom(this.auth.csrf().pipe(switchMap(()=>this.api.startPayment(this.id))));
+      const order=await firstValueFrom(this.auth.csrf().pipe(switchMap(()=>move?this.api.startPayment(this.id,move):this.api.startPayment(this.id))));
       const evidence=await this.checkout.open(order);
       if(!evidence){
         this.paymentMessage.set('Checkout closed. Check your payment status before retrying.');
       } else {
         this.paymentMessage.set('Verifying payment…');
         const result=await firstValueFrom(this.auth.csrf().pipe(switchMap(()=>this.api.verifyPayment(order.attemptId!,evidence))));
-        this.paymentMessage.set(result.state==='PENDING_PAYMENT'?'Awaiting verification. Check status shortly.':'');
+        this.paymentMessage.set(result.pendingMove||result.state==='PENDING_PAYMENT'?'Awaiting verification. Check status shortly.':'');
       }
     } catch {
       this.paymentMessage.set('Could not confirm payment. Check status before retrying.');
@@ -242,7 +270,7 @@ export default class TripDetail {
     try { this.trip.set(await firstValueFrom(this.api.getBooking(this.id)));
       this.tick();
       await this.loadHistory();
-      if(this.trip()?.state!=='PENDING_PAYMENT') this.paymentMessage.set(''); }
+      if(!this.trip()?.pendingMove&&this.trip()?.state!=='PENDING_PAYMENT') this.paymentMessage.set(''); }
     catch { this.error.set('Booking unavailable. Check your trips and try again.'); }
   }
 }

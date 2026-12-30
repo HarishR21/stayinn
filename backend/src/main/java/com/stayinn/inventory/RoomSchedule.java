@@ -106,10 +106,37 @@ class RoomSchedule {
             where type_id=? and released_at is null
             """).param(type).query(Interval.class).list();
         var assigned=allocate(rooms,blocks,stays);
+        verifyReplacements(type,rooms,blocks,stays);
         for (int i=0;i<stays.size();i++)
             if (!assigned[i].equals(stays.get(i).roomId))
                 db.sql("update room_commitment set room_id=? where id=?")
                     .params(assigned[i],stays.get(i).id).update();
+    }
+
+    record Replacement(UUID move,UUID commitment,boolean extra,LocalDate arrival,LocalDate departure) {}
+
+    // Original and incremental reservations may occupy different physical rooms.
+    // A writer must also leave a continuous placement for each accepted replacement.
+    private void verifyReplacements(UUID type,List<UUID> rooms,List<Interval> blocks,List<Stay> stays) {
+        var alternatives=db.sql("""
+            select m.id as move,c.id as commitment,c.move_id is not null as extra,m.arrival,m.departure
+            from room_commitment c join stay_move m on m.booking_id=c.booking_id
+            where c.type_id=? and c.released_at is null and m.status='HELD'
+            """).param(type).query(Replacement.class).list();
+        if(alternatives.isEmpty()) return;
+        var plans=new HashMap<UUID,Map<UUID,Replacement>>();
+        for(var row:alternatives)
+            plans.computeIfAbsent(row.move,k->new HashMap<>()).put(row.commitment,row);
+        for(var plan:plans.values()) {
+            var proposed=new ArrayList<Stay>();
+            for(var stay:stays) {
+                var target=plan.get(stay.id);
+                if(target==null) proposed.add(stay);
+                else if(!target.extra) proposed.add(new Stay(stay.id,stay.roomId,target.arrival,target.departure,
+                    stay.adults,stay.children,false));
+            }
+            allocate(rooms,blocks,proposed);
+        }
     }
 
     // Iterative backtracking. Try existing placements first, then reconsider provisional choices.

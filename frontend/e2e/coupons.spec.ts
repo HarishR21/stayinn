@@ -1,4 +1,4 @@
-import { expect as baseExpect, test, Browser, APIRequestContext } from '@playwright/test';
+import { expect as baseExpect, test, Browser, Page, APIRequestContext } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
 const expect=baseExpect.configure({timeout:20000});
@@ -168,6 +168,22 @@ test('TC-US06-02 Book, reload and cancel desk and zero-due stays',async({browser
     await guest.getByRole('link',{name:'My Trips',exact:true}).click();
     await expect(guest.locator('article').filter({hasText:reference})).toBeVisible();
     await guest.getByRole('link',{name:'View booking'}).click();
+    if(!free){
+      await button('Change dates').click();
+      const move=guest.getByRole('dialog');
+      await move.getByLabel('New check-in').fill(date(1));
+      await expect(move.getByLabel('New check-out')).toHaveValue(date(3));
+      await expect(move.getByLabel('New check-out')).toHaveAttribute('readonly','');
+      await button('Review change').click();
+      await expect(move).toContainText('due on arrival');
+      await expect(button('Confirm date change')).toBeDisabled();
+      await move.getByLabel('I accept').check();
+      await button('Confirm date change').click();
+      await expect(guest.getByText(/Dates changed\./)).toBeVisible();
+      await guest.reload();
+      await expect(guest.getByText('Check-in '+date(1),{exact:false})).toBeVisible();
+      await expect(button('Change dates')).toHaveCount(0);
+    }
     await button('Cancel booking').click();
     const cancel=guest.getByRole('dialog');
     await expect(cancel).toContainText('Refund ₹0.00');
@@ -269,20 +285,7 @@ test('TC-US07-01 TC-US07-02 capture a test payment and refund a paid cancellatio
     await guest.getByRole('button',{name:/^Pay /}).click();
     const order=await (await pending).json();
     expect(order.keyId?.startsWith('rzp_test_')).toBe(true);
-    const frame=guest.frameLocator('iframe.razorpay-checkout-frame');
-    await expect(frame.locator('body')).toBeVisible();
-    await frame.getByPlaceholder('Mobile number').pressSequentially('9000090000',{delay:90});
-    const next=frame.getByRole('button',{name:'Continue',exact:true});
-    if(await next.isVisible()) await next.click();
-    await frame.getByText('Netbanking',{exact:true}).first().click();
-    await frame.getByPlaceholder('Search for Banks').fill('Yes');
-    const popup=guest.waitForEvent('popup',{timeout:20000});
-    await frame.getByText('Yes Bank',{exact:true}).first().click();
-    const bank=await popup;
-    await bank.waitForURL(/https:\/\/[^/]*razorpay\.com\//,{waitUntil:'domcontentloaded'});
-    const url=new URL(bank.url());
-    expect(url.protocol).toBe('https:');
-    expect(url.hostname).toMatch(/(^|\.)razorpay\.com$/);
+    const bank=await testBank(guest);
     if(recover){
       // Simulate closing checkout before evidence reaches StayInn, then reopen My Trips.
       await guest.route('**/payment-attempts/*/verify',route=>route.abort());
@@ -353,4 +356,77 @@ test('TC-US07-01 TC-US07-02 capture a test payment and refund a paid cancellatio
   await admin.close();
   await guest.close();
   expect(await (await request.get(availability)).json()).toEqual(before);
+});
+
+async function testBank(guest:Page){
+    const frame=guest.frameLocator('iframe.razorpay-checkout-frame');
+    await expect(frame.locator('body')).toBeVisible();
+    await frame.getByPlaceholder('Mobile number').pressSequentially('9000090000',{delay:90});
+    const next=frame.getByRole('button',{name:'Continue',exact:true});
+    if(await next.isVisible()) await next.click();
+    await frame.getByText('Netbanking',{exact:true}).first().click();
+    await frame.getByPlaceholder('Search for Banks').fill('Yes');
+    const popup=guest.waitForEvent('popup',{timeout:20000});
+    await frame.getByText('Yes Bank',{exact:true}).first().click();
+    const bank=await popup;
+    await bank.waitForURL(/https:\/\/[^/]*razorpay\.com\//,{waitUntil:'domcontentloaded'});
+    const url=new URL(bank.url());
+    expect(url.protocol).toBe('https:');
+    expect(url.hostname).toMatch(/(^|\.)razorpay\.com$/);
+    return bank;
+}
+
+test('TC-US07-03 resume a move and settle both test receipts',async({browser,request})=>{
+  test.skip(process.env['STAYINN_MOVE_TEST']!=='1','Requires isolated Razorpay Test Mode');
+  test.setTimeout(600000);
+  // Monday to Wednesday at standard rates, then Friday to Sunday at weekend rates.
+  const lead=21+(8-new Date().getUTCDay())%7;
+  const {guest,admin,button,date,before,availability}=await review(browser,request,false,lead);
+  await button('Continue to checkout').click();
+  const dialog=guest.getByRole('dialog');
+  await dialog.getByLabel('Pay online').check();
+  await dialog.getByLabel('I accept').check();
+  await button('Hold rooms for 10 minutes').click();
+  await expect(guest.getByRole('timer')).toBeVisible();
+  const path=new URL(guest.url()).pathname;
+  const api='/api/v1/bookings/'+path.split('/').pop();
+  const pay=async()=>{
+    const pending=guest.waitForResponse(r=>r.url().includes('/payment-attempts')&&!r.url().endsWith('/verify'));
+    await guest.getByRole('button',{name:/^Pay /}).click();
+    const order=await (await pending).json();
+    expect(order.keyId?.startsWith('rzp_test_')).toBe(true);
+    const bank=await testBank(guest);
+    const verified=guest.waitForResponse(r=>r.url().endsWith('/verify'),{timeout:45000});
+    await bank.getByText('Success',{exact:true}).click();
+    expect((await verified).status()).toBe(200);
+    return order.amountPaise;
+  };
+  const original=await pay();
+  await button('Change dates').click();
+  await dialog.getByLabel('New check-in').fill(date(4));
+  await button('Review change').click();
+  await dialog.getByLabel('I accept').check();
+  await button('Hold dates for payment').click();
+  await expect(guest.getByText('Your original dates are still confirmed.')).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByText('Check-in '+date(0),{exact:false})).toBeVisible();
+  await expect(guest.getByText('Proposed stay '+date(4),{exact:false})).toBeVisible();
+  const topUp=await pay();
+  await expect(guest.getByText(/Dates changed\./)).toBeVisible();
+  const trip=await (await guest.request.get(api)).json();
+  expect(trip.checkIn).toBe(date(4));
+  expect(Math.round(Number(trip.totalPrice)*100)).toBe(original+topUp);
+  await button('Cancel booking').click();
+  await expect(dialog.getByRole('listitem')).toHaveCount(2);
+  await dialog.getByLabel('I accept').check();
+  await button('Confirm cancellation').click();
+  await expect(guest.getByRole('heading',{name:'Booking cancelled'})).toBeVisible();
+  await expect.poll(async()=>{
+    const entries=await (await guest.request.get(api+'/payments')).json();
+    return entries.filter((e:any)=>e.applied && e.refunds.length===1 &&
+      e.refunds[0].amount===e.amount && e.refunds[0].status==='PROCESSED').length;
+  },{timeout:380000,intervals:[2000,5000,10000]}).toBe(2);
+  expect(await (await request.get(availability)).json()).toEqual(before);
+  await guest.close();
+  await admin.close();
 });

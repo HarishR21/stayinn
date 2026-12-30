@@ -23,6 +23,11 @@ class BookingHistory {
             """).params(change.id(),change.version(),Timestamp.from(change.now()),system?"SYSTEM":"GUEST",
                 system?null:change.guest(),change.previous(),change.state(),change.trigger()).update();
         if(change.state().equals("PENDING_PAYMENT")) return;
+        if(change.trigger().equals("DATES_CHANGED")) {
+            outbox.enqueue("BOOKING_CHANGED",change.id(),"StayInn dates changed",
+                "New dates confirmed for "+change.reference()+".",List.of(change.guest(),change.owner()));
+            return;
+        }
         String status=change.state().replace('_',' ').toLowerCase(java.util.Locale.ROOT);
         outbox.enqueue("BOOKING_"+change.state(),change.id(),"StayInn booking "+status,
             "Booking "+change.reference()+" is now marked "+status+".",change.state().equals("EXPIRED")?List.of(change.guest()):List.of(change.guest(),change.owner()));

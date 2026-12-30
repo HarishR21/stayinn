@@ -20,7 +20,9 @@ public class Trips {
     public record Trip(UUID bookingId,String bookingReference,String hotelName,LocalDate checkIn,LocalDate checkOut,
                        String state,String totalPrice,String amountDue,String method,Instant createdAt,Instant expiresAt,
                        boolean canCancel,String email,BookingInput selection,StayQuote quote,
-                       String collected,String refundCommitted,String refunded,String retainedCharge) {}
+                       String collected,String refundCommitted,String refunded,String retainedCharge,
+                       boolean canChange,boolean datesChanged,PendingMove pendingMove) {}
+    public record PendingMove(UUID moveId,Instant expiresAt,MovePricing.Plan plan) {}
     public record TripPage(List<Trip> items,int page,int size,long totalElements) {}
     private static final Map<String,List<String>> GROUPS=Map.of(
         "PENDING",List.of("PENDING_PAYMENT"),"UPCOMING",List.of("CONFIRMED"),"ACTIVE",List.of("CHECKED_IN"),
@@ -29,6 +31,10 @@ public class Trips {
 
     private static final String SELECT="""
         select b.*,s.*,
+            (select row_to_json(m) from (
+                select id as "moveId",expires_at as "expiresAt",plan from stay_move
+                where booking_id=b.id and status='HELD') m) pending_move,
+            exists(select from stay_move where booking_id=b.id and status='APPLIED') dates_changed,
             (select coalesce(sum(amount),0.00) from payment_receipt where booking_id=b.id and applied) collected,
             (select coalesce(sum(committed),0.00) from payment_receipt where booking_id=b.id and applied) refund_committed,
             (select coalesce(sum(r.amount),0.00) from payment_refund r join payment_receipt p using(payment_id)
@@ -38,13 +44,18 @@ public class Trips {
     private Trip map(java.sql.ResultSet rs,int index) throws java.sql.SQLException {
         var expires=rs.getTimestamp("expires_at");
         var state=rs.getString("state");
+        var pending=rs.getString("pending_move");
+        boolean changed=rs.getBoolean("dates_changed");
+        var cutoff=rs.getObject("arrival",LocalDate.class).atTime(12,0).atZone(ZoneId.of(rs.getString("zone"))).toInstant();
         return new Trip(rs.getObject("booking_id",UUID.class),rs.getString("reference"),rs.getString("hotel_name"),
             rs.getObject("arrival",LocalDate.class),rs.getObject("departure",LocalDate.class),state,
             rs.getString("total"),rs.getString("due"),rs.getString("method"),rs.getTimestamp("created_at").toInstant(),
             expires==null?null:expires.toInstant(),(state.equals("PENDING_PAYMENT")&&clock.instant().isBefore(expires.toInstant()))||state.equals("CONFIRMED")&&clock.instant().isBefore(rs.getTimestamp("no_show_at").toInstant()),
             rs.getString("email"),json.readValue(rs.getString("request_body"),BookingInput.class),
             json.readValue(rs.getString("quote"),StayQuote.class),rs.getString("collected"),rs.getString("refund_committed"),
-            rs.getString("refunded"),rs.getString("retained_charge"));
+            rs.getString("refunded"),rs.getString("retained_charge"),
+            !changed && pending==null && state.equals("CONFIRMED") && clock.instant().isBefore(cutoff),
+            changed,pending==null?null:json.readValue(pending,PendingMove.class));
     }
 
     public Trip detail(UUID guest,UUID id) {

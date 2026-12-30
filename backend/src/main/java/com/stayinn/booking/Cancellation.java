@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class Cancellation {
     private final JdbcClient db;
     private final Clock clock;
+    private final DateMoves moves;
     private final Refunds refunds;
     private final PaymentHolds holds;
     private final BookingInventory inventory;
@@ -63,6 +64,7 @@ public class Cancellation {
     }
 
     private void finish(Stay stay,Amounts amounts,PaidBalance balance,Instant now,boolean missed) {
+        moves.end(stay.guestId,stay.bookingId,null,"CANCELLED");
         inventory.release(stay.bookingId,stay.hotelId,now,missed);
         var commission=Settlement.commission(amounts.net,stay.commissionRate);
         String state=missed?"NO_SHOW":"CANCELLED";

@@ -29,14 +29,20 @@ class SearchInventory {
     }
 
     List<Candidate> load(Criteria q,UUID hotelId) {
+        return load(q,hotelId,null);
+    }
+
+    List<Candidate> load(Criteria q,UUID hotelId,UUID original) {
         var now = clock.instant();
         var active = db.sql("select active from city where id=?").param(q.city()).query(Boolean.class).optional();
-        if (!active.orElse(false)) throw Criteria.invalid();
+        if (original==null && !active.orElse(false)) throw Criteria.invalid();
         var selection = """
             select h.id,h.name,c.name city,h.profile->>'address' address,h.zone,
               (select id from property_image where hotel_id=h.id and type_id is null order by position limit 1) cover
-            from sellable_hotel s join hotel h on h.id=s.id join city c on c.id=s.city_id where c.id=?
+            from hotel h join city c on c.id=h.city_id where c.id=?
             """;
+        if(original==null) selection+=" and exists(select from sellable_hotel s where s.id=h.id)";
+        else Objects.requireNonNull(hotelId);
         var query = hotelId==null ? db.sql(selection).param(q.city())
             : db.sql(selection+" and h.id=?").params(q.city(),hotelId);
         var hotels = query.query(Property.class).list();
@@ -67,18 +73,32 @@ class SearchInventory {
             .filter(t -> q.amenities().stream().allMatch(id -> has(features,t.hotelId,id) || has(features,t.id,id)))
             .toList();
         if (types.isEmpty()) return List.of();
-        var stock = db.sql("""
+        var stockSql = """
             select n.type_id,n.stay_date,total-blocked sellable,held,sold,p.price
             from nightly_inventory n left join price_override p using(type_id,stay_date)
             where n.type_id in (:ids) and n.stay_date>=:start and n.stay_date<:end and total-blocked>held+sold
-            """).param("ids",types.stream().map(Type::id).toList()).param("start",q.arrival())
+            """;
+        if(original!=null) stockSql="""
+            select n.type_id,n.stay_date,total-blocked sellable,held,sold-own.rooms sold,p.price
+            from nightly_inventory n left join price_override p using(type_id,stay_date)
+            cross join lateral (
+                select count(*)::int rooms from room_commitment c where c.booking_id=:original
+                and c.type_id=n.type_id and c.released_at is null and c.hold_until is null
+                and c.arrival<=n.stay_date and c.departure>n.stay_date
+            ) own
+            where n.type_id in (:ids) and n.stay_date>=:start and n.stay_date<:end
+              and total-blocked>held+sold-own.rooms
+            """;
+        var stockQuery=db.sql(stockSql);
+        if(original!=null) stockQuery.param("original",original);
+        var stock=stockQuery.param("ids",types.stream().map(Type::id).toList()).param("start",q.arrival())
             .param("end",q.departure()).query(Stock.class).list().stream().collect(Collectors.groupingBy(Stock::typeId));
         var limits = new HashMap<UUID,Integer>();
         stock.forEach((id,nights) -> {
             if (nights.size()==q.departure().toEpochDay()-q.arrival().toEpochDay())
                 limits.put(id,Math.min(q.rooms().size(),nights.stream().mapToInt(n -> n.sellable-n.held-n.sold).min().orElseThrow()));
         });
-        var free = capacity.capacities(limits,q.arrival(),q.departure());
+        var free = capacity.capacities(limits,q.arrival(),q.departure(),original);
         var offers = new HashMap<UUID,List<Offer>>();
         for (var type : types) {
             if (!free.containsKey(type.id)) continue;

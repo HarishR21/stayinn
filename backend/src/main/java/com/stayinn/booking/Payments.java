@@ -15,6 +15,7 @@ import tools.jackson.databind.JsonNode;
 @Service
 @RequiredArgsConstructor
 public class Payments {
+    private final DateMoves moves;
     private final Refunds refunds;
     private final PaymentHolds holds;
     private final RazorpayGateway gateway;
@@ -30,40 +31,62 @@ public class Payments {
     private Timestamp now() { return Timestamp.from(clock.instant()); }
 
     public CheckoutOrder start(UUID guest,UUID booking) {
+        return start(guest,booking,null);
+    }
+
+    private DateMoves.Charge charge(UUID guest,UUID booking,UUID move) {
+        if(move!=null) {
+            var top=moves.charge(guest,booking);
+            return top!=null && move.equals(top.id())?top:null;
+        }
+        var h=holds.lock(guest,booking);
+        return holds.live(h)?new DateMoves.Charge(null,h.expiresAt(),h.total()):null;
+    }
+
+    public CheckoutOrder start(UUID guest,UUID booking,UUID move) {
         var id=UUID.randomUUID();
         var hold=tx.execute(s->{
-            var h=holds.lock(guest,booking);
-            if(!holds.live(h)) return null;
+            var h=charge(guest,booking,move);
+            if(h==null) return null;
             var time=now();
             db.sql("""
-                insert into payment_attempt(id,booking_id,amount,status,created_at,updated_at)
-                values (?,?,?,'STARTING',?,?)
-                """).params(id,booking,h.total(),time,time).update();
+                insert into payment_attempt(id,booking_id,amount,status,created_at,updated_at,move_id)
+                values (?,?,?,'STARTING',?,?,?)
+                """).params(id,booking,h.amount(),time,time,move).update();
             return h;
         });
         if(hold==null) throw new AuthFailure(409,"HOLD_CLOSED");
         String order;
-        try { order=gateway.order(id,hold.total()); }
+        try { order=gateway.order(id,hold.amount()); }
         catch(AuthFailure ex) {
             tx.executeWithoutResult(s->fail(id,guest,booking,"ORDER_FAILED"));
             throw ex;
         }
         boolean live=tx.execute(s->{
-            var h=holds.lock(guest,booking);
+            var h=charge(guest,booking,move);
             db.sql("update payment_attempt set order_id=?,status='OPEN',updated_at=? where id=?")
                 .params(order,now(),id).update();
-            return holds.live(h);
+            return h!=null;
         });
         if(!live) throw new AuthFailure(409,"HOLD_CLOSED");
-        return new CheckoutOrder(id,order,settings.key,RazorpayGateway.paise(hold.total()),hold.expiresAt());
+        return new CheckoutOrder(id,order,settings.key,RazorpayGateway.paise(hold.amount()),hold.expiresAt());
+    }
+
+    private UUID moveId(UUID attempt) {
+        return db.sql("select move_id from payment_attempt where id=? and move_id is not null")
+            .param(attempt).query(UUID.class).optional().orElse(null);
     }
 
     private void fail(UUID id,UUID guest,UUID booking,String reason) {
+        var move=moveId(id);
+        if(move!=null) holds.lock(guest,booking);
         if(db.sql("""
             update payment_attempt set status='FAILED',failure=?,updated_at=?
             where id=? and status in ('OPEN','STARTING')
-            """).params(reason,now(),id).update()==1)
+            """).params(reason,now(),id).update()==1) {
+            if(move!=null) moves.end(guest,booking,move,"FAILED");
             outbox.enqueue("PAYMENT_FAILED",booking,"Payment failed","Check My Trips for retry options.",List.of(guest));
+        }
     }
 
 
@@ -135,9 +158,13 @@ public class Payments {
         var h=holds.lock(a.guestId,a.bookingId);
         if(db.sql("select exists(select from payment_receipt where payment_id=?)")
             .param(payment).query(Boolean.class).single()) return;
-        boolean applied=holds.live(h) && holds.finish(h,"CONFIRMED");
-        db.sql("insert into payment_receipt values (?,?,?,?,?,?)")
-            .params(payment,a.id,a.bookingId,a.amount,applied,now()).update();
+        var move=moveId(a.id);
+        boolean applied=move==null?holds.live(h) && holds.finish(h,"CONFIRMED"):
+            moves.capture(a.guestId,a.bookingId,move,a.amount);
+        db.sql("""
+            insert into payment_receipt(payment_id,attempt_id,booking_id,amount,applied,received_at,stay_version)
+            values (?,?,?,?,?,?,?)
+            """).params(payment,a.id,a.bookingId,a.amount,applied,now(),move==null?1:h.version()+1).update();
         db.sql("update payment_attempt set status='CAPTURED',updated_at=?,failure=null where id=?")
             .params(now(),a.id).update();
         if(!applied) refunds.request(a.bookingId,payment,a.amount,"UNAPPLIED_CAPTURE");

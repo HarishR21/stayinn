@@ -23,11 +23,11 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, inventory, discovery, pricing, coupons, online, desk and zero-due bookings, My Trips, cancellation and no-shows verified locally | Trip changes, desk operations, other features, seed and hosting pending. |
+| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, inventory, discovery, pricing, coupons, online, desk and zero-due bookings, My Trips, cancellation, refunds, date changes and no-shows verified locally | Desk operations, other features, seed and hosting pending. |
 
 ## Implementation queue
 
-**Next** Discuss US07-03 Move dates on feature/ep07-payments-and-trip-changes before editing. EP-07 remains open.
+**Next** Harish R merges feature/ep07-payments-and-trip-changes into development. Discuss US08-01 Arrivals and room assignment on the new EP-08 branch before editing.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -49,7 +49,8 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US06-02 | Done | TC-US06-02 and both EP-06 journeys passed locally. See SES-036, SES-037 and the remaining payment and front-desk checks below. |
 | US07-01 | Done | See SES-039 for provider verification and post-restart results. |
 | US07-02 | Done | TC-US07-02 passed locally. See SES-040 and the verification below. |
-| US07-03 through US10-02 | Planned | Follow the backlog in order. |
+| US07-03 | Done | See SES-041 and the combined EP-07 results below. Ready for Harish R to merge. |
+| US08-01 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
@@ -240,3 +241,15 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - SettlementTests and HotelTests exercise the exact 24-hour cutoff, stale consent, desk amounts, cancellation races and retries with earlier refunds. settlementTwoRoomsWholeStayOnly verifies INR 9,000 paid, 5,600 retained and 3,400 refundable. Multiple payments use PostgreSQL fixtures and simulated gateway responses pending US07-03.
 - Angular passed 100/100 across 18 files with 2643/2804 lines (94.25%). Production build, npm.cmd run api:check and Compose builds passed. Regular Chromium passed eight with seven gated skips, including successful Partner and registration restarts among the eight. HTTPS returned 200 for /, /about, /swagger-ui.html and /v3/api-docs.
 - Isolated frontend/e2e/coupons.spec.ts passed 4/4. TC-US07-02 used a simulated stale response, fresh consent and one Razorpay Test Mode capture and processed refund of INR 20,162.24. Restart preserved four cancelled stays with one processed transition each and no active commitments, plus the prior confirmed stay with two commitments. Isolated services stopped with volumes preserved. All five regular services healthy.
+
+### US07-03 provider verification · 2026-12-30 · Harish R
+
+- T25 0a328d6. On the isolated Compose fixture, npx.cmd playwright test e2e/coupons.spec.ts --workers=1 passed 5/5 including TC-US06-01, TC-US06-02, TC-US07-01, TC-US07-02 and TC-US07-03. The desk case moved the arrival by one day with read-only checkout.
+- Razorpay Test Mode captured INR 20,162.24. The Guest reloaded My Trips, paid INR 4,032.44 more and moved to 29 January 2027 for INR 24,194.68. Cancellation returned each receipt in full. After updating to the scheduling fix and restarting the isolated backend, SQL still showed one DATES_CHANGED event, one PROCESSED transition per refund and zero live room commitments. The frontend briefly failed its startup health check, recovered and returned HTTP 200 for /v3/api-docs. Stopped isolated services with volumes preserved.
+
+### EP-07 combined verification · 2026-12-30 · Harish R
+
+- On feature/ep07-payments-and-trip-changes, backend mvnw.cmd -B -o -ntp verify with jacoco.append=false passed 154/154. scripts/Measure-BackendCoverage.ps1 measured 2765/2881 overall lines (95.97%) and 2418/2492 business lines (97.03%). The combined HotelTests move, online and settlement cases plus MoveTests passed 24/24. After disabling the background job in tests, moveExpiryAndLateCapture and moveProtectsContinuousStayDuringMaintenance passed again (ERR-038).
+- Frontend npm.cmd run api:check, npm.cmd test -- --watch=false --coverage (102/102, 2734/2901 lines, 94.24%) and npm.cmd run build passed. Both Compose images built. HTTPS returned 200 for /, /about, /swagger-ui.html and /v3/api-docs.
+- With STAYINN_RESTART_CHECK=1, npx.cmd playwright test e2e --workers=1 passed all eight enabled cases with eight gated skips after ERR-039. The five isolated journeys are recorded above. All regular services healthy on completion.
+- TC-US07-03 covers AC-CHG-01 through 05, AC-JOB-01 and the relevant AC-HTL-02 and AC-DSK-04 checks. Collection at check-in belongs to US08-01. Retain the EP-03/04 image boundaries and EP-05 search burst for release testing.
