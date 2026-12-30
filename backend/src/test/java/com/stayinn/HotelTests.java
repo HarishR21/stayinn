@@ -575,6 +575,65 @@ class HotelTests {
         assertEquals(0,count("select count(*) from booking where guest_id=?",buyer));
     }
 
+    com.stayinn.booking.BookingInput inputFor(Map<String,Object> body) {
+        return json.readValue(json.writeValueAsBytes(body),com.stayinn.booking.BookingInput.class);
+    }
+
+    @Test void bookingLastRoomRaceAndFinalNightRollback() throws Exception {
+        setupBooking();
+        UUID other=UUID.randomUUID();
+        login(other,"GUEST","ACTIVE");
+        var input=inputFor(checkout(arrival,3,null));
+        race(()->bookings.create(buyer,UUID.randomUUID(),input),()->bookings.create(other,UUID.randomUUID(),input));
+        assertEquals(3,count("select sum(sold) from nightly_inventory where type_id=?",unit));
+        assertEquals(1,count("select count(*) from room_commitment where type_id=?",unit));
+        assertEquals(1,count("select count(*) from booked_stay where hotel_id=?",property));
+        var next=inputFor(checkout(arrival.plusDays(4),2,null));
+        db.sql("update nightly_inventory set blocked=total where type_id=? and stay_date=?")
+            .params(unit,arrival.plusDays(5)).update();
+        for(var id:List.of(other,buyer))
+            assertEquals("SOLD_OUT",assertThrows(AuthFailure.class,()->bookings.create(id,UUID.randomUUID(),next)).getMessage());
+        assertEquals(3,count("select sum(sold) from nightly_inventory where type_id=?",unit));
+    }
+
+    @Test void bookingOverlapAcrossTypesAndMaintenanceRace() throws Exception {
+        setupBooking();
+        var first=inputFor(checkout(arrival,2,null));
+        inventory.type(owner,property,null,managed(1,"Double",8,List.of()),List.of());
+        var secondType=db.sql("select id from room_type where hotel_id=? and id<>?").params(property,unit).query(UUID.class).single();
+        inventory.room(owner,property,null,new RoomEdit(2L,secondType,"002",null,true));
+        unit=secondType;
+        var second=inputFor(checkout(arrival.plusDays(1),2,null));
+        race(()->bookings.create(buyer,UUID.randomUUID(),first),()->bookings.create(buyer,UUID.randomUUID(),second));
+        assertEquals(1,count("select count(*) from booking where guest_id=?",buyer));
+        var future=inputFor(checkout(arrival.plusDays(5),2,null));
+        var room=db.sql("select id from physical_room where type_id=?").param(unit).query(UUID.class).single();
+        race(()->bookings.create(buyer,UUID.randomUUID(),future),
+            ()->maintenance.block(owner,room,block(3,arrival.plusDays(5),1)));
+    }
+
+    @Test void bookingVersusGuestDeactivation() throws Exception {
+        setupBooking();
+        var request=inputFor(checkout(arrival,2,null));
+        try(var pool=Executors.newFixedThreadPool(2)) {
+            var barrier=new CyclicBarrier(2);
+            var creation=pool.submit(()->{
+                barrier.await(10,TimeUnit.SECONDS);
+                try { bookings.create(buyer,UUID.randomUUID(),request); return 201; }
+                catch(AuthFailure e) { return e.status; }
+            });
+            var deactivation=pool.submit(()->{
+                barrier.await(10,TimeUnit.SECONDS);
+                return change(reviewer,"users/"+buyer+"/deactivate",Map.of("reason","Request"))
+                    .andReturn().getResponse().getStatus();
+            });
+            int result=creation.get();
+            assertTrue(result==201||result==403);
+            assertEquals(result==201?409:204,deactivation.get());
+            assertEquals(result==201?1:0,count("select count(*) from booking where guest_id=?",buyer));
+        }
+    }
+
     @Test void exactRoomQuoteRepricesWithoutHolds() throws Exception {
         var h=approved();
         var type=db.sql("select id from room_type where hotel_id=?").param(h).query(UUID.class).single();
