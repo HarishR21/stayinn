@@ -6,7 +6,7 @@
 
 StayInn is a hotel booking platform for India. Guests compare stays and book rooms, hotel partners manage inventory and the front desk, and platform admins approve listings and monitor revenue.
 
-**Local application.** Register, verify your email, sign in by password or email code and manage your profile. Admins can manage accounts, properties and coupons. Guests can book eligible stays, review My Trips and cancel. Online payment, verified deployment and public hosting remain pending.
+**Local application.** Register, verify your email, sign in by password or email code and manage your profile. Admins can manage accounts, properties and coupons. Guests can book eligible stays, review My Trips and cancel. Online checkout uses Razorpay Test Mode. Verified deployment and public hosting remain pending.
 
 [Documentation index](docs/README.md) · [Product backlog](docs/05-delivery/05-product-backlog.md) · [Implementation status](docs/06-implementation/01-implementation-status.md)
 
@@ -78,13 +78,22 @@ Codes are case-insensitive and immutable. Times are shown in IST, with an inclus
 
 ## Book and manage a stay
 
-1. As a Guest, continue to review and select **Continue to checkout**. A positive balance supports Pay at Hotel for one to three nights. A coupon covering the entire stay permits immediate confirmation for up to 30 nights. Longer stays with a balance need online payment in US07-01.
-2. Check your details, add optional names or requests and accept the cancellation policy and total. Choose **Confirm booking**. If a response is lost, check [My Trips](https://localhost:8443/my-trips) or retry without changing the form. A price change requires a new review.
-3. Open the trip under **Upcoming** and expand the accepted nightly breakdown. Choose **Cancel booking** to see the refund, retained charge and amount due. Cancellation applies to all rooms. Accept the preview and confirm within five minutes. Find the updated record under **Cancelled & Others**.
+1. As a Guest, continue to review and select **Continue to checkout**. A positive balance supports Pay at Hotel for one to three nights. A coupon covering the entire stay permits immediate confirmation for up to 30 nights. Select **Pay online** to pay through Razorpay Test Mode. Longer stays with a balance require online payment.
+2. Check your details, add optional names or requests and accept the cancellation policy and total. Choose **Confirm booking** for desk or zero-due stays. For online payment choose **Hold rooms for 10 minutes**, open **Pay** and complete the test checkout. If a response is lost, check [My Trips](https://localhost:8443/my-trips) or retry without changing the form. A price change requires a new review.
+3. Unpaid online stays appear under **Pending Payment**. Open a confirmed trip under **Upcoming** and expand the accepted nightly breakdown. Choose **Cancel booking** to see the refund, retained charge and amount due. Cancellation applies to all rooms. Accept the preview and confirm within five minutes. Find the updated record under **Cancelled & Others**.
 
 Cancellation more than 24 hours before hotel-local noon on arrival is free. Later cancellations and missed arrivals retain the first night across all rooms. Cancellation ends at check-in or 23:59 on arrival. The five-minute no-show sweep also handles overdue arrivals across midnight. Desk collection and actual check-in follow in EP-08.
 
 For the combined EP-06 browser run, use the existing isolated hotel fixture, set both `STAYINN_COUPON_TEST` and `STAYINN_BOOKING_TEST` to `1` with the test Admin configured, then run `npx.cmd playwright test e2e/coupons.spec.ts --workers=1`. TC-US06-02 confirms, reloads and cancels a desk stay and a fully discounted four-night stay.
+
+### Online payment and expiry
+
+Configure `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` from the same Razorpay test account in the external local.env. Restart the backend with Compose after changing settings. The backend accepts only test keys. Omitting both disables online orders. Never put the secret in Angular, logs, tracked files or browser test fixtures. Use [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/) with automatic capture and test payment details only. No real money moves.
+
+- Check **My Trips** after closing Checkout. Retry within the original ten minutes or cancel pending at zero charge. Server time controls eligibility. The expiry worker runs every 30 seconds.
+- The backend validates the stored order, signature, currency and amount and requires a captured payment. Every five minutes it reconciles open and failed orders, including when the browser never returned.
+- **Refresh payments** shows the latest recorded status. Unapplied captures including those after cancellation or expiry require a full refund. Paid cancellations and missed arrivals use the accepted nightly breakdown. An initiated refund remains separate from completion. After an uncertain response, look up the existing refund receipt before taking further action.
+- To run TC-US07-01, use the isolated setup below with the test Admin, TLS and existing two-Suite hotel fixture. Set `STAYINN_PAYMENT_TEST=1`. Optionally set `STAYINN_RAZORPAY_TEST=1` to request a test order and check the provider frame. Run `npx.cmd playwright test e2e/coupons.spec.ts --workers=1` in frontend. The browser check cancels the hold without submitting payment.
 
 ## Try Guest registration
 

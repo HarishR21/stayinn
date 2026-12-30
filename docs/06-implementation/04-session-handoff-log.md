@@ -259,3 +259,9 @@ Short chronological log so each new Codex conversation knows where the previous 
 - After PR #17 (61f8736), fix/ep06-bookings-and-coupons adds locked capacities for new room snapshots and six integration tests through 5ea26df. T33 e4f0cbf records verification. T34 is this handoff. See DEC-264 and ERR-030/031.
 - Maven 126/126, Angular 92/92, Playwright 8 regular and 5 isolated across runs, API consistency, build and HTTPS smoke passed. Local Compose is healthy. Stopped the isolated stack with volumes preserved. Leave frontend/public/test/ untracked. Real-image boundaries and search burst remain release checks.
 - Harish R merges the correction into development before branching for EP-07. Discuss US07-01 first and continue from SES-036. RSK-01 remains high with 14 unverified stories.
+
+### SES-038 - 2026-12-30 - US07-01 restart checkpoint · Harish R
+
+- In progress on feature/ep07-payments-and-trip-changes from 64d300f. T01 to T22 through 56f4df3 committed. T23/T24 checkpoint only. See DEC-265/266, ERR-032/033, V17, backend booking/, frontend/src/app/features/booking/ and frontend/e2e/coupons.spec.ts. Keep the local credential guide ignored and frontend/public/test/ untracked.
+- Maven 135/135, Angular 97/97, production build, client generation and isolated Chromium 3/3 without provider passed. See 01-implementation-status.md for coverage and incomplete checks. Test keys are in the external local.env. Never print them. No real payment.
+- Harish R will restart the system. Resume this story after reboot. Check Docker, restore both stacks per README preserving volumes, rerun regular Chromium with restart, isolated TC-US07-01 with provider mode, API drift and HTTPS. Investigate the container HTTP 502 if it persists. Verify test-mode capture, reconciliation and refund before marking complete. Stop isolated services and leave regular Compose healthy. Finish T23/T24 with evidence. Image boundaries and search burst remain release checks.
