@@ -106,4 +106,17 @@ public class Payments {
             .params(now(),a.id).update();
         outbox.enqueue("PAYMENT_SUCCESS",a.bookingId,"Payment received","Payment received for "+h.reference()+".",List.of(a.guestId));
     }
+
+    @org.springframework.scheduling.annotation.Scheduled(cron="0 */5 * * * *",zone="UTC")
+    public void sweep() {
+        if(!settings.enabled()) return;
+        var attempts=db.sql(ATTEMPTS+" where a.order_id is not null and a.status in ('OPEN','FAILED') order by a.updated_at")
+            .query(Attempt.class).list();
+        for(var a:attempts) {
+            try { reconcile(a,null); }
+            catch(RuntimeException ex) {
+                org.slf4j.LoggerFactory.getLogger(Payments.class).warn("Payment reconciliation deferred for {}",a.id);
+            }
+        }
+    }
 }
