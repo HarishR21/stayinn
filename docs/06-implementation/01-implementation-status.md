@@ -245,3 +245,10 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 
 - T25 0a328d6. On the isolated Compose fixture, npx.cmd playwright test e2e/coupons.spec.ts --workers=1 passed 5/5 including TC-US06-01, TC-US06-02, TC-US07-01, TC-US07-02 and TC-US07-03. The desk case moved the arrival by one day with read-only checkout.
 - Razorpay Test Mode captured INR 20,162.24. The Guest reloaded My Trips, paid INR 4,032.44 more and moved to 29 January 2027 for INR 24,194.68. Cancellation returned each receipt in full. After updating to the scheduling fix and restarting the isolated backend, SQL still showed one DATES_CHANGED event, one PROCESSED transition per refund and zero live room commitments. The frontend briefly failed its startup health check, recovered and returned HTTP 200 for /v3/api-docs. Stopped isolated services with volumes preserved.
+
+### EP-07 combined verification · 2026-12-30 · Harish R
+
+- On feature/ep07-payments-and-trip-changes, backend mvnw.cmd -B -o -ntp verify with jacoco.append=false passed 154/154. scripts/Measure-BackendCoverage.ps1 measured 2765/2881 overall lines (95.97%) and 2418/2492 business lines (97.03%). The combined HotelTests move, online and settlement cases plus MoveTests passed 24/24. After disabling the background job in tests, moveExpiryAndLateCapture and moveProtectsContinuousStayDuringMaintenance passed again (ERR-038).
+- Frontend npm.cmd run api:check, npm.cmd test -- --watch=false --coverage (102/102, 2734/2901 lines, 94.24%) and npm.cmd run build passed. Both Compose images built. HTTPS returned 200 for /, /about, /swagger-ui.html and /v3/api-docs.
+- With STAYINN_RESTART_CHECK=1, npx.cmd playwright test e2e --workers=1 passed all eight enabled cases with eight gated skips after ERR-039. The five isolated journeys are recorded above. All regular services healthy on completion.
+- TC-US07-03 covers AC-CHG-01 through 05, AC-JOB-01 and the relevant AC-HTL-02 and AC-DSK-04 checks. Collection at check-in belongs to US08-01. Retain the EP-03/04 image boundaries and EP-05 search burst for release testing.

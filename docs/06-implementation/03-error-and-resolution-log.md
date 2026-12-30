@@ -180,3 +180,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-038 - Scheduled expiry during mocked-clock setup
 
 2026-12-30 · Harish R · The scheduler ran DateMoves.sweep while a test clock returned null between fixtures. Disable stayinn.moves.cron in backend/src/test/resources/application.properties alongside the initial hold job. HotelTests.moveExpiryAndLateCapture exercises two concurrent sweeps explicitly. Production scheduling remains enabled.
+
+### ERR-039 - Browser checks during simultaneous restarts
+
+2026-12-30 · Harish R · The first regular Chromium run missed the five-second Partner login redirect. The retry passed Partner but registration saw a 502 past the 60-second restart window and Swagger UI did not load in time during overlapping local and isolated restarts. Run the regular restart suite on its own after stopping the isolated stack and finishing Maven. Keep the original timeouts. See SES-041.
