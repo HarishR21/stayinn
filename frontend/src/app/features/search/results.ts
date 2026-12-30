@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, startWith, switchMap } from 'rxjs';
 import { Amenity, HotelCard } from '../../api';
 import { Discovery, Filters, filters } from './discovery';
@@ -8,7 +8,7 @@ import { FilterPanel } from './filters';
 import { SearchBox } from './search-box';
 
 @Component({
-  imports:[SearchBox,FilterPanel],
+  imports:[SearchBox,FilterPanel,RouterLink],
   styleUrls:['search.css','results.css'],
   template:`
     <stay-search/>
@@ -59,6 +59,8 @@ import { SearchBox } from './search-box';
               <p>{{hotel.roomCount}} {{hotel.roomCount===1?'room':'rooms'}} · {{hotel.nights}} {{hotel.nights===1?'night':'nights'}}</p>
               <strong>₹{{hotel.totalPrice}}</strong>
               <small>Includes ₹{{hotel.gst}} GST</small>
+              <a class="primary rounded-xl p-3 text-center" [routerLink]="['/hotels',hotel.hotelId]"
+                queryParamsHandling="preserve">View details</a>
             </div>
           </article>
         }
