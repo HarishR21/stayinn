@@ -112,3 +112,11 @@ US03-04 kept the owner-first lock order. HotelTests.concurrentReviewAndCityChang
 ### ERR-022 — Optional preview revisions blocked the pricing client build
 
 2026-12-30 · Harish R · npm run api:check reported TS2769 in rates.ts. The generated RatePreview permits missing revisions while RateEdit requires both. Validate the response before enabling confirmation and keep the verified revisions together. The incomplete-preview test in rates.spec.ts verifies that no save starts without a rate version. API drift, production build and Angular tests passed after the fix.
+
+### ERR-005 and ERR-020 follow-up · 2026-12-30 · Harish R
+
+US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXTRA_CA_CERTS to the local localhost.crt in each PowerShell session running Playwright. Registration and documentation requests then passed. app.spec.ts timed out during Compose startup. The unchanged Angular suite passed 70/70 in isolation.
+
+### ERR-023 — Page transition raced the single-card assertion
+
+2026-12-30 · Harish R · In frontend/e2e/search.spec.ts, AC-SRC-07 could resolve ten previous cards immediately after browser Back. Wait for the expected one card on page two before asserting its refreshed total. Keep the independent check that page one has ten results.

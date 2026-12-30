@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | API-001 |
 | Status | Approved |
-| Version | 1.7 |
+| Version | 1.8 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -144,6 +144,14 @@ API-INV-01 through 06 require an active owner and APPROVED or SUSPENDED hotel. L
 | API-CPN-05 | POST | `/api/v1/coupons/{couponId}/activate` | A | Enable new applications within validity. |
 | API-CPN-06 | POST | `/api/v1/coupons/{couponId}/deactivate` | A | Stop new applications and preserve accepted terms. |
 
+### Live search (US05-01)
+
+API-SRC-01 requires an active `cityId`, ISO local `checkIn` and exclusive `checkOut`, and one to four ordered pairs such as `room=2,0&room=0,1`. Use nonnegative counts with at least one guest per room and one adult overall. Enforce 1–30 nights, checkout through day 180 and the 22:00 same-day cutoff in hotel time.
+
+Optional filters are inclusive decimal `minPrice` and `maxPrice` on the GST-inclusive stay before coupons, `minRating` (3, 3.5, 4 or 4.5) and repeated `amenityIds`. Sort by `totalPrice,asc` (default), `totalPrice,desc`, `rating,asc` or `rating,desc`. The zero-based `page` defaults to 0. Return ten items per full page with `totalElements`, `sort`, `page` and `size`. Each card includes a cover ID for API-HTL-10, recommended types in request order, `totalPrice` and included `gst` as INR strings. Zero reviews means New.
+
+Malformed requests return 400. Valid searches without a complete match return 200 with empty items. A search never reserves rooms.
+
 ## Bookings, payment and settlement
 
 | ID | Method | Path | Allowed | Purpose |
@@ -217,3 +225,4 @@ Serve Swagger UI assets and configuration through the same proxy under [ARC-006]
 | 1.5 | 2026-12-30 | Harish R | Document US04-01 writes and conflicts. |
 | 1.6 | 2026-12-30 | Harish R | Specify calendar, maintenance conflicts and release behavior for US04-02. |
 | 1.7 | 2026-12-30 | Harish R | Document preview, confirmation, revisions and removal for US04-03. |
+| 1.8 | 2026-12-30 | Harish R | Specify live public search parameters, recommendations and results for US05-01. |

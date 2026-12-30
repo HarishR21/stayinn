@@ -23,11 +23,11 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, room management, calendar, maintenance and nightly overrides verified locally | Guest discovery, quotes, other features, seed and hosting pending. |
+| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, room management, calendar, maintenance, nightly overrides and live hotel search verified locally | Hotel details, quotes, other features, seed and hosting pending. |
 
 ## Implementation queue
 
-**Next** EP-04 verified locally. Harish R merges feature/ep04-inventory-and-rates into development and creates feature/ep05-discovery-and-pricing. Discuss US05-01 Live hotel search before editing.
+**Next** Discuss US05-02 Hotel details and quote before editing on feature/ep05-discovery-and-pricing. EP-05 remains open.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -43,11 +43,12 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US04-01 | Done | TC-US04-01 passed locally. See SES-030 and the remaining shared scenarios below. |
 | US04-02 | Done | TC-US04-02 passed locally. See SES-031 and shared job checks below. |
 | US04-03 | Done | TC-US04-03 passed locally. EP-04 verified together. See SES-032 and dependent checks below. |
-| US05-01 through US10-02 | Planned | Follow the backlog in order. |
+| US05-01 | Done | TC-US05-01 passed locally. See SES-033 and the integration and performance checks below. |
+| US05-02 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
-**Schedule risk RSK-01** is high. Eighteen unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
+**Schedule risk RSK-01** is high. Seventeen unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
 
 ## US01-01 verification · Harish R · 2026-12-29
 
@@ -166,3 +167,12 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - backend/mvnw.cmd -B -ntp "-Djacoco.append=false" verify passed 90/90. scripts/Measure-BackendCoverage.ps1 measured overall 1609/1670 (96.35%) and business logic 1325/1352 (98.00%). HotelTests.fridayReplacementAndCurrentBase, rateAuthorizationAndInputBoundaries, ratesPreserveHeldAndSoldSnapshots and rateEditsSerializeAndRespectHotelState cover API-PRC-01 to 03, concurrent writes, confirmation, audit history, stale revisions and AC-INV-03 with PostgreSQL fixtures. Verify guest search and quotes in US05-01 and US05-02, then booking snapshots and expiry in US06-02.
 - Frontend npm run api:generate, npm run api:check, npm run build and npm test -- --watch=false --coverage passed. Angular 64/64, 1858/1961 business lines (94.74%), inventory 98.12% and rates.ts 99%. rates.spec.ts covers decimal precision, dates, cancellation, replacement, removal, incomplete and late previews, conflicts and duplicate submissions.
 - Local Compose rebuild and infrastructure/deploy.ps1 -SmokeOnly passed all four HTTPS checks. Chromium npx playwright test --workers=1 passed seven regular tests and both isolated tests. frontend/e2e/hotel.spec.ts exercised TC-US04-01 through TC-US04-03 together at 360/768/1440 px. STAYINN_MAINTENANCE_RESTART=1 and STAYINN_RATE_RESTART=1 verified block and replacement persistence. Friday override, cancellation, overlapping replacement, exclusive end, base restoration and unchanged availability passed. Isolated stack stopped with volumes preserved. All five local services healthy.
+
+## US05-01 verification · Harish R · 2026-12-30
+
+- feature/ep05-discovery-and-pricing from bc974f5. T01–T16 span 401bed7 through 8ae3047. T17 records verification. DEC-253 to DEC-255 and ERR-023. API-CAT-01, API-CAT-05, API-SRC-01 and API-HTL-10. See backend search/, inventory/StayCapacity.java, pricing/StayPricing.java and frontend/src/app/features/search/.
+- backend/mvnw.cmd -B -ntp "-Djacoco.append=false" verify passed 98/98 including PostgreSQL. scripts/Measure-BackendCoverage.ps1 measured overall 1798/1862 (96.56%) and business logic 1512/1542 (98.05%). HotelTests.liveSearchTotalsAndAmenities, searchBoundariesAndContinuity, SearchTests and StayPricingTests cover AC-SRC-01 to 07, AC-BKG-01 occupancy, AC-PRC-01 to 04 arithmetic, continuous availability, overrides and totals of INR 13,440, 16,800 and 20,160.
+- Frontend npm run api:generate, npm run api:check, npm run build and npm test -- --watch=false --coverage passed. Angular 70/70, business lines 2087/2195 (95.07%), search 97.86%. search.spec.ts checks stale requests, page two, city paging, cutoff, per-room editing and decimal filters.
+- Local Compose rebuild and infrastructure/deploy.ps1 -SmokeOnly passed all four HTTPS routes. npx playwright test e2e --workers=1 passed eight regular cases. Separate catalog.spec.ts and hotel.spec.ts passed 2/2 on the isolated stack. TC-US05-01 covered the mixed stay at 360/768/1440 px, mobile filtering, Back, reload and a Partner withdrawal changing INR 7,364.66 to 10,081.12. frontend/e2e/search.spec.ts used controlled responses for 11 matches across two pages. Stopped the isolated stack with volumes preserved.
+- NFR-PER-01 remains open for US11-01. Local Node HTTPS timing against isolated Compose with both stacks running, one matching property, one Monday night and two rooms, 100 clients, search only. Zero errors. Unpaced p95 was 8,784 ms over 300 requests and 3,300 ms over 500 after warmup, above the 2,000 ms target. Staggering starts over four seconds with four seconds between requests gave 192 ms p95 over 500. Profile query and connection costs under bursts and repeat with k6 on release data.
+- US05-02 must enable details and test Back from there. Verify live coupon and snapshot replay in EP-06, published ratings in US09-01 and real image boundaries in release testing. Current checks use supplied discounts, controlled rating fixtures and repository images.
