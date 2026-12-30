@@ -20,8 +20,38 @@ public class BookingController {
     private final Payments payments;
     private final PaymentHolds holds;
     private final Trips trips;
+    private final MovePreviews movePreviews;
     private final DateMoves moves;
     private final Cancellation cancellation;
+
+    public record NewArrival(@jakarta.validation.constraints.NotNull java.time.LocalDate arrival) {}
+    public record AcceptMove(@jakarta.validation.constraints.NotNull UUID previewId,
+        @jakarta.validation.constraints.NotNull @jakarta.validation.constraints.AssertTrue Boolean consent) {}
+
+    @PostMapping("/bookings/{bookingId}/date-change-previews")
+    @Operation(summary="API-CHG-01 Reprice the original rooms for a new arrival and unchanged duration")
+    public MovePreviews.MovePreview previewMove(@PathVariable UUID bookingId,@Valid @RequestBody NewArrival input,
+                                                HttpSession session,Authentication auth) {
+        return movePreviews.preview(guest(session,auth),bookingId,input.arrival());
+    }
+
+    @PostMapping("/bookings/{bookingId}/change-dates")
+    @Operation(summary="API-CHG-02 Confirm the exact move or reserve additional nights for a top-up")
+    public Trips.Trip changeDates(@PathVariable UUID bookingId,@Valid @RequestBody AcceptMove input,
+                                  HttpSession session,Authentication auth) {
+        var user=guest(session,auth);
+        moves.confirm(user,bookingId,input.previewId());
+        return trips.detail(user,bookingId);
+    }
+
+    @PostMapping("/bookings/{bookingId}/change-dates/{moveId}/abandon")
+    @Operation(summary="API-CHG-02 Abandon only this proposed move and keep the confirmed dates")
+    public Trips.Trip abandonMove(@PathVariable UUID bookingId,@PathVariable UUID moveId,
+                                  HttpSession session,Authentication auth) {
+        var user=guest(session,auth);
+        moves.abandon(user,bookingId,moveId);
+        return trips.detail(user,bookingId);
+    }
 
     public record CancelStay(@jakarta.validation.constraints.NotNull UUID previewId,
         @jakarta.validation.constraints.NotNull @jakarta.validation.constraints.AssertTrue Boolean consent) {}

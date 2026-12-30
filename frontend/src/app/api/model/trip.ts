@@ -8,6 +8,7 @@
  * Do not edit the class manually.
  */
 import { StayQuote } from './stayQuote';
+import { PendingMove } from './pendingMove';
 import { BookingInput } from './bookingInput';
 
 
@@ -31,4 +32,7 @@ export interface Trip {
     refundCommitted?: string;
     refunded?: string;
     retainedCharge?: string;
+    canChange?: boolean;
+    datesChanged?: boolean;
+    pendingMove?: PendingMove;
 }

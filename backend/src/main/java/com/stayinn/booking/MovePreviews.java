@@ -22,12 +22,12 @@ public class MovePreviews {
     private final ObjectMapper json;
     private final Clock clock;
 
-    public record Preview(UUID previewId,Instant expiresAt,MovePricing.Plan plan) {}
+    public record MovePreview(UUID previewId,Instant expiresAt,MovePricing.Plan plan) {}
     record Accepted(MoveSource source,MovePricing.Plan plan) {}
     record Token(LocalDate arrival,String status) {}
 
     @Transactional
-    public Preview preview(UUID guest,UUID booking,LocalDate arrival) {
+    public MovePreview preview(UUID guest,UUID booking,LocalDate arrival) {
         locks.guest(guest);
         var source=MoveSource.lock(db,json,guest,booking);
         var plan=pricing.price(source,arrival);
@@ -41,7 +41,7 @@ public class MovePreviews {
             """).params(id,booking,source.version(),arrival,plan.replacement().checkOut(),
                 json.writeValueAsString(source.quote()),json.writeValueAsString(plan),
                 Timestamp.from(now),Timestamp.from(expiry)).update();
-        return new Preview(id,expiry,plan);
+        return new MovePreview(id,expiry,plan);
     }
 
     Optional<Accepted> accept(UUID guest,UUID booking,UUID id) {
