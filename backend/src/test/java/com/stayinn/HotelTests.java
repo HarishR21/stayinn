@@ -1,6 +1,8 @@
 package com.stayinn;
 
 import com.stayinn.auth.AuthFailure;
+import com.stayinn.pricing.NightlyRates;
+import com.stayinn.pricing.NightlyRates.RateEdit;
 import com.stayinn.inventory.Availability;
 import com.stayinn.inventory.Maintenance;
 import com.stayinn.inventory.InventoryPreparation;
@@ -733,5 +735,127 @@ class HotelTests {
         boolean moved=after.rooms().getFirst().typeId().equals(target);
         assertEquals(moved,maintenance.history(owner,r.id()).isEmpty());
         assertEquals(moved?0:1,after.types().getLast().nights().getFirst().blocked());
+    }
+
+    @Autowired NightlyRates rates;
+
+    ResultActions setRate(Cookie user,String url,Object body) throws Exception {
+        return mvc.perform(put(url).cookie(user).with(csrf()).contentType("application/json")
+            .content(json.writeValueAsBytes(body)));
+    }
+
+    @Test void fridayReplacementAndCurrentBase() throws Exception {
+        UUID hotel=approved();
+        var data=availability.calendar(owner,hotel);
+        var type=data.types().getFirst().id();
+        var friday=data.today().with(java.time.temporal.TemporalAdjusters.nextOrSame(DayOfWeek.FRIDAY));
+        var saturday=friday.plusDays(1);
+        var sunday=friday.plusDays(2);
+        var monday=friday.plusDays(3);
+        String path=root+"room-types/"+type+"/price-overrides";
+        String weekend=path+"/"+friday+"/"+sunday;
+        String overlap=path+"/"+saturday+"/"+monday;
+        setRate(partner,weekend,new RateEdit(1L,0L,"8500.5",false)).andExpect(status().isNoContent());
+        mvc.perform(get(path).param("startDate",friday.toString()).param("endDate",monday.toString()).cookie(partner))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.rateVersion").value(1))
+            .andExpect(jsonPath("$.nights.length()").value(3)).andExpect(jsonPath("$.nights[0].price").value("8500.50"))
+            .andExpect(jsonPath("$.nights[2].overridden").value(false));
+        setRate(partner,weekend,new RateEdit(1L,1L,"8500.50",false)).andExpect(status().isNoContent());
+        setRate(partner,overlap,new RateEdit(1L,1L,"9000.99",false)).andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code").value("RATE_CONFIRMATION"));
+        assertEquals(2,count("select count(*) from price_override where type_id=?",type));
+        assertEquals(2,count("select count(*) from price_override_history where type_id=?",type));
+        setRate(partner,overlap,new RateEdit(1L,1L,"9000.99",true)).andExpect(status().isNoContent());
+        var selected=availability.calendar(owner,hotel).types().getFirst();
+        assertEquals(2,selected.rateVersion());
+        assertEquals(List.of("8500.50","9000.99","9000.99"),selected.nights().stream()
+            .filter(n->n.overridden()).map(n->n.price()).toList());
+        inventory.type(owner,hotel,type,managed(1,"Suite",8,List.of()),List.of());
+        assertEquals("9000.99",rates.preview(owner,type,saturday,sunday).nights().getFirst().price());
+        String deletePath=overlap+"?version=2&rateVersion=2&confirmed=";
+        mvc.perform(delete(deletePath+"false").cookie(partner).with(csrf())).andExpect(status().isConflict());
+        mvc.perform(delete(deletePath+"true").cookie(partner).with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(delete(deletePath+"true").cookie(partner).with(csrf())).andExpect(status().isConflict());
+        rates.remove(owner,type,saturday,monday,2,3,true);
+        var after=rates.preview(owner,type,friday,monday);
+        assertEquals(3,after.rateVersion());
+        assertEquals(List.of("8500.50","8900.55","8900.55"),after.nights().stream().map(NightlyRates.RateNight::price).toList());
+        assertEquals(6,count("select count(*) from price_override_history where type_id=?",type));
+        assertEquals(2,count("select count(*) from price_override_history where actor_id=? and previous_price=9000.99 and next_price is null and base_price=8900.55",owner));
+    }
+
+    @Test void rateAuthorizationAndInputBoundaries() throws Exception {
+        UUID h=approved();
+        var data=availability.calendar(owner,h);
+        UUID type=data.types().getFirst().id();
+        LocalDate day=data.today(),end=day.plusDays(1);
+        String path=root+"room-types/"+type+"/price-overrides";
+        String interval=path+"/"+day+"/"+end;
+        var valid=new RateEdit(1L,0L,"0.01",false);
+        var other=login(UUID.randomUUID(),"PARTNER","ACTIVE");
+        for (var caller:List.of(other,reviewer,login(UUID.randomUUID(),"GUEST","ACTIVE"),login(UUID.randomUUID(),"PARTNER","PENDING_APPROVAL"))) {
+            int expected=caller==other?404:403;
+            mvc.perform(get(path+"?startDate="+day+"&endDate="+end).cookie(caller)).andExpect(status().is(expected));
+            setRate(caller,interval,valid).andExpect(status().is(expected));
+            mvc.perform(delete(interval+"?version=1&rateVersion=0&confirmed=true").cookie(caller).with(csrf()))
+                .andExpect(status().is(expected));
+        }
+        mvc.perform(put(interval).cookie(partner)).andExpect(status().isForbidden());
+        for (String value:List.of("","0","-1","0.00","1e2","1.009","12345678901234"," 3","NaN"))
+            setRate(partner,interval,new RateEdit(1L,0L,value,false)).andExpect(status().isBadRequest());
+        setRate(partner,interval,Map.of("version",1,"rateVersion",0,"price","20","actor",owner))
+            .andExpect(status().isBadRequest());
+        for (var dates:List.of(day+"/"+day,end+"/"+day,day.minusDays(1)+"/"+end,day+"/"+day.plusDays(181)))
+            setRate(partner,path+"/"+dates,valid).andExpect(status().isBadRequest());
+        assertEquals(0,count("select count(*) from price_override_history where type_id=?",type));
+        setRate(partner,interval,valid).andExpect(status().isNoContent());
+        rates.set(owner,type,day.plusDays(179),data.horizonEnd(),new RateEdit(1L,1L,"9999999999999.99",false));
+        assertEquals("9999999999999.99",rates.preview(owner,type,day,data.horizonEnd()).nights().getLast().price());
+        assertThrows(AuthFailure.class,()->rates.preview(owner,UUID.randomUUID(),day,end));
+    }
+
+    @Test void ratesPreserveHeldAndSoldSnapshots() {
+        for (boolean held:List.of(true,false)) {
+            UUID h=approved();
+            var data=availability.calendar(owner,h);
+            var room=data.rooms().getFirst();
+            UUID type=room.typeId();
+            LocalDate start=data.today(),end=start.plusDays(2);
+            reserve(type,room.id(),start,false,held);
+            db.sql("update room_commitment set snapshot='{\"price\":\"7500.10\"}' where type_id=?").param(type).update();
+            assertTrue(availability.calendar(owner,h).types().getFirst().nights().getFirst().soldOut());
+            rates.set(owner,type,start,end,new RateEdit(1L,0L,"1",false));
+            assertEquals("1.00",availability.calendar(owner,h).types().getFirst().nights().getFirst().price());
+            rates.set(owner,type,start,end,new RateEdit(1L,1L,"2000.55",true));
+            rates.remove(owner,type,start,end,1,2,true);
+            assertEquals(1,count("select count(*) from room_commitment where type_id=? and snapshot->>'price'='7500.10' and released_at is null",type));
+            var n=availability.calendar(owner,h).types().getFirst().nights().getFirst();
+            assertEquals(held?1:0,n.held());
+            assertEquals(held?0:1,n.sold());
+            assertEquals("7500.10",n.price());
+        }
+    }
+
+    @Test void rateEditsSerializeAndRespectHotelState() throws Exception {
+        UUID h=create();
+        var type=db.sql("select id from room_type where hotel_id=?").param(h).query(UUID.class).single();
+        var day=LocalDate.now(ZoneId.of("Asia/Kolkata"));
+        var end=day.plusDays(3);
+        assertThrows(AuthFailure.class,()->rates.preview(owner,type,day,end));
+        reviews.decide(admin,h,0,null);
+        race(()->rates.set(owner,type,day,end,new RateEdit(1L,0L,"100",false)),
+            ()->rates.set(owner,type,day,end,new RateEdit(1L,0L,"200",false)));
+        assertEquals(3,count("select count(*) from price_override_history where type_id=?",type));
+        race(()->rates.set(owner,type,day,end,new RateEdit(1L,1L,"300",true)),
+            ()->rates.remove(owner,type,day,end,1,1,true));
+        assertEquals(6,count("select count(*) from price_override_history where type_id=?",type));
+        controls.suspend(admin,h,new HotelControls.Suspension(1L,"Repairs"));
+        assertThrows(AuthFailure.class,()->rates.set(owner,type,day,end,new RateEdit(1L,2L,"10",true)));
+        inventory.type(owner,h,type,new TypeEdit(2L,"Suite","View","50",2,2,2,false,List.of(),List.of()),List.of());
+        rates.set(owner,type,day,end,new RateEdit(3L,2L,"10",true));
+        var calendar=availability.calendar(owner,h);
+        assertFalse(calendar.types().getFirst().active());
+        assertEquals("SUSPENDED",calendar.status());
+        assertEquals("10.00",calendar.types().getFirst().nights().getFirst().price());
     }
 }
