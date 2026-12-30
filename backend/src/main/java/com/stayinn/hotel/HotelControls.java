@@ -106,4 +106,14 @@ public class HotelControls {
         stock.ensureHorizon(id,listing.zone());
         transition(actor,id,"SUSPENDED","APPROVED",decision.remarks());
     }
+
+    @org.springframework.context.event.EventListener
+    @Transactional(propagation=org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void suspendOwned(com.stayinn.auth.AccountService.Deactivating change) {
+        // AccountService already holds the owner lock. A failure rolls back the entire change.
+        var hotels=db.sql("select id from hotel where owner_id=? and status='APPROVED' order by id for update")
+            .param(change.account()).query(UUID.class).list();
+        for (var id:hotels)
+            transition(change.actor(),id,"APPROVED","SUSPENDED","Partner account deactivated");
+    }
 }
