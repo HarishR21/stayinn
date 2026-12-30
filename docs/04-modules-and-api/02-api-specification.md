@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | API-001 |
 | Status | Approved |
-| Version | 1.16 |
+| Version | 1.17 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -203,6 +203,10 @@ API-COM-01/02 require an active Admin. GET returns the percentage as a decimal s
 | API-RPT-03 | GET | `/api/v1/reports/arrivals` | A | Return cancellation and no-show counts, denominators and rates by scheduled arrival. |
 | API-RPT-04 | GET | `/api/v1/reports/cities` | A | Return city revenue, discounts, retained charges, refunds, GST, receivables, commission and payouts. |
 
+API-RPT-01 through 04 require an active Admin. Supply ISO local dates `start` inclusive and `end` exclusive, optionally `cityId` and `hotelId`. Invalid ranges or mismatched filters return 400 and unknown IDs return 404. Summary includes hotel choices. Use `includeDetails=true` to obtain the three breakdowns and weighted totals at a single repeatable-read snapshot. A zero denominator returns null. INR and percentages use decimal strings.
+
+Capacity includes occupied rooms. Arrival counts use final dates and confirmation history. Revenue includes consumed nights and retained net charges on cancellation, missed arrival cutoff or early departure. Commission uses differences of rounded cumulative booking amounts. Outstanding desk debt is the current balance for charges in the selected interval. Refunds are grouped by obligation date and show both committed and completed amounts including GST. Do not subtract these again from revenue.
+
 ## Inbox and restricted operations
 
 | ID | Method | Path | Allowed | Purpose |
@@ -251,3 +255,4 @@ For US08-03, awaitingSweep indicates an arrival whose cutoff passed before settl
 | 1.14 | 2026-12-30 | Harish R | Add the historical no-show queue and settlement fields. |
 | 1.15 | 2026-12-30 | Harish R | Document review eligibility, publication and public fields. |
 | 1.16 | 2026-12-30 | Harish R | Define Admin commission history, validation and concurrency. |
+| 1.17 | 2026-12-31 | Harish R | Define report filters, recognition dates and consistent dashboard responses. |
