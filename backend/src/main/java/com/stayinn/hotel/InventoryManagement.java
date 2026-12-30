@@ -27,14 +27,18 @@ public class InventoryManagement {
     private final ApplicationEventPublisher events;
     private final ObjectMapper json;
 
-    record Property(UUID id,String name,String zone,String status,long version) {}
+    public record Property(UUID id,String name,String zone,String status,long version) {}
     record Revision(List<ManagedType> types,List<ManagedRoom> rooms) {}
 
-    private Property property(UUID actor,UUID id,Long version) {
-        if (version!=null) submissions.lockPartner(actor);
+    public Property property(UUID actor,UUID id,Long version) {
+        return property(actor,id,version,version!=null);
+    }
+
+    public Property property(UUID actor,UUID id,Long version,boolean lock) {
+        if (lock) submissions.lockPartner(actor);
         var row=db.sql("""
             select id,name,zone,status,version from hotel where id=? and owner_id=?
-            """+(version==null ? "" : " for update")).params(id,actor)
+            """+(lock ? " for update" : "")).params(id,actor)
             .query(Property.class).optional().orElseThrow(CatalogRules::missing);
         if (!Set.of("APPROVED","SUSPENDED").contains(row.status) || version!=null && version!=row.version)
             throw HotelSubmission.stale();
