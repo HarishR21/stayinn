@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | API-001 |
 | Status | Approved |
-| Version | 1.4 |
+| Version | 1.5 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -101,6 +101,8 @@ API-CAT-02 and 06 accept a name plus state or scope and return 201. India and ac
 - API-HTL-10 returns the original image with no-store caching. While private, only the active owner and Admin may preview it. Unavailable private images return 404. Publication requires approval, an active approved owner and an active city.
 
 ## Inventory, maintenance and pricing
+
+API-INV-01 through 06 require an active owner and APPROVED or SUSPENDED hotel. Lists return the hotel version and all items for local filtering. Send the current version and complete editable fields on each write. Type writes accept multipart metadata (JSON) and optional files with ordered upload:N or same-type image IDs. Room writes accept JSON. Success returns 204. Refresh both lists after saving. Duplicate identifiers, stale revisions and unsafe changes return 409. DEC-247 and DEC-248 govern empty and inactive types.
 
 | ID | Method | Path | Allowed | Purpose |
 |---|---|---|---|---|
@@ -204,3 +206,4 @@ Serve Swagger UI assets and configuration through the same proxy under [ARC-006]
 | 1.2 | 2026-12-30 | Harish R | Describe catalog filters, version checks and city reactivation. |
 | 1.3 | 2026-12-30 | Harish R | Specify hotel uploads, corrections, versioned decisions and image access. |
 | 1.4 | 2026-12-30 | Harish R | Specify gallery edits and hotel status changes. |
+| 1.5 | 2026-12-30 | Harish R | Document US04-01 writes and conflicts. |

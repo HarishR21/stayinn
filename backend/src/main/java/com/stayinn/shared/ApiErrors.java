@@ -59,6 +59,7 @@ public class ApiErrors {
             case "OWNER_INACTIVE" -> "An active approved Partner account is required.";
             case "CITY_INACTIVE" -> "The city must be active before submission, approval or reactivation.";
             case "AMENITY_SCOPE" -> "Check the amenities selected for the hotel and each room type.";
+            case "ROOM_COMMITTED" -> "This change would affect an assignment, maintenance block or reserved stay. Keep the existing room or capacity.";
             case "NUMBER_DUPLICATE" -> "Room numbers must be unique across the hotel.";
             case "TYPE_DUPLICATE" -> "Use a different name for each room type.";
             case "ROOM_LIMITS" -> "Check the price and occupancy limits for each room type.";
