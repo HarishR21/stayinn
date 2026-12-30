@@ -69,10 +69,25 @@ public class PropertyImages {
     }
 
     Listing resolve(Listing listing,List<Photo> files,Map<UUID,Photo> old,Map<UUID,Photo> selected) {
+        return resolve(files,old,selected,listing::withImages);
+    }
+
+    void updateType(UUID hotel,UUID type,List<String> refs,List<Photo> files) {
+        var old=new HashMap<UUID,Photo>();
+        db.sql("select id,object_key,media_type from property_image where hotel_id=? and type_id=?")
+            .params(hotel,type).query(Photo.class).list().forEach(p->old.put(p.id(),p));
+        var selected=new HashMap<UUID,Photo>();
+        List<String> ids=resolve(files,old,selected,mapper->refs.stream().map(mapper).toList());
+        db.sql("delete from property_image where type_id=?").param(type).update();
+        attach(hotel,type,ids,selected);
+    }
+
+    private <T> T resolve(List<Photo> files,Map<UUID,Photo> old,Map<UUID,Photo> selected,
+            java.util.function.Function<java.util.function.Function<String,String>,T> apply) {
         Map<String,Photo> available=new HashMap<>();
         old.forEach((id,p)->available.put(id.toString(),p));
         for (int i=0;i<files.size();i++) available.put("upload:"+i,files.get(i));
-        var result=listing.withImages(ref->{
+        var result=apply.apply(ref->{
             Photo photo=available.remove(ref);
             if (photo==null) throw invalid();
             selected.put(photo.id(),photo);
@@ -99,7 +114,8 @@ public class PropertyImages {
         var photo=db.sql("""
             select i.id,i.object_key,i.media_type from property_image i join hotel h on h.id=i.hotel_id
             left join account viewer on viewer.id=?
-            where i.id=? and (exists(select 1 from sellable_hotel s where s.id=h.id)
+            where i.id=? and ((exists(select 1 from sellable_hotel s where s.id=h.id)
+              and (i.type_id is null or exists(select from room_type t where t.id=i.type_id and t.active)))
               or (viewer.status='ACTIVE' and (viewer.id=h.owner_id or viewer.role='ADMIN')))
             """).params(caller,image).query(Photo.class).optional().orElseThrow(CatalogRules::missing);
         try { return new Content(photo.mediaType(),store.get(photo.objectKey())); }
