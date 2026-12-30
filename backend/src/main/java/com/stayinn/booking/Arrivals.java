@@ -29,7 +29,7 @@ public class Arrivals {
     public record DeskResult(String state,Instant occurredAt,UUID receiptId) {}
     record Stay(String state,int version,LocalDate arrival,String zone,BigDecimal due,String method) {}
 
-    private Stay lock(UUID actor,UUID hotel,UUID id) {
+    Stay lock(UUID actor,UUID hotel,UUID id) {
         var stay=db.sql("""
             select s.state,s.version,s.arrival,s.zone,s.due,s.method from booked_stay s
             join hotel h on h.id=s.hotel_id join account a on a.id=h.owner_id
