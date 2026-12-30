@@ -57,7 +57,7 @@ public class ApiErrors {
             case "HOTEL_STATE" -> "This listing changed. Refresh before continuing.";
             case "HOTEL_DUPLICATE" -> "This submission was already received. Check My hotels.";
             case "OWNER_INACTIVE" -> "An active approved Partner account is required.";
-            case "CITY_INACTIVE" -> "Select an active city before submission or approval.";
+            case "CITY_INACTIVE" -> "The city must be active before submission, approval or reactivation.";
             case "AMENITY_SCOPE" -> "Check the amenities selected for the hotel and each room type.";
             case "NUMBER_DUPLICATE" -> "Room numbers must be unique across the hotel.";
             case "TYPE_DUPLICATE" -> "Use a different name for each room type.";
@@ -67,7 +67,7 @@ public class ApiErrors {
             case "CITY_EXISTS" -> "This city already exists in that state. Check inactive cities too.";
             case "AMENITY_EXISTS" -> "This amenity already exists. Edit its scope to change where it applies.";
             case "CATALOG_STALE" -> "This entry has changed. Refresh the list and review it again.";
-            case "CITY_IN_USE" -> "An approved hotel depends on this city.";
+            case "CITY_IN_USE" -> "An approved or suspended hotel depends on this city.";
             case "AMENITY_IN_USE" -> "The new scope excludes an existing assignment.";
             case "LOGIN_FAILED" -> "Incorrect email or password.";
             case "LOGIN_CODE_INVALID" -> "The code is incorrect or expired.";

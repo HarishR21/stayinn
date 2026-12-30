@@ -27,6 +27,7 @@ public class HotelController {
     private final AccountService accounts;
     private final HotelSubmission submissions;
     private final HotelReview review;
+    private final HotelControls controls;
     private final PropertyImages images;
 
     private UUID partner(HttpSession session,Authentication auth) {
@@ -81,6 +82,30 @@ public class HotelController {
     public void rejectHotel(@PathVariable UUID hotelId,@Valid @RequestBody Refusal decision,
         HttpSession session,Authentication auth) {
         review.decide(accounts.admin(auth,session),hotelId,decision.version(),decision.reason());
+    }
+
+    @PatchMapping(value="/hotels/{hotelId}",consumes="multipart/form-data")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary="API-HTL-09 Owner updates description, amenities and the ordered hotel gallery")
+    public void editHotel(@PathVariable UUID hotelId,@Valid @RequestPart("metadata") HotelControls.HotelPatch metadata,
+        @RequestPart(value="files",required=false) List<MultipartFile> files,HttpSession session,Authentication auth) {
+        controls.edit(partner(session,auth),hotelId,metadata,files==null ? List.of() : files);
+    }
+
+    @PostMapping("/hotels/{hotelId}/suspend")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary="API-HTL-07 Admin suspends a reviewed hotel with a reason")
+    public void suspendHotel(@PathVariable UUID hotelId,@Valid @RequestBody HotelControls.Suspension suspension,
+        HttpSession session,Authentication auth) {
+        controls.suspend(accounts.admin(auth,session),hotelId,suspension);
+    }
+
+    @PostMapping("/hotels/{hotelId}/reactivate")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary="API-HTL-08 Admin restores an eligible suspended hotel")
+    public void reactivateHotel(@PathVariable UUID hotelId,@Valid @RequestBody HotelControls.Reactivation reactivation,
+        HttpSession session,Authentication auth) {
+        controls.reactivate(accounts.admin(auth,session),hotelId,reactivation);
     }
 
     @GetMapping(value="/images/{imageId}",produces={"image/jpeg","image/png","image/webp"})
