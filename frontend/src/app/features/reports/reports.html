@@ -1,0 +1,92 @@
+<h1>Platform reports</h1>
+<p>Dates include both endpoints in each hotel’s local time. All amounts are in INR.</p>
+<form (ngSubmit)="load()" aria-label="Report filters">
+  <label>From<input name="start" type="date" required [(ngModel)]="start" [disabled]="busy()"></label>
+  <label>Through<input name="through" type="date" required [(ngModel)]="through" [disabled]="busy()"></label>
+  <label>City<select name="city" [(ngModel)]="city" (ngModelChange)="hotel=''" [disabled]="busy()">
+    <option value="">All cities</option>
+    @for(c of cities();track c.cityId){<option [value]="c.cityId">{{c.city}}, {{c.state}}</option>}
+  </select></label>
+  <label>Hotel<select name="hotel" [(ngModel)]="hotel" [disabled]="busy()">
+    <option value="">All hotels</option>
+    @for(h of hotels();track h.id){
+      @if(!city || city===h.cityId){<option [value]="h.id">{{h.name}} · {{h.city}}</option>}
+    }
+  </select></label>
+  <button matButton="filled" type="submit" [disabled]="busy()">Apply filters</button>
+</form>
+@if(busy()){<p role="status">Loading reports…</p>}
+@if(error()){<p role="alert">{{error()}} <button matButton="outlined" (click)="load()">Retry</button></p>}
+@if(result();as r){
+  @let m=r.metrics!;
+  @let a=r.rates!;
+  @let f=r.amounts!;
+  @let rows=r.details!;
+  <div class="period"><strong>{{period()}}</strong><span>Updated {{r.asOf | date:'medium':'UTC'}} UTC</span></div>
+  <dl>
+    <div><dt>Occupancy</dt><dd>{{percent(m.occupancy)}}</dd><small>{{m.occupied}} of {{m.available}} room-nights</small></div>
+    <div><dt>Average daily rate</dt><dd>{{money(m.adr)}}</dd><small>Per occupied room-night</small></div>
+    <div><dt>RevPAR</dt><dd>{{money(m.revPar)}}</dd><small>Per available room-night</small></div>
+    <div><dt>Cancellations</dt><dd>{{percent(a.cancellationRate)}}</dd><small>{{a.cancelled}} of {{a.confirmed}} confirmed</small></div>
+    <div><dt>No-shows</dt><dd>{{percent(a.noShowRate)}}</dd><small>{{a.missed}} of {{a.eligible}} after cancellations</small></div>
+    <div><dt>Room revenue</dt><dd>{{money(f.revenue)}}</dd><small>Includes {{money(f.retained)}} retained</small></div>
+    <div><dt>Commission</dt><dd>{{money(f.commission)}}</dd><small>At booked rates</small></div>
+    <div><dt>Partner payout</dt><dd>{{money(f.payout)}}</dd><small>Calculated before GST</small></div>
+  </dl>
+  <section aria-labelledby="operations">
+    <h2 id="operations">Hotel performance</h2>
+    <p>Available capacity includes occupied rooms and excludes maintenance blocks. N/A means the denominator is zero.</p>
+    @if(rows.hotelDays?.length){
+      <div tabindex="0" role="region" aria-label="Daily hotel figures">
+        <table><caption>Room-nights by local stay date</caption>
+          <thead><tr><th>Stay date</th><th>Hotel</th><th>City</th><th>Active</th><th>Blocked</th><th>Available</th>
+            <th>Occupied</th><th>Occupancy</th><th>Occupied revenue</th><th>ADR</th><th>RevPAR</th></tr></thead>
+          <tbody>@for(d of rows.hotelDays;track $index){
+            @let x=d.metrics!;
+            <tr><th scope="row">{{d.date}}</th><td>{{d.hotel}}</td><td>{{d.city}}</td><td>{{x.active}}</td>
+              <td>{{x.blocked}}</td><td>{{x.available}}</td><td>{{x.occupied}}</td><td>{{percent(x.occupancy)}}</td>
+              <td>{{money(x.occupiedRevenue)}}</td><td>{{money(x.adr)}}</td><td>{{money(x.revPar)}}</td></tr>
+          }</tbody>
+        </table>
+      </div>
+    } @else {<p>No room-nights in this period.</p>}
+  </section>
+  <section aria-labelledby="arrivals">
+    <h2 id="arrivals">Scheduled arrivals</h2>
+    <p>Each confirmed booking counts once on its final arrival date. Unpaid holds are excluded.</p>
+    @if(rows.arrivals?.length){
+      <div tabindex="0" role="region" aria-label="Arrival figures">
+        <table><caption>Bookings by arrival date</caption>
+          <thead><tr><th>Arrival</th><th>Confirmed</th><th>Cancelled</th><th>Cancellation rate</th>
+            <th>After cancellations</th><th>No-shows</th><th>No-show rate</th></tr></thead>
+          <tbody>@for(d of rows.arrivals;track d.date){
+            @let x=d.rates!;
+            <tr><th scope="row">{{d.date}}</th><td>{{x.confirmed}}</td><td>{{x.cancelled}}</td>
+              <td>{{percent(x.cancellationRate)}}</td><td>{{x.eligible}}</td><td>{{x.missed}}</td><td>{{percent(x.noShowRate)}}</td></tr>
+          }</tbody>
+        </table>
+      </div>
+    } @else {<p>No confirmed arrivals in this period.</p>}
+  </section>
+  <section aria-labelledby="cities">
+    <h2 id="cities">City revenue</h2>
+    <p>Revenue includes occupied nights and retained charges before GST. Refunds include GST and are grouped by the date owed.
+      Outstanding balances reflect later collections.</p>
+    @if(rows.cities?.length){
+      <div tabindex="0" role="region" aria-label="City financial figures">
+        <table><caption>Recognized revenue and settlement by city</caption>
+          <thead><tr><th>City</th><th>Gross</th><th>Discounts</th><th>Occupied revenue</th><th>Retained</th>
+            <th>Revenue</th><th>GST</th><th>Refunds owed</th><th>Refunded</th><th>Desk outstanding</th>
+            <th>Commission</th><th>Calculated payout</th></tr></thead>
+          <tbody>@for(d of rows.cities;track d.cityId){
+            @let x=d.amounts!;
+            <tr><th scope="row">{{d.city}}, {{d.state}}</th><td>{{money(x.gross)}}</td><td>{{money(x.discount)}}</td>
+              <td>{{money(x.occupiedRevenue)}}</td><td>{{money(x.retained)}}</td><td>{{money(x.revenue)}}</td>
+              <td>{{money(x.gst)}}</td><td>{{money(x.refunds)}}</td><td>{{money(x.refunded)}}</td>
+              <td>{{money(x.receivable)}}</td><td>{{money(x.commission)}}</td><td>{{money(x.payout)}}</td></tr>
+          }</tbody>
+        </table>
+      </div>
+    } @else {<p>No cities match these filters.</p>}
+  </section>
+}

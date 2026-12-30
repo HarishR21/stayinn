@@ -7,6 +7,7 @@
     @if (access.signedIn()) {
       @if (access.session()?.role==='ADMIN') {
         <a routerLink="/admin/hotel-submissions" routerLinkActive="active" ariaCurrentWhenActive="page">Hotel submissions</a>
+        <a routerLink="/admin/reports" routerLinkActive="active" ariaCurrentWhenActive="page">Reports</a>
         <a routerLink="/admin/coupons" routerLinkActive="active" ariaCurrentWhenActive="page">Coupons</a>
         <a routerLink="/admin/catalogs" routerLinkActive="active" ariaCurrentWhenActive="page">Catalogs</a>
         <a routerLink="/admin/partner-applications" routerLinkActive="active" ariaCurrentWhenActive="page">Applications</a>
