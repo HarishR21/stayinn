@@ -64,4 +64,46 @@ public class Payments {
             """).params(reason,now(),id).update()==1)
             outbox.enqueue("PAYMENT_FAILED",booking,"Payment failed","Check My Trips for retry options.",List.of(guest));
     }
+
+    public record Evidence(@jakarta.validation.constraints.NotBlank String orderId,
+        @jakarta.validation.constraints.Pattern(regexp="pay_[A-Za-z0-9]+") @jakarta.validation.constraints.NotNull String paymentId,
+        @jakarta.validation.constraints.NotBlank String signature) {}
+
+    private static final String ATTEMPTS="""
+        select a.id,a.booking_id,b.guest_id,a.order_id,a.amount,a.status
+        from payment_attempt a join booking b on a.booking_id=b.id
+        """;
+
+    public UUID verify(UUID guest,UUID id,Evidence evidence) {
+        var a=db.sql(ATTEMPTS+" where a.id=? and b.guest_id=? and a.order_id is not null")
+            .params(id,guest).query(Attempt.class).optional().orElseThrow(()->new AuthFailure(404,"RESOURCE_NOT_FOUND"));
+        if(!a.orderId.equals(evidence.orderId)) throw new AuthFailure(400,"PAYMENT_ORDER");
+        gateway.verify(a.orderId,evidence.paymentId,evidence.signature);
+        reconcile(a,evidence.paymentId);
+        return a.bookingId;
+    }
+
+    void reconcile(Attempt a,String expected) {
+        var results=gateway.payments(a.orderId);
+        for(JsonNode result:results) {
+            var payment=result.path("id").asString("");
+            if(!payment.matches("pay_[A-Za-z0-9]+") || (expected!=null&&!expected.equals(payment))
+                || !a.orderId.equals(result.path("order_id").asString("")) || !RazorpayGateway.matches(result,a.amount)) continue;
+            var status=result.path("status").asString("");
+            if("captured".equals(status)) tx.executeWithoutResult(s->capture(a,payment));
+            else if("failed".equals(status)) tx.executeWithoutResult(s->fail(a.id,a.guestId,a.bookingId,"PROVIDER_FAILED"));
+        }
+    }
+
+    private void capture(Attempt a,String payment) {
+        var h=holds.lock(a.guestId,a.bookingId);
+        if(db.sql("select exists(select from payment_receipt where payment_id=?)")
+            .param(payment).query(Boolean.class).single()) return;
+        boolean applied=holds.live(h) && holds.finish(h,"CONFIRMED");
+        db.sql("insert into payment_receipt values (?,?,?,?,?,?)")
+            .params(payment,a.id,a.bookingId,a.amount,applied,now()).update();
+        db.sql("update payment_attempt set status='CAPTURED',updated_at=?,failure=null where id=?")
+            .params(now(),a.id).update();
+        outbox.enqueue("PAYMENT_SUCCESS",a.bookingId,"Payment received","Payment received for "+h.reference()+".",List.of(a.guestId));
+    }
 }
