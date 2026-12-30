@@ -250,7 +250,7 @@ test('TC-US07-01 reload an online hold and cancel at zero charge',async({browser
   expect(await (await request.get(availability)).json()).toEqual(before);
 });
 
-test('TC-US07-01 capture a test payment and refund a paid cancellation',async({browser,request})=>{
+test('TC-US07-01 TC-US07-02 capture a test payment and refund a paid cancellation',async({browser,request})=>{
   test.skip(process.env['STAYINN_CAPTURE_TEST']!=='1','Requires Razorpay test mode and the isolated fixture');
   const recover=process.env['STAYINN_RECONCILE_TEST']==='1';
   test.setTimeout(480000);
@@ -264,6 +264,7 @@ test('TC-US07-01 capture a test payment and refund a paid cancellation',async({b
   const path=new URL(guest.url()).pathname;
   const pending=guest.waitForResponse(r=>r.url().endsWith('/payment-attempts'));
   let confirmed=false;
+  let paid='';
   try {
     await guest.getByRole('button',{name:/^Pay /}).click();
     const order=await (await pending).json();
@@ -300,12 +301,31 @@ test('TC-US07-01 capture a test payment and refund a paid cancellation',async({b
     }
     await expect(guest.getByRole('heading',{name:'Booking confirmed'})).toBeVisible({timeout:45000});
     await expect(guest.getByText(/CAPTURED/)).toBeVisible();
+    const entry=(await (await guest.request.get('/api/v1/bookings/'+path.split('/').pop()+'/payments')).json())[0];
+    paid=entry.amount;
+    expect(entry.applied).toBe(true);
     confirmed=true;
   } finally {
     if(!recover||!confirmed){
       await guest.goto(path);
       await button('Cancel booking').click();
       const cancel=guest.getByRole('dialog');
+      if(confirmed){
+        await expect(cancel).toContainText('Refund ₹'+paid);
+        await expect(cancel.getByRole('list',{name:'Refund allocation'})).toContainText('₹'+paid);
+        await expect(cancel).toContainText('Already refunded or committed ₹0.00');
+        await guest.setViewportSize({width:360,height:740});
+        await expect.poll(()=>cancel.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+        // Exercise the stale-response UI once. PostgreSQL tests cross the real policy cutoff.
+        await guest.route('**/bookings/*/cancel',route=>route.fulfill({status:409,
+          json:{code:'PREVIEW_STALE',detail:'Please review the new settlement.'}}),{times:1});
+        await cancel.getByLabel('I accept').check();
+        await button('Confirm cancellation').click();
+        await expect(cancel.getByRole('alert')).toContainText('review');
+        await button('Refresh preview').click();
+        await expect(cancel.getByLabel('I accept')).not.toBeChecked();
+        await expect(button('Confirm cancellation')).toBeDisabled();
+      }
       await cancel.getByLabel('I accept').check();
       await button('Confirm cancellation').click();
       await expect(guest.getByRole('heading',{name:'Booking cancelled'})).toBeVisible();
@@ -321,10 +341,15 @@ test('TC-US07-01 capture a test payment and refund a paid cancellation',async({b
   await expect.poll(async()=>{
     const response=await guest.request.get(history);
     const entries=await response.json();
-    return entries.length===1 && entries[0].amount===entries[0].refundAmount && entries[0].refundStatus;
+    return entries.length===1 && entries[0].refunds.length===1 &&
+      entries[0].refunds[0].amount===paid && entries[0].refunds[0].status;
   },{timeout:360000,intervals:[1000,2000,5000,10000]}).toBe('PROCESSED');
   await guest.reload();
   await expect(guest.getByText(/Refund .*PROCESSED/)).toBeVisible();
+  await expect(guest.locator('.payment')).toHaveCount(1);
+  await expect(guest.locator('.portion')).toHaveCount(1);
+  await expect(guest.locator('.settlement dd')).toHaveText(['₹'+paid,'₹'+paid,'₹'+paid]);
+  await expect(guest.getByText('Retained charge ₹0.00')).toBeVisible();
   await admin.close();
   await guest.close();
   expect(await (await request.get(availability)).json()).toEqual(before);
