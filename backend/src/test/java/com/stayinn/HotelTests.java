@@ -546,6 +546,144 @@ class HotelTests {
     @Autowired com.stayinn.booking.PaymentHolds holds;
     @Autowired com.stayinn.booking.Refunds refunds;
 
+    @Autowired com.stayinn.booking.MovePreviews movePreviews;
+    @Autowired com.stayinn.booking.DateMoves moves;
+
+    UUID paidStay(int nights) throws Exception {
+        setupBooking();
+        var id=pending(checkout(arrival,nights,null));
+        receive(attempt(id,"captured"));
+        return id;
+    }
+
+    void reprice(int price) {
+        db.sql("update room_type set base_price=? where id=?").params(price,unit).update();
+    }
+
+    UUID holdMove(UUID id) {
+        reprice(6000);
+        var preview=movePreviews.preview(buyer,id,arrival.plusDays(1));
+        assertTrue(new java.math.BigDecimal(preview.plan().topUp()).signum()>0);
+        moves.confirm(buyer,id,preview.previewId());
+        assertEquals(preview.previewId(),trips.detail(buyer,id).pendingMove().moveId());
+        return preview.previewId();
+    }
+
+    @Test void moveDeskPreviewConsentAndSuspension() throws Exception {
+        setupBooking();
+        var id=booked(checkout(arrival,2,null));
+        controls.suspend(admin,property,new HotelControls.Suspension(1L,"Repairs"));
+        var path="bookings/"+id+"/date-change-previews";
+        var next=arrival.plusWeeks(1);
+        change(customer,path,Map.of("arrival",next,"departure",next.plusDays(5))).andExpect(status().isBadRequest());
+        var other=login(UUID.randomUUID(),"GUEST","ACTIVE");
+        change(other,path,Map.of("arrival",next)).andExpect(status().isNotFound());
+        var token=change(customer,path,Map.of("arrival",next)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.plan.replacement.checkOut").value(next.plusDays(2).toString()))
+            .andReturn().getResponse();
+        var accept="bookings/"+id+"/change-dates";
+        var request=Map.of("previewId",json.readTree(token.getContentAsString()).get("previewId").asString(),"consent",true);
+        reprice(6000);
+        change(customer,accept,request).andExpect(status().isConflict());
+        var p=movePreviews.preview(buyer,id,next);
+        change(customer,accept,Map.of("previewId",p.previewId(),"consent",false)).andExpect(status().isBadRequest());
+        change(customer,accept,Map.of("previewId",p.previewId(),"consent",true)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.datesChanged").value(true)).andExpect(jsonPath("$.amountDue").value(p.plan().deskBalance()));
+        moves.confirm(buyer,id,p.previewId());
+        assertThrows(AuthFailure.class,()->movePreviews.preview(buyer,id,arrival));
+        assertEquals(0,payments.history(id).size());
+    }
+
+    @Test void movePaidOverlapAndCapture() throws Exception {
+        var id=paidStay(3);
+        var move=holdMove(id);
+        var pending=trips.detail(buyer,id);
+        assertEquals(arrival,pending.checkIn());
+        assertEquals(1,count("select sum(held) from nightly_inventory where type_id=?",unit));
+        assertEquals(3,count("select sum(sold) from nightly_inventory where type_id=?",unit));
+        var order=attempt(id,move,"captured");
+        assertEquals(new java.math.BigDecimal(pending.pendingMove().plan().topUp()).movePointRight(2).longValueExact(),order.amountPaise());
+        receive(order);
+        receive(order);
+        var trip=trips.detail(buyer,id);
+        assertEquals(arrival.plusDays(1),trip.checkIn());
+        assertEquals(trip.totalPrice(),trip.collected());
+        assertNull(trip.pendingMove());
+        assertEquals(0,count("select sum(held) from nightly_inventory where type_id=?",unit));
+        assertEquals(3,count("select sum(sold) from nightly_inventory where type_id=?",unit));
+        assertEquals(1,count("select count(*) from booking_history where booking_id=? and trigger_name='DATES_CHANGED'",id));
+        assertEquals(2,cancellation.preview(buyer,id).portions().size());
+    }
+
+    @Test void moveCheaperThenCancel() throws Exception {
+        var id=paidStay(2);
+        reprice(4000);
+        var preview=movePreviews.preview(buyer,id,arrival.plusWeeks(1));
+        moves.confirm(buyer,id,preview.previewId());
+        var trip=trips.detail(buyer,id);
+        assertEquals("2240.00",trip.refundCommitted());
+        assertEquals("8960.00",trip.totalPrice());
+        assertEquals("8960.00",cancellation.preview(buyer,id).refund());
+        var refund=payments.history(id).getFirst().refunds().getFirst();
+        db.sql("update payment_refund set status='FAILED' where id=?").param(refund.refundId()).update();
+        assertFalse(trips.detail(buyer,id).canChange());
+        cancellation.cancel(buyer,id,cancellation.preview(buyer,id).previewId());
+        assertEquals(2,payments.history(id).getFirst().refunds().size());
+    }
+
+    @Test void moveExpiryAndLateCapture() throws Exception {
+        var id=paidStay(3);
+        var move=holdMove(id);
+        var order=attempt(id,move,"captured");
+        time=Clock.fixed(order.expiresAt(),ZoneOffset.UTC);
+        moves.sweep();
+        moves.sweep();
+        receive(order);
+        receive(order);
+        var trip=trips.detail(buyer,id);
+        assertTrue(trip.canChange());
+        assertEquals(arrival,trip.checkIn());
+        assertEquals(0,count("select sum(held) from nightly_inventory where type_id=?",unit));
+        assertEquals(1,count("select count(*) from payment_refund join payment_receipt using(payment_id) where booking_id=?",id));
+    }
+
+    @Test void moveSavedCouponThresholdAndUsage() throws Exception {
+        setupBooking();
+        var code=property.toString().substring(0,12);
+        var terms=new com.stayinn.coupon.CouponTerms(com.stayinn.coupon.CouponTerms.Kind.PERCENT,
+            "10","2000","9000",1,null,null,1,1);
+        coupons.create(admin,code,terms,true);
+        var id=booked(checkout(arrival,2,code));
+        reprice(6000);
+        var higher=movePreviews.preview(buyer,id,arrival.plusWeeks(1)).plan();
+        assertEquals("1200.00",higher.newDiscount());
+        assertEquals("12096.00",higher.deskBalance());
+        reprice(4000);
+        var lower=movePreviews.preview(buyer,id,arrival.plusWeeks(1));
+        assertEquals("0.00",lower.plan().newDiscount());
+        assertEquals("8960.00",lower.plan().deskBalance());
+        moves.confirm(buyer,id,lower.previewId());
+        assertEquals(1,count("select count(*) from coupon_use where booking_id=? and state='CONSUMED'",id));
+    }
+
+    @Test void moveEqualCutoffAndPreviewTimeout() throws Exception {
+        var id=paidStay(2);
+        var next=arrival.plusWeeks(1);
+        assertThrows(AuthFailure.class,()->movePreviews.preview(buyer,id,arrival));
+        var token=movePreviews.preview(buyer,id,next);
+        time=Clock.fixed(token.expiresAt(),ZoneOffset.UTC);
+        assertThrows(AuthFailure.class,()->moves.confirm(buyer,id,token.previewId()));
+        var before=time;
+        time=Clock.fixed(arrival.atTime(12,0).atZone(ZoneId.of("Asia/Kolkata")).toInstant(),ZoneOffset.UTC);
+        assertFalse(trips.detail(buyer,id).canChange());
+        assertThrows(AuthFailure.class,()->movePreviews.preview(buyer,id,next));
+        time=before;
+        moves.confirm(buyer,id,movePreviews.preview(buyer,id,next).previewId());
+        assertEquals(next,trips.detail(buyer,id).checkIn());
+        assertEquals(1,payments.history(id).size());
+        assertTrue(payments.history(id).getFirst().refunds().isEmpty());
+    }
+
     UUID pending(Map<String,Object> body) throws Exception {
         body.put("method","ONLINE");
         var response=reserve(customer,UUID.randomUUID(),body).andExpect(status().isCreated())
@@ -554,10 +692,14 @@ class HotelTests {
     }
 
     com.stayinn.booking.Payments.CheckoutOrder attempt(UUID id,String status) {
+        return attempt(id,null,status);
+    }
+
+    com.stayinn.booking.Payments.CheckoutOrder attempt(UUID id,UUID move,String status) {
         var suffix=UUID.randomUUID().toString().replace("-","");
         var order="order_"+suffix;
         when(gateway.order(any(),any())).thenReturn(order);
-        var result=payments.start(buyer,id);
+        var result=payments.start(buyer,id,move);
         when(gateway.payments(order)).thenReturn(json.valueToTree(List.of(Map.of("id","pay_"+suffix,
             "order_id",order,"amount",result.amountPaise(),"currency","INR","status",status))));
         return result;
