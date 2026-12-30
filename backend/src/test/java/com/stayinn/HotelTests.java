@@ -506,6 +506,10 @@ class HotelTests {
     }
 
     Map<String,Object> checkout(LocalDate start,int nights,String code) throws Exception {
+        return checkout(customer,property,unit,start,nights,code);
+    }
+
+    Map<String,Object> checkout(Cookie customer,UUID property,UUID unit,LocalDate start,int nights,String code) throws Exception {
         var stay=selection(start,nights,unit,2,0);
         var quote=code==null?change(customer,"hotels/"+property+"/quotes",stay)
             :change(customer,"coupon-previews",Map.of("hotelId",property,"code",code,"stay",stay));
@@ -683,6 +687,35 @@ class HotelTests {
         coupons.create(admin,code,new com.stayinn.coupon.CouponTerms(com.stayinn.coupon.CouponTerms.Kind.FLAT,
             amount,null,null,null,null,null,total,personal),true);
         return code;
+    }
+
+    @Test void bookingLastCouponAcrossIndependentHotels() throws Exception {
+        setupBooking();
+        var host=UUID.randomUUID();
+        login(host,"PARTNER","ACTIVE");
+        var hotel=submissions.submit(host,null,valid(),List.of(photo())).hotelId();
+        reviews.decide(admin,hotel,0,null);
+        var type=db.sql("select id from room_type where hotel_id=?").param(hotel).query(UUID.class).single();
+        var other=UUID.randomUUID();
+        var guest=login(other,"GUEST","ACTIVE");
+        var code=offer(1,1,"1000");
+        var first=inputFor(checkout(arrival,2,code));
+        var second=inputFor(checkout(guest,hotel,type,arrival,2,code));
+        race(()->bookings.create(buyer,UUID.randomUUID(),first),
+             ()->bookings.create(other,UUID.randomUUID(),second));
+        var coupon=coupons.list(code,"ALL",0,10).items().getFirst();
+        assertEquals(1,coupon.consumed());
+        var winner=db.sql("select booking_id from coupon_use where coupon_id=? and state='CONSUMED'")
+            .param(coupon.id()).query(UUID.class).single();
+        var saved=db.sql("select * from booked_stay where booking_id=?").param(winner).query().singleRow();
+        coupons.activate(admin,coupon.id(),coupon.version(),false);
+        assertEquals(saved,db.sql("select * from booked_stay where booking_id=?").param(winner).query().singleRow());
+        assertEquals(1,count("select count(*) from booking where guest_id=?",buyer)
+            +count("select count(*) from booking where guest_id=?",other));
+        assertEquals(1,count("select count(*) from booking_history where booking_id=?",winner));
+        assertEquals(2,count("select sum(sold) from nightly_inventory where type_id=?",unit)
+            +count("select sum(sold) from nightly_inventory where type_id=?",type));
+        assertEquals(1,count("select count(*) from room_commitment where booking_id=?",winner));
     }
 
     @Test void bookingCouponRacesAndFirstUse() throws Exception {
