@@ -49,6 +49,8 @@ class HotelTests {
     @Autowired AmenityService amenities;
     @Autowired PropertyImages images;
     @MockitoBean ImageStore storage;
+    @MockitoBean Clock clock;
+    Clock time=Clock.systemUTC();
 
     UUID owner=UUID.randomUUID(),admin=UUID.randomUUID(),city,shared;
     String root="/api/v1/",password=UUID.randomUUID()+"Aa1!";
@@ -72,6 +74,8 @@ class HotelTests {
     }
 
     @BeforeEach void setup() throws Exception {
+        when(clock.instant()).thenAnswer(call->time.instant());
+        when(clock.withZone(any())).thenAnswer(call->time.withZone(call.getArgument(0)));
         jpeg=Files.readAllBytes(Path.of("../frontend/public/resort.jpg"));
         reviewer=login(admin,"ADMIN","ACTIVE");
         partner=login(owner,"PARTNER","ACTIVE");
@@ -563,6 +567,34 @@ class HotelTests {
             where c.booking_id=? and (t.max_occupancy,t.max_adults,t.max_children)=(6,4,2)
             and c.snapshot @> '{"maxOccupancy":8,"maxAdults":8,"maxChildren":4}'::jsonb
             """,id));
+    }
+
+    @Test void bookingRechecksAdultLimitAndHotelMembership() throws Exception {
+        setupBooking();
+        var body=checkout(arrival,1,null);
+        inventory.type(owner,property,unit,managed(1,"Suite",4,List.of()),List.of());
+        body.put("stay",selection(arrival,1,unit,5,0));
+        reserve(customer,UUID.randomUUID(),body).andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code").value("SOLD_OUT"));
+        var other=db.sql("select id from room_type where hotel_id=?").param(approved()).query(UUID.class).single();
+        body.put("stay",Map.of("checkIn",arrival,"checkOut",arrival.plusDays(1),"rooms",List.of(
+            Map.of("roomTypeId",unit,"adults",2,"children",0),
+            Map.of("roomTypeId",other,"adults",1,"children",0))));
+        reserve(customer,UUID.randomUUID(),body).andExpect(status().isNotFound());
+        assertEquals(0,count("select count(*) from booking where guest_id=?",buyer));
+    }
+
+    @Test void bookingSameDayCutoffInHotelZone() throws Exception {
+        var zone=ZoneId.of("Asia/Kolkata");
+        var cutoff=arrival.atTime(22,0).atZone(zone).toInstant();
+        time=Clock.fixed(cutoff.minusSeconds(1),zone);
+        setupBooking();
+        var body=checkout(arrival,1,null);
+        time=Clock.fixed(cutoff,zone);
+        reserve(customer,UUID.randomUUID(),body).andExpect(status().isBadRequest());
+        assertEquals(0,count("select count(*) from booking where guest_id=?",buyer));
+        time=Clock.fixed(cutoff.minusSeconds(1),zone);
+        booked(body);
     }
 
     @Test void bookingValidationAndStalePrice() throws Exception {
