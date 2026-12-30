@@ -33,11 +33,12 @@ class MoveCommit {
         var cutoff=q.checkIn().atTime(23,59).atZone(ZoneId.of(source.zone())).toInstant();
         int changed=db.sql("""
             update booked_stay set arrival=?,departure=?,quote=cast(? as jsonb),no_show_at=?,total=?,
-                first_total=?,first_net=?,retained_net=?,commission=?,payout=?,version=version+1
+                first_total=?,first_net=?,retained_net=?,commission=?,payout=?,due=?,method=?,version=version+1
             where booking_id=? and version=? and state='CONFIRMED'
             """).params(q.checkIn(),q.checkOut(),json.writeValueAsString(q),Timestamp.from(cutoff),
                 totals.total(),totals.firstTotal(),totals.firstNet(),totals.net(),commission,
-                totals.net().subtract(commission),source.id(),source.version()).update();
+                totals.net().subtract(commission),plan.deskBalance()==null?BigDecimal.ZERO:totals.total(),
+                plan.payable()?"ONLINE":input.method().name(),source.id(),source.version()).update();
         if(changed!=1) throw new AuthFailure(409,"CHANGE_UNAVAILABLE");
         db.sql("update stay_move set status='APPLIED',finished_at=? where id=?")
             .params(Timestamp.from(now),id).update();
