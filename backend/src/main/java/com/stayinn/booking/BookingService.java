@@ -73,7 +73,7 @@ public class BookingService {
         if(!now.isBefore(arrival.atTime(22,0).atZone(zone).toInstant())) throw new AuthFailure(400,"STAY_DATES");
         var id=UUID.randomUUID();
         var reference=identify(id,guest,key,body);
-        if(coupon!=null) coupons.consume(id,guest,coupon,amounts.subtotal(),Math.toIntExact(quote.checkOut().toEpochDay()-arrival.toEpochDay()));
+        if(coupon!=null) coupons.allocate(id,guest,coupon,deadline,amounts.subtotal(),Math.toIntExact(quote.checkOut().toEpochDay()-arrival.toEpochDay()));
         db.sql("""
             insert into booked_stay(booking_id,hotel_id,arrival,departure,zone,hotel_name,created_at,no_show_at,
                 expires_at,state,method,quote,coupon_terms,email,total,first_total,first_net,retained_net,commission_rate,commission,payout,due)
