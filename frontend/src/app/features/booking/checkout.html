@@ -1,0 +1,38 @@
+@if(free()||nights()<=3){
+  <button matButton="filled" (click)="open()">Continue to checkout</button>
+} @else {
+  <p>Stays longer than three nights require online payment, which is currently unavailable. Shorten the stay or apply a coupon that covers the full amount.</p>
+}
+<dialog #checkout aria-labelledby="checkout-title" (cancel)="busy()?$event.preventDefault():null">
+  <h2 id="checkout-title">Review and book</h2>
+  <p>{{stay().checkIn}} → {{stay().checkOut}} · {{nights()}} night(s)</p>
+  @for(room of quote().rooms; track $index; let i=$index){
+    <p>Room {{i+1}} · {{room.name}} · {{stay().rooms[i].adults}} adults · {{stay().rooms[i].children}} children</p>
+  }
+  @if(profile(); as guest){
+    <form [formGroup]="form">
+      <fieldset [disabled]="busy()||stale()">
+        <label>Primary guest<input formControlName="primaryName" maxlength="100" required></label>
+        <label>Account email<input [value]="guest.email" readonly></label>
+        <label>Mobile number (+91)<input formControlName="mobile" maxlength="10" inputmode="numeric" required></label>
+        @if(extra()>0){
+          <label>Additional guest names (optional)<textarea formControlName="occupants" rows="2"></textarea></label>
+          <small>One name per line, up to {{extra()}} additional guests.</small>
+        }
+        <label>Special requests (optional)<textarea formControlName="requests" maxlength="500" rows="2"></textarea></label>
+      </fieldset>
+      <div class="balance">
+        <h3>{{free()?'Nothing to pay':'Pay at Hotel'}} · ₹{{quote().totalPrice}}</h3>
+        <p>Includes ₹{{quote().gst}} GST @if(coupon()){ · {{coupon()}} applied }</p>
+      </div>
+      <p>Cancel more than 24 hours before local noon on arrival for no charge. Later cancellations and no-shows cost the first night for every room. Cancellation closes at check-in or 23:59 on arrival, whichever comes first.</p>
+      <label><input type="checkbox" formControlName="consent">I accept the cancellation policy and this total.</label>
+    </form>
+  }
+  @if(busy()){<p role="status">Please wait…</p>}
+  @if(message()){<p class="error" role="alert">{{message()}}</p><a routerLink="/my-trips">Check My Trips</a>}
+  @if(stale()){
+    <button matButton="filled" (click)="checkout.close();recheck.emit()">Refresh selection and price</button>
+  }
+  <button class="link" [disabled]="busy()" (click)="checkout.close()">Close</button>
+</dialog>

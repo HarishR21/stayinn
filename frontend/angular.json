@@ -67,7 +67,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "coverageInclude": ["src/app/core/**/*.ts", "src/app/features/auth/**/*.ts", "src/app/features/partner/**/*.ts", "src/app/features/catalog/**/*.ts", "src/app/features/hotel/**/*.ts", "src/app/features/inventory/**/*.ts", "src/app/features/search/**/*.ts", "src/app/features/stay/**/*.ts", "src/app/features/coupons/**/*.ts"],
+            "coverageInclude": ["src/app/core/**/*.ts", "src/app/features/auth/**/*.ts", "src/app/features/partner/**/*.ts", "src/app/features/catalog/**/*.ts", "src/app/features/hotel/**/*.ts", "src/app/features/inventory/**/*.ts", "src/app/features/search/**/*.ts", "src/app/features/stay/**/*.ts", "src/app/features/coupons/**/*.ts", "src/app/features/booking/**/*.ts"],
             "coverageExclude": ["**/*.spec.ts"],
             "coverageReporters": ["text", "html", "json-summary"],
             "coverageThresholds": { "lines": 75 }
