@@ -72,7 +72,9 @@ public class Cancellation {
         var stay=lock(guest,id);
         var now=clock.instant();
         if(!stay.state.equals("CONFIRMED") || now.isBefore(stay.noShowAt)) return;
-        finish(stay,new Amounts(stay.firstTotal,stay.firstNet,stay.firstTotal,BigDecimal.ZERO),now,true);
+        var zero=BigDecimal.ZERO.setScale(2);
+        finish(stay,new Amounts(stay.firstTotal,stay.firstNet,stay.firstTotal.subtract(stay.paid).max(zero),
+            stay.paid.subtract(stay.firstTotal).max(zero)),now,true);
     }
 
     private Stay lock(UUID guest,UUID id) {
