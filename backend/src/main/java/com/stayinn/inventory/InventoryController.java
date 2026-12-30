@@ -22,6 +22,14 @@ import org.springframework.web.multipart.MultipartFile;
 public class InventoryController {
     private final SessionService sessions;
     private final InventoryManagement inventory;
+    private final Availability availability;
+
+    @GetMapping(value="/hotels/{hotelId}/availability-calendar",produces="application/json")
+    @Operation(summary="API-INV-07 View 30 hotel-local nights with counts and starting rates")
+    public Availability.AvailabilityCalendar availabilityCalendar(@PathVariable UUID hotelId,
+        HttpSession session,Authentication auth) {
+        return availability.calendar(actor(session,auth),hotelId);
+    }
 
     private UUID actor(HttpSession session,Authentication auth) {
         var info=sessions.current(session,auth);
