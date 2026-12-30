@@ -51,6 +51,12 @@ public class ApiErrors {
             error.setProperty("references",conflict.references);
         }
         error.setDetail(switch (failure.getMessage()) {
+            case "INVALID_COUPON" -> "Check the code, discount, dates and limits.";
+            case "COUPON_EXISTS" -> "That coupon code already exists.";
+            case "COUPON_STALE" -> "This coupon changed. Refresh and review its latest terms.";
+            case "COUPON_LOCKED" -> "Financial terms cannot change after the first reservation or use.";
+            case "COUPON_LIMIT" -> "The limit must cover current reservations and consumed uses.";
+            case "COUPON_UNAVAILABLE" -> ((com.stayinn.coupon.CouponTerms.Unavailable)failure).detail;
             case "ROOMS_UNAVAILABLE" -> "These rooms are no longer available for this stay. Review the current choices.";
             case "INVALID_RATE" -> "Enter a positive nightly rate with up to two decimal places.";
             case "RATE_DATES" -> "Choose one or more nights within the next 180 nights.";

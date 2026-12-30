@@ -67,13 +67,14 @@ class WebSecurity {
                 .requestMatchers("/api/v1/rooms/*/maintenance-blocks","/api/v1/maintenance-blocks/*/release").hasRole("PARTNER")
                 .requestMatchers("/api/v1/hotels/*/room-types","/api/v1/hotels/*/rooms",
                     "/api/v1/rooms/*","/api/v1/room-types/*").hasRole("PARTNER")
+                .requestMatchers("/api/v1/coupons","/api/v1/coupons/**").hasRole("ADMIN")
                 .requestMatchers("/api/v1/**").denyAll()
                 .anyRequest().authenticated())
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint((req, res, cause) -> {
                     if (req.getRequestURI().startsWith("/api/v1/") &&
                             !req.getRequestURI().startsWith("/api/v1/partner-applications") &&
-                            !req.getRequestURI().matches("/api/v1/(cities|amenities|hotels|room-types|rooms|maintenance-blocks|hotel-submissions)(/.*)?") &&
+                            !req.getRequestURI().matches("/api/v1/(cities|amenities|hotels|room-types|rooms|maintenance-blocks|hotel-submissions|coupons|coupon-previews)(/.*)?") &&
                             !java.util.Set.of("/api/v1/sessions/current","/api/v1/users/me","/api/v1/users/me/change-password").contains(req.getRequestURI()))
                         errors.write(res, 404, "RESOURCE_NOT_FOUND");
                     else errors.write(res, 401, "AUTHENTICATION_REQUIRED");

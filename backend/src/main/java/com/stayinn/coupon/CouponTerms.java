@@ -6,9 +6,16 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Objects;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
-public record CouponTerms(Kind kind, String amount, String cap, String minimum, Integer nights,
-                          Instant startsAt, Instant endsAt, Integer totalLimit, Integer guestLimit) {
+public record CouponTerms(Kind kind, String amount, String cap, String minimum,
+                          @JsonDeserialize(converter=ExactInteger.class) Integer nights,
+                          Instant startsAt, Instant endsAt,
+                          @JsonDeserialize(converter=ExactInteger.class) Integer totalLimit,
+                          @JsonDeserialize(converter=ExactInteger.class) Integer guestLimit) {
+    public static class ExactInteger extends tools.jackson.databind.util.StdConverter<BigDecimal,Integer> {
+        @Override public Integer convert(BigDecimal value) { return value.intValueExact(); }
+    }
     public enum Kind { FLAT, PERCENT }
 
     @JsonAnySetter public void unknown(String key,Object value) { throw invalid(); }
