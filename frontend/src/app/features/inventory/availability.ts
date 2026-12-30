@@ -5,9 +5,10 @@ import { firstValueFrom } from 'rxjs';
 import { AvailabilityCalendar, InventoryService } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
 import { Switcher } from '../hotel/switcher';
+import { CalendarGrid, Selection } from './calendar';
 
 @Component({
-  imports:[RouterLink,Switcher],
+  imports:[RouterLink,Switcher,CalendarGrid],
   styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css'],
   template:`
     <section class="directory">
@@ -23,8 +24,9 @@ import { Switcher } from '../hotel/switcher';
       @if (calendar(); as data) {
         <p class="lead">{{data.hotelName}} · {{data.zone}} · Next 30 nights</p>
         @if (data.status==='SUSPENDED') { <p>Sales are suspended. You can still manage maintenance.</p> }
-        @for (row of data.types; track row.id) { <h2>{{row.name}}</h2> }
-        @empty { <p>No room types to display.</p> }
+        @if (data.types?.length) {
+          <availability-grid [rows]="data.types!" [selected]="selected()" (choose)="selected.set($event)"/>
+        } @else { <p>No room types to display.</p> }
       }
       <button class="link" [disabled]="busy()" (click)="load()">Refresh availability</button>
     </section>`
@@ -38,9 +40,11 @@ export default class AvailabilityPage {
   readonly error=signal('');
   readonly message=signal('');
   readonly calendar=signal<AvailabilityCalendar|null>(null);
+  readonly selected=signal<Selection|null>(null);
 
   constructor() {
     inject(ActivatedRoute).paramMap.pipe(takeUntilDestroyed()).subscribe(params=>{
+      this.selected.set(null);
       this.id=params.get('id')!;
       void this.load();
     });
@@ -54,7 +58,12 @@ export default class AvailabilityPage {
     this.error.set('');
     try {
       const data=await firstValueFrom(this.api.availabilityCalendar(this.id));
-      if (seq===this.sequence) this.calendar.set(data);
+      if (seq!==this.sequence) return;
+      const previous=this.selected();
+      const type=data.types?.find(t=>t.id===previous?.type.id)??data.types?.[0];
+      const night=type?.nights?.find(n=>n.date===previous?.night.date)??type?.nights?.[0];
+      this.selected.set(type && night ? {type,night} : null);
+      this.calendar.set(data);
     } catch(e:any) {
       if (seq!==this.sequence) return;
       if (e.status===401 || e.status===403) this.access.expire();
