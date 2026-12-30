@@ -4,6 +4,7 @@ import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { AuthService, BookingsService } from '../../api';
 import Trips from './trips';
+import { MoveDates } from './move-dates';
 import TripDetail from './detail';
 
 describe('My Trips',()=>{
@@ -19,6 +20,56 @@ describe('My Trips',()=>{
       {provide:AuthService,useValue:{csrf:()=>of({})}},{provide:BookingsService,useValue:api}]});
     return api;
   }
+
+  it('derives checkout across leap day, clears stale consent and accepts a fresh price',async()=>{
+    const api=setup();
+    const previewMove=vi.fn().mockReturnValue(of({previewId:'p',plan:{oldDiscount:'50.00',newDiscount:'0.00',
+      coupon:'SAVE',replacement:{totalPrice:'3500.00'},refund:'1500.00',topUp:'0.00'}}));
+    const changeDates=vi.fn().mockReturnValueOnce(throwError(()=>({status:409}))).mockReturnValue(of(trip));
+    Object.assign(api,{previewMove,changeDates});
+    const f=TestBed.createComponent(MoveDates);
+    f.componentRef.setInput('trip',{...trip,checkIn:'2028-02-01',checkOut:'2028-02-03'});
+    f.detectChanges();
+    const c=f.componentInstance;
+    const modal=f.nativeElement.querySelector('dialog');
+    modal.showModal=vi.fn();
+    modal.close=vi.fn();
+    c.open();
+    c.select('2028-02-28');
+    expect(c.departure()).toBe('2028-03-01');
+    await c.review();
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Refund ₹1500.00');
+    expect(f.nativeElement.textContent).toContain('no longer reduces');
+    await c.confirm();
+    expect(changeDates).not.toHaveBeenCalled();
+    c.consent.set(true);
+    await c.confirm();
+    expect(c.preview()).toBeNull();
+    expect(c.consent()).toBe(false);
+    expect(c.error()).toContain('Review');
+    await c.review();
+    c.consent.set(true);
+    await c.confirm();
+    expect(changeDates).toHaveBeenCalledWith('a',{previewId:'p',consent:true});
+    expect(modal.close).toHaveBeenCalled();
+  });
+
+  it('shows the original booking while a replacement can be abandoned',async()=>{
+    const api=setup();
+    const abandonMove=vi.fn().mockReturnValue(of(trip));
+    Object.assign(api,{abandonMove});
+    api.getBooking.mockReturnValueOnce(of({...trip,pendingMove:{moveId:'m',
+      expiresAt:new Date(Date.now()+600000).toISOString(),plan:{topUp:'1500.00'}}}));
+    const f=TestBed.createComponent(TripDetail);
+    await f.whenStable();
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Pay difference ₹1500.00');
+    expect(f.nativeElement.querySelectorAll('[role=timer]')).toHaveLength(1);
+    await f.componentInstance.abandon();
+    expect(abandonMove).toHaveBeenCalledWith('a','m');
+    expect(f.componentInstance.trip()?.pendingMove).toBeUndefined();
+  });
 
   it('loads the chosen group, pages, retries errors and shows empty results',async()=>{
     const api=setup();

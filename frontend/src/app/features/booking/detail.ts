@@ -106,21 +106,7 @@ import { Breakdown } from '../stay/breakdown';
       }
       @if(t.canCancel){
         <h2>Cancellation policy</h2>
-        @if(t.pendingMove;as m){
-        <section aria-labelledby="move-payment">
-          <h2 id="move-payment">Complete your date change</h2>
-          <p>Your original dates are still confirmed.</p>
-          <p>Proposed stay {{m.plan?.replacement?.checkIn}} – {{m.plan?.replacement?.checkOut}}</p>
-          <p>New total ₹{{m.plan?.replacement?.totalPrice}} · Razorpay Test Mode</p>
-          <p>Time remaining <strong role="timer">{{remaining()}}</strong></p>
-          <button class="primary" [disabled]="busy()||!seconds()" (click)="pay()">Pay difference ₹{{m.plan?.topUp}}</button>
-          <button [disabled]="busy()" (click)="load()">Check status</button>
-          <button [disabled]="busy()" (click)="abandon()">Abandon change</button>
-        </section>
-      }
-      @if(t.canChange){<app-move-dates [trip]="t" (updated)="load()" />}
-      @if(t.datesChanged){<p>Dates changed. This stay has used its one date change.</p>}
-      @if(t.state==='PENDING_PAYMENT'){
+        @if(t.state==='PENDING_PAYMENT'){
           <p>Cancel this unpaid hold at no charge. Any payment received later will be refunded.</p>
         } @else {
           <p>Cancel more than 24 hours before local noon on arrival for no charge. Later cancellations and no-shows cost the first night for every room. Cancellation closes at check-in or 23:59 on arrival, whichever comes first.</p>
