@@ -122,7 +122,7 @@ public class Payments {
         outbox.enqueue("PAYMENT_SUCCESS",a.bookingId,"Payment received","Payment received for "+h.reference()+".",List.of(a.guestId));
     }
 
-    @org.springframework.scheduling.annotation.Scheduled(cron="0 */5 * * * *",zone="UTC")
+    @org.springframework.scheduling.annotation.Scheduled(cron="${stayinn.payments.cron:0 */5 * * * *}",zone="UTC")
     public void sweep() {
         if(!settings.enabled()) return;
         var attempts=db.sql(ATTEMPTS+" where a.order_id is not null and a.status in ('OPEN','FAILED') order by a.updated_at")

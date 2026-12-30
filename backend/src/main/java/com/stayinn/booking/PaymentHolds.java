@@ -85,7 +85,7 @@ public class PaymentHolds {
     @Scheduled(cron="${stayinn.holds.cron:*/30 * * * * *}",zone="UTC")
     void sweep() { expireDue(null); }
 
-    void expireDue(UUID guest) {
+    public void expireDue(UUID guest) {
         var due=db.sql("""
             select guest_id,booking_id from booking join booked_stay on booking.id=booking_id
             where state='PENDING_PAYMENT' and expires_at<=? and (cast(? as uuid) is null or guest_id=?)
