@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-002 |
 | Status | Approved |
-| Version | 1.1 |
+| Version | 1.2 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01, 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
@@ -74,7 +74,7 @@ For a second example, remove room 102's block. One guest needs both nights and a
 | BR-MNT-02 | DEC-061 | Record physical room, local start and exclusive end, mandatory reason, creator and creation timestamp. Allow early removal. Recalculate affected nights without erasing history. A block from January 10 to 13 covers nights 10, 11 and 12. |
 | BR-INV-04 | DEC-062 | Reject deactivation of an occupied room. Reject deactivation or room type reassignment if it invalidates commitments or existing assignments. Check both old and new types on transfer. Retain historical assignments and prevent deletion of referenced rooms. |
 | BR-INV-05 | DEC-063 | Apply type edits prospectively. Preserve booking snapshots, including agreed price, capacities and amenities. Reject capacity reductions that invalidate outstanding bookings. Enforce total, adult and child limits per booked room. |
-| BR-PRC-01 | DEC-064 | Allow the owning Partner to set a room type override for a single date or range on future unbooked inventory. Confirm before replacing overrides. Removing one restores the base price. Use the override or base as the starting amount before the ordered nightly adjustments in master section 02 C. Preserve locked booking prices except for the explicit date-change repricing rule. |
+| BR-PRC-01 | DEC-064, DEC-251, DEC-252 | Allow the owning Partner to set a positive INR rate for one night or a range within 180 hotel-local nights starting today. Exclude the end date. Even on sold-out nights the rate applies only to future sales if inventory becomes available. Confirm replacements and removals. Removal restores the current base price. Use the override or base before the ordered nightly adjustments in master section 02 C. Preserve locked hold and booking prices except for the explicit date-change repricing rule. |
 | BR-INV-06 | DEC-065 | Show each owned room type for today through today plus 29 days in hotel-local time. Include total, blocked, held, sold, free, base or override price and a sold-out flag when free is zero. |
 
 ## Search, room selection and quotes
@@ -363,3 +363,4 @@ Authentication messages stay separate. Apply [authentication expiry and retry co
 | 0.9 | 2026-12-29 | Harish R | Round 12 confirmed image upload limits. |
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
 | 1.1 | 2026-12-30 | Harish R | Define gallery changes and protect suspended hotel locations. |
+| 1.2 | 2026-12-30 | Harish R | Clarify prospective rates and protected prices under DEC-251 and DEC-252. |

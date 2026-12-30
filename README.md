@@ -184,10 +184,17 @@ Landing image from [Unsplash](https://images.unsplash.com/photo-1571896349842-33
 
 ## Availability and maintenance
 
-1. From an approved or suspended hotel you own, choose **Availability** on its details or room management page. Scroll the 30-night calendar and select a date. The details show active rooms, blocked, sellable, held, sold and free counts. The starting rate is the room type base price until US04-03. Suspended properties and inactive types remain closed for new sales.
+1. From an approved or suspended hotel you own, choose **Availability** on its details or room management page. Scroll the 30-night calendar and select a date. The details show active rooms, blocked, sellable, held, sold and free counts. Each cell shows the starting price and marks any override. Suspended properties and inactive types remain closed for new sales.
 2. Select an active physical room. Enter the first night, the date the room becomes available again and a 5–500 character reason. **Block room** reserves the interval up to the selected end date, excluding that date. The full 180-night window is available even though only the first 30 nights appear in the grid.
 3. Check the selected room’s history. A rejected request leaves the schedule unchanged. Review affected dates and available booking references, then choose another interval or room. Select **Release block** and confirm to free remaining nights. Completed and released records are retained.
 4. The backend checks hotel-local dates every minute and prepares missing nights once per day per hotel. Startup also fills gaps. TC-US04-02 runs inside the isolated hotel browser test. Set STAYINN_MAINTENANCE_RESTART=1 for a restart while a block is active. To run just this restart, leave STAYINN_CATALOG_RESTART unset. Until US06-02, stay references and allocations are tested with PostgreSQL fixtures.
+
+## Nightly overrides
+
+1. Select a calendar cell. Under **Nightly rates**, keep the one-night selection or edit the dates within the next 180 nights starting today in the hotel time zone. The end date is excluded. For Friday and Saturday, choose Friday through Sunday.
+2. Enter a positive INR amount with up to two decimal places. Choose **Preview rate** to compare each night, then **Save rate** or **Confirm replacement**. Cancel the preview to edit it. If another change invalidates the preview, review the latest rates again.
+3. To restore the current base price, choose **Preview removal** and **Confirm removal**. Changes apply to future sales only. A sold-out night stays sold out and existing holds and bookings keep their prices.
+4. TC-US04-03 runs in the isolated hotel browser test. Set STAYINN_RATE_RESTART=1 to restart the isolated backend after replacement and verify persistence before removal.
 
 ## Delivery and known gaps
 
@@ -204,8 +211,8 @@ Harish R creates one branch per epic from `development`. Commit each verified st
 | Local | Complete hotel submission, private image previews, room stock, correction and Admin review |
 | Local | Hotel switching, owner gallery updates, suspension and independent reactivation |
 | Local | Room types, occupancy limits, room galleries, individual numbers, transfers and active counts |
-| Local | Partner availability calendar, maintenance scheduling, release history and daily inventory preparation |
-| Pending | Nightly overrides, booking and other business features, inbox UI, verified Jenkins deployment, final seed data and public hosting |
+| Local | Partner availability calendar, nightly overrides, maintenance scheduling, release history and daily inventory preparation |
+| Pending | Guest discovery and quotes, booking and other business features, inbox UI, verified Jenkins deployment, final seed data and public hosting |
 
 The delivery target is **31 December 2026 evening, India time**. The [risk register](docs/05-delivery/03-risk-register.md) flags the schedule. Hosting and hosted storage still need verification. The [final dataset](docs/05-delivery/04-deliverables-and-seed-data.md) will cover Chennai, Coimbatore and Bengaluru. Use isolated fixtures for development until then.
 
