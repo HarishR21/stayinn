@@ -31,12 +31,18 @@ public class BookingInventory {
     }
 
     void reserve(MoveSource s,StayQuote q,UUID move,Instant deadline) {
-        var old=s.quote();
-        var start=q.checkIn();
-        var end=q.checkOut();
+        var range=additional(s.quote(),q);
+        sellRange(s.id(),s.reference(),s.input(),q,lock(s.input(),s.zone()),s.zone(),deadline,range.start,range.end,move);
+    }
+
+    record Range(LocalDate start,LocalDate end) {}
+
+    static Range additional(StayQuote old,StayQuote next) {
+        var start=next.checkIn();
+        var end=next.checkOut();
         if(start.isBefore(old.checkIn()) && end.isAfter(old.checkIn())) end=old.checkIn();
         if(start.isBefore(old.checkOut()) && start.isAfter(old.checkIn())) start=old.checkOut();
-        sellRange(s.id(),s.reference(),s.input(),q,lock(s.input(),s.zone()),s.zone(),deadline,start,end,move);
+        return new Range(start,end);
     }
 
     void releaseMove(MoveSource source,UUID move,Instant now) {

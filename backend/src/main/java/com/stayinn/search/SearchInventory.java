@@ -39,12 +39,10 @@ class SearchInventory {
         var selection = """
             select h.id,h.name,c.name city,h.profile->>'address' address,h.zone,
               (select id from property_image where hotel_id=h.id and type_id is null order by position limit 1) cover
-            from sellable_hotel s join hotel h on h.id=s.id join city c on c.id=s.city_id where c.id=?
+            from hotel h join city c on c.id=h.city_id where c.id=?
             """;
-        if(original!=null) {
-            Objects.requireNonNull(hotelId);
-            selection=selection.replace("sellable_hotel s join hotel h on h.id=s.id","hotel h");
-        }
+        if(original==null) selection+=" and exists(select from sellable_hotel s where s.id=h.id)";
+        else Objects.requireNonNull(hotelId);
         var query = hotelId==null ? db.sql(selection).param(q.city())
             : db.sql(selection+" and h.id=?").params(q.city(),hotelId);
         var hotels = query.query(Property.class).list();
