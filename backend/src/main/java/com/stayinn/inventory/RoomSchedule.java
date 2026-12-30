@@ -1,0 +1,106 @@
+package com.stayinn.inventory;
+
+import com.stayinn.auth.AuthFailure;
+import java.sql.Timestamp;
+import java.time.*;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+@Component
+@RequiredArgsConstructor
+class RoomSchedule {
+    private final JdbcClient db;
+    private final Clock clock;
+
+    record Interval(UUID roomId,LocalDate starts,LocalDate ends) {
+        boolean overlaps(Stay stay) {
+            return starts.isBefore(stay.departure) && ends.isAfter(stay.arrival);
+        }
+    }
+    record Stay(UUID id,UUID roomId,LocalDate arrival,LocalDate departure,int adults,int children,boolean fixed) {}
+    record Limits(boolean active,int maxOccupancy,int maxAdults,int maxChildren) {}
+
+    static AuthFailure conflict() { return new AuthFailure(409,"ROOM_COMMITTED"); }
+
+    // Caller holds both type locks. Do not allow a transfer to silently move a maintenance block.
+    void movable(UUID room,LocalDate today) {
+        if (db.sql("""
+            select exists(select from room_block where room_id=? and released_at is null and ends>?)
+                or exists(select from room_commitment where room_id=? and fixed and released_at is null)
+            """).params(room,today,room).query(Boolean.class).single()) throw conflict();
+    }
+
+    void verify(UUID type,LocalDate today) {
+        var now=Timestamp.from(clock.instant());
+        var expired=db.sql("""
+            update room_commitment set released_at=? where type_id=? and released_at is null and hold_until<=?
+            returning room_id,arrival as starts,departure as ends
+            """).params(now,type,now).query(Interval.class).list();
+        for (var span:expired)
+            db.sql("update nightly_inventory set held=held-1 where type_id=? and stay_date>=? and stay_date<?")
+                .params(type,span.starts,span.ends).update();
+        var stays=db.sql("""
+            select id,room_id,arrival,departure,adults,children,fixed from room_commitment
+            where type_id=? and released_at is null order by fixed desc,arrival,id for update
+            """).param(type).query(Stay.class).list();
+        var limits=db.sql("select active,max_occupancy,max_adults,max_children from room_type where id=?")
+            .param(type).query(Limits.class).single();
+        if (!limits.active && db.sql("""
+            select exists(select from nightly_inventory where type_id=? and stay_date>=? and held+sold>0)
+            """).params(type,today).query(Boolean.class).single()) throw conflict();
+        if (stays.isEmpty()) return;
+        for (Stay stay:stays)
+            if (!limits.active || stay.adults>limits.maxAdults || stay.children>limits.maxChildren
+                || (long)stay.adults+stay.children>limits.maxOccupancy) throw conflict();
+        var rooms=db.sql("select id from physical_room where type_id=? and active order by id")
+            .param(type).query(UUID.class).list();
+        var blocks=db.sql("""
+            select room_id,starts,ends from room_block join physical_room r on r.id=room_id
+            where type_id=? and released_at is null
+            """).param(type).query(Interval.class).list();
+        var assigned=allocate(rooms,blocks,stays);
+        for (int i=0;i<stays.size();i++)
+            if (!assigned[i].equals(stays.get(i).roomId))
+                db.sql("update room_commitment set room_id=? where id=?")
+                    .params(assigned[i],stays.get(i).id).update();
+    }
+
+    // Iterative backtracking. Try existing placements first, then reconsider provisional choices.
+    static UUID[] allocate(List<UUID> rooms,List<Interval> blocks,List<Stay> stays) {
+        var options=new ArrayList<List<UUID>>();
+        for (Stay stay:stays) {
+            var available=new ArrayList<UUID>();
+            for (UUID room:rooms) {
+                if (stay.fixed && !room.equals(stay.roomId)) continue;
+                if (blocks.stream().anyMatch(b->b.roomId.equals(room) && b.overlaps(stay))) continue;
+                if (room.equals(stay.roomId)) available.addFirst(room);
+                else available.add(room);
+            }
+            if (available.isEmpty()) throw conflict();
+            options.add(available);
+        }
+        var placed=new UUID[stays.size()];
+        var next=new int[stays.size()];
+        int i=0;
+        while (i<stays.size()) {
+            if (next[i]==options.get(i).size()) {
+                next[i]=0;
+                if (--i<0) throw conflict();
+                continue;
+            }
+            UUID candidate=options.get(i).get(next[i]++);
+            boolean free=true;
+            for (int j=0;j<i;j++) {
+                Stay prior=stays.get(j);
+                if (candidate.equals(placed[j]) && new Interval(candidate,prior.arrival,prior.departure).overlaps(stays.get(i))) {
+                    free=false;
+                    break;
+                }
+            }
+            if (free) placed[i++]=candidate;
+        }
+        return placed;
+    }
+}
