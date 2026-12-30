@@ -336,6 +336,55 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
     await click('Room types');
     await expect(types.filter({hasText:'Standard'})).toContainText('0 active rooms');
   });
+  await test.step('TC-US04-02 Calendar, maintenance conflicts and early release',async()=>{
+    await page.getByRole('link',{name:'Availability',exact:true}).click();
+    const grid=page.locator('availability-grid');
+    const suite=grid.getByRole('row').filter({hasText:'Suite'});
+    const nights=suite.getByRole('button');
+    await expect(nights).toHaveCount(30);
+    await expect(nights.first()).toContainText('5 free');
+    await nights.last().click();
+    await expect(nights.last()).toHaveAttribute('aria-pressed','true');
+    await fits(page);
+    await nights.first().click();
+    const panel=page.locator('room-maintenance');
+    await panel.getByLabel('Physical room').selectOption({label:'001'});
+    const start=await panel.getByLabel('First blocked night').inputValue();
+    const end=new Date(start+'T00:00:00Z');
+    end.setUTCDate(end.getUTCDate()+2);
+    const schedule=async()=>{
+      await panel.getByLabel('Available again').fill(end.toISOString().slice(0,10));
+      await panel.getByLabel('Maintenance reason').fill('Paint the balcony');
+      await button(page,'Block room').click();
+    };
+    await schedule();
+    await expect(page.getByText('Maintenance scheduled.')).toBeVisible();
+    await expect(nights.first()).toContainText('4 free');
+    await expect(nights.nth(1)).toContainText('1 blocked');
+    await expect(nights.nth(2)).toContainText('5 free');
+    await expect(grid.locator('dl')).toContainText('Sellable4');
+    await schedule();
+    await expect(panel.getByRole('alert')).toContainText(start);
+    await expect(panel.locator('article')).toHaveCount(1);
+    if (process.env.STAYINN_MAINTENANCE_RESTART==='1') {
+      execFileSync('docker',['restart','stayinn-catalog-backend-1'],{timeout:60000});
+      await expect.poll(async ()=>(await page.request.get('/v3/api-docs')).status(),{timeout:180000}).toBe(200);
+    }
+    await page.reload();
+    await nights.first().click();
+    await expect(nights.first()).toContainText('4 free');
+    await expect(panel.getByText('Paint the balcony')).toBeVisible();
+    page.once('dialog',dialog=>dialog.dismiss());
+    await button(page,'Release block').click();
+    await expect(nights.first()).toContainText('4 free');
+    page.once('dialog',dialog=>dialog.accept());
+    await button(page,'Release block').click();
+    await expect(page.getByText('Maintenance released.')).toBeVisible();
+    await expect(panel.getByText('Released',{exact:true})).toBeVisible();
+    await expect(nights.first()).toContainText('5 free');
+    await expect(nights.nth(1)).toContainText('0 blocked');
+    await fits(page);
+  });
   await visitor.dispose();
   await admin.close();
 });
