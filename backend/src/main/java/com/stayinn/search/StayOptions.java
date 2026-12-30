@@ -21,6 +21,7 @@ public class StayOptions {
     private final PublicHotel hotels;
     private final SearchInventory inventory;
     private final CouponService coupons;
+    private final tools.jackson.databind.ObjectMapper json;
 
     public record NightPrice(LocalDate date,String base,String override,String weekend,String surcharge,
                       String reduction,String subtotal,String discount,String net,int gstPercent,String gst,String total) {
@@ -82,7 +83,7 @@ public class StayOptions {
             gst=gst.add(tax);
             rooms.add(new RoomOption(room.roomTypeId,room.name,room.amenities,price.toPlainString(),tax.toPlainString(),nights));
         }
-        var revised=new StayQuote(UUID.randomUUID(),hotel,request.checkIn,request.checkOut,rooms,total.toPlainString(),gst.toPlainString());
+        var revised=new StayQuote(identity(hotel,request,rooms,CouponTerms.normalize(code)),hotel,request.checkIn,request.checkOut,rooms,total.toPlainString(),gst.toPlainString());
         return new CouponPreview(CouponTerms.normalize(code),shares.stream().reduce(BigDecimal.ZERO,BigDecimal::add)
             .setScale(2,java.math.RoundingMode.HALF_UP).toPlainString(),original,revised);
     }
@@ -93,9 +94,26 @@ public class StayOptions {
         var stay=read(hotel,request.checkIn,request.checkOut,parties,request.amenityIds);
         var match=Recommendation.match(stay.criteria.rooms(),stay.offers,required)
             .orElseThrow(()->new AuthFailure(409,"ROOMS_UNAVAILABLE"));
-        return new StayQuote(UUID.randomUUID(),hotel,request.checkIn,request.checkOut,
-            Arrays.stream(match.rooms()).map(StayOptions::option).toList(),
+        var rooms=Arrays.stream(match.rooms()).map(StayOptions::option).toList();
+        return new StayQuote(identity(hotel,request,rooms,""),hotel,request.checkIn,request.checkOut,rooms,
             match.total().toPlainString(),match.gst().toPlainString());
+    }
+
+    // A comparison token, never a source of authority. Include every selected room-night in order.
+    private UUID identity(UUID hotel,QuoteRequest request,List<RoomOption> rooms,String code) {
+        return UUID.nameUUIDFromBytes(json.writeValueAsBytes(List.of(hotel,request,rooms,code)));
+    }
+
+    @Transactional(propagation=Propagation.MANDATORY)
+    public StayQuote accepted(UUID guest,UUID hotel,QuoteRequest request,String code,UUID acceptedId) {
+        try {
+            var current=code==null?quote(hotel,request):preview(guest,hotel,code,request).quote();
+            if (!current.quoteId.equals(acceptedId)) throw new AuthFailure(409,"PRICE_CHANGED");
+            return current;
+        } catch (AuthFailure failure) {
+            if ("ROOMS_UNAVAILABLE".equals(failure.getMessage())) throw new AuthFailure(409,"SOLD_OUT");
+            throw failure;
+        }
     }
 
     private Snapshot read(UUID hotel,LocalDate start,LocalDate end,String[] rooms,List<UUID> amenities) {
