@@ -10,7 +10,7 @@ describe('My Trips',()=>{
   const trip={bookingId:'a',bookingReference:'STY-DEMO',hotelName:'Bay',state:'CONFIRMED',canCancel:true,
     totalPrice:'5000.00',amountDue:'5000.00',quote:{rooms:[]}};
   function setup(){
-    const api={getBooking:vi.fn().mockReturnValue(of(trip)),listBookings:vi.fn().mockReturnValue(of({
+    const api={paymentHistory:vi.fn().mockReturnValue(of([])),getBooking:vi.fn().mockReturnValue(of(trip)),listBookings:vi.fn().mockReturnValue(of({
         items:[trip],page:0,size:10,totalElements:12})),
       previewCancellation:vi.fn().mockReturnValue(of({previewId:'p',retained:'2500.00',refund:'0.00',amountDue:'2500.00'})),
       cancelBooking:vi.fn().mockReturnValue(of({...trip,state:'CANCELLED',canCancel:false,amountDue:'2500.00'}))};
@@ -54,6 +54,59 @@ describe('My Trips',()=>{
     await c.load();
     expect(c.trip()).toBeNull();
     expect(c.error()).toBeTruthy();
+  });
+
+  it('announces the allocation in source order and requires fresh consent',async()=>{
+    const api=setup();
+    api.previewCancellation.mockReturnValue(of({previewId:'p',retained:'5600.00',refund:'3400.00',amountDue:'0.00',
+      collected:'9100.00',previouslyCommitted:'100.00',portions:[
+        {paymentId:'top-up',amount:'2000.00'},{paymentId:'original',amount:'1400.00'}]}));
+    const f=TestBed.createComponent(TripDetail);
+    await f.whenStable();
+    const dialog=f.nativeElement.querySelector('dialog');
+    dialog.showModal=vi.fn();
+    await f.componentInstance.preview();
+    f.detectChanges();
+    expect(dialog.textContent).toContain('Already refunded or committed ₹100.00');
+    expect(dialog.querySelector('[aria-label="Refund allocation"]').textContent)
+      .toMatch(/2000\.00.*top-up.*1400\.00.*original/s);
+    expect(dialog.querySelector('button.danger').disabled).toBe(true);
+    dialog.querySelector('input').click();
+    f.detectChanges();
+    expect(dialog.querySelector('button.danger').disabled).toBe(false);
+    await f.componentInstance.preview();
+    f.detectChanges();
+    expect(dialog.querySelector('input').checked).toBe(false);
+  });
+
+  it('renders each payment once with independent failed and processed refunds',async()=>{
+    const api=setup();
+    api.getBooking.mockReturnValue(of({...trip,state:'CANCELLED',method:'ONLINE',canCancel:false,
+      amountDue:'0.00',retainedCharge:'500.00',collected:'5000.00',refundCommitted:'4500.00',refunded:'1000.00'}));
+    api.paymentHistory.mockReturnValue(of([{attemptId:'a',paymentId:'pay_one',amount:'5000.00',status:'CAPTURED',
+      refunds:[{refundId:'x',amount:'3500.00',status:'FAILED',reason:'CANCELLED'},
+        {refundId:'y',amount:'1000.00',status:'PROCESSED',providerId:'rfnd_test'}]}]));
+    const f=TestBed.createComponent(TripDetail);
+    await f.whenStable();
+    const el=f.nativeElement;
+    expect(el.querySelectorAll('.payment')).toHaveLength(1);
+    expect(el.querySelectorAll('.portion')).toHaveLength(2);
+    expect(el.querySelector('[role=alert]').textContent).toContain('Refund failed');
+    expect(el.textContent).toContain('rfnd_test');
+    expect(el.textContent).toContain('Retained charge ₹500.00');
+    expect(el.textContent).toContain('Booking cancelled');
+  });
+
+  it('explains zero-charge pending cancellation and coupon release',async()=>{
+    const api=setup();
+    api.getBooking.mockReturnValue(of({...trip,method:'ONLINE',state:'PENDING_PAYMENT',selection:{coupon:'SAVE'}}));
+    const f=TestBed.createComponent(TripDetail);
+    await f.whenStable();
+    f.nativeElement.querySelector('dialog').showModal=vi.fn();
+    await f.componentInstance.preview();
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('reserved coupon will be released');
+    expect(f.nativeElement.textContent).toContain('no charge');
   });
 
   it('requires matching preview consent and clears it when stale',async()=>{
