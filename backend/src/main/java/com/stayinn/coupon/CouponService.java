@@ -57,6 +57,19 @@ public class CouponService {
         return new CouponPage(items,page,size,count);
     }
 
+    // Called inside the read-only quote snapshot. Expired holds count only as historical use.
+    public List<java.math.BigDecimal> preview(String code,UUID guest,int nights,List<Discount.Line> lines) {
+        var now=clock.instant();
+        var coupon=db.sql(SELECT+" where c.code=? and c.active").params(stamp(now),normalize(code))
+            .query(this::map).optional().orElseThrow(()->new Unavailable("This coupon is unknown or inactive."));
+        long personal=db.sql("""
+            select count(*) from coupon_use where coupon_id=? and guest_id=?
+            and (state='CONSUMED' or (state='RESERVED' and expires_at>?))
+            """).params(coupon.id,guest,stamp(now)).query(Long.class).single();
+        coupon.terms.check(now,Discount.sum(lines),nights,coupon.reserved+coupon.consumed,personal);
+        return Discount.allocate(coupon.terms,lines);
+    }
+
     private Coupon read(UUID id,Instant now) {
         return db.sql(SELECT+" where c.id=?").params(stamp(now),id).query(this::map).single();
     }

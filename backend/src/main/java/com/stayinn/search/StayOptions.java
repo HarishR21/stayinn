@@ -4,6 +4,7 @@ import com.stayinn.search.SearchInventory.Offer;
 import java.time.LocalDate;
 import java.math.BigDecimal;
 import com.stayinn.pricing.StayPricing;
+import com.stayinn.coupon.*;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.stayinn.auth.AuthFailure;
 import jakarta.validation.Valid;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.*;
 class StayOptions {
     private final PublicHotel hotels;
     private final SearchInventory inventory;
+    private final CouponService coupons;
 
     record NightPrice(LocalDate date,String base,String override,String weekend,String surcharge,
                       String reduction,String subtotal,String discount,String net,int gstPercent,String gst,String total) {
@@ -27,6 +29,13 @@ class StayOptions {
                 exact(line.weekend()),exact(line.surcharge()),exact(line.reduction()),exact(line.subtotal()),
                 exact(line.discount()),line.net().toPlainString(),line.gstPercent(),line.gst().toPlainString(),
                 line.total().toPlainString());
+        }
+
+        NightPrice discounted(BigDecimal share) {
+            var line=StayPricing.settle(new BigDecimal(override==null?base:override),new BigDecimal(weekend),
+                new BigDecimal(surcharge),new BigDecimal(reduction),share);
+            return new NightPrice(date,base,override,weekend,surcharge,reduction,subtotal,exact(share),
+                line.net().toPlainString(),line.gstPercent(),line.gst().toPlainString(),line.total().toPlainString());
         }
 
         private static String exact(BigDecimal value) {
@@ -51,6 +60,32 @@ class StayOptions {
     }
     record StayQuote(UUID quoteId,UUID hotelId,LocalDate checkIn,LocalDate checkOut,
                      List<RoomOption> rooms,String totalPrice,String gst) {}
+
+    record CouponPreview(String code,String discount,StayQuote original,StayQuote quote) {}
+
+    CouponPreview preview(UUID guest,UUID hotel,String code,QuoteRequest request) {
+        var original=quote(hotel,request);
+        var lines=new ArrayList<Discount.Line>();
+        for (int i=0;i<original.rooms.size();i++)
+            for (var night:original.rooms.get(i).nights)
+                lines.add(new Discount.Line(night.date,i,new BigDecimal(night.subtotal)));
+        var shares=coupons.preview(code,guest,(int)(request.checkOut.toEpochDay()-request.checkIn.toEpochDay()),lines);
+        var rooms=new ArrayList<RoomOption>();
+        var total=BigDecimal.ZERO;
+        var gst=BigDecimal.ZERO;
+        var it=shares.iterator();
+        for (var room:original.rooms) {
+            var nights=room.nights.stream().map(n->n.discounted(it.next())).toList();
+            var price=nights.stream().map(n->new BigDecimal(n.total)).reduce(BigDecimal.ZERO,BigDecimal::add);
+            var tax=nights.stream().map(n->new BigDecimal(n.gst)).reduce(BigDecimal.ZERO,BigDecimal::add);
+            total=total.add(price);
+            gst=gst.add(tax);
+            rooms.add(new RoomOption(room.roomTypeId,room.name,room.amenities,price.toPlainString(),tax.toPlainString(),nights));
+        }
+        var revised=new StayQuote(UUID.randomUUID(),hotel,request.checkIn,request.checkOut,rooms,total.toPlainString(),gst.toPlainString());
+        return new CouponPreview(CouponTerms.normalize(code),shares.stream().reduce(BigDecimal.ZERO,BigDecimal::add)
+            .setScale(2,java.math.RoundingMode.HALF_UP).toPlainString(),original,revised);
+    }
 
     StayQuote quote(UUID hotel,QuoteRequest request) {
         var parties=request.rooms.stream().map(r->r.adults+","+r.children).toArray(String[]::new);
