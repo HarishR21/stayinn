@@ -62,7 +62,7 @@ export class NightlyRates implements OnChanges {
   private api=inject(PricingService);
   private access=inject(GuestAccess);
   private sequence=0;
-  readonly review=signal<RatePreview|null>(null);
+  readonly review=signal<Required<RatePreview>|null>(null);
   readonly loading=signal(false);
   readonly error=signal('');
   start='';
@@ -98,14 +98,19 @@ export class NightlyRates implements OnChanges {
     try {
       const result=await firstValueFrom(this.api.previewRates(this.selection().type.id!,this.start,this.end));
       if (seq!==this.sequence) return;
+      const {version,rateVersion,basePrice,nights}=result;
+      if (version==null || rateVersion==null || !basePrice || !nights?.length) {
+        this.error.set('Incomplete preview. Refresh availability and try again.');
+        return;
+      }
       if (!remove) {
         const [whole,fraction='']=this.price.split('.');
         this.price=whole.replace(/^0+(?=\d)/,'')+'.'+fraction.padEnd(2,'0');
       }
-      const changed=result.nights!.filter(n=>remove?n.overridden:!n.overridden || n.price!==this.price);
+      const changed=nights.filter(n=>remove?n.overridden:!n.overridden || n.price!==this.price);
       this.changes=changed.length>0;
       this.replacing=changed.some(n=>n.overridden);
-      this.review.set(result);
+      this.review.set({version,rateVersion,basePrice,nights});
     } catch(e:any) {
       if (seq===this.sequence) this.failure(e.status);
     } finally { if (seq===this.sequence) this.loading.set(false); }
@@ -121,7 +126,7 @@ export class NightlyRates implements OnChanges {
     try {
       await firstValueFrom(this.auth.csrf());
       const request=this.removing
-        ? this.api.removeRates(type,this.start,this.end,version!,rateVersion!,true)
+        ? this.api.removeRates(type,this.start,this.end,version,rateVersion,true)
         : this.api.setRates(type,this.start,this.end,{version,rateVersion,price:this.price,confirmed:this.replacing});
       await firstValueFrom(request);
       this.saved.emit(this.removing?'Overrides removed.':'Nightly rates saved.');
