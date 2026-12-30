@@ -1,7 +1,8 @@
-import { Component, inject, signal, viewChild, ElementRef } from '@angular/core';
+import { Component, DestroyRef, inject, signal, viewChild, ElementRef } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom, switchMap } from 'rxjs';
 import { AuthService, BookingsService, Trip, Preview } from '../../api';
+import { RazorpayCheckout } from './razorpay-checkout';
 import { Breakdown } from '../stay/breakdown';
 
 @Component({
@@ -21,8 +22,21 @@ import { Breakdown } from '../stay/breakdown';
         @if(t.selection?.coupon){<p>Coupon · {{t.selection?.coupon}}</p>}
         <strong>Amount due ₹{{t.amountDue}}</strong>
         @if(t.method==='ZERO_DUE'){<p>No payment required.</p>}
+        @else if(t.method==='ONLINE'){<p>Online payment · Razorpay Test Mode</p>}
         @else if(t.amountDue!=='0.00'){<p>Pay at Hotel</p>}
       </section>
+      @if(t.state==='PENDING_PAYMENT'){
+        <section aria-labelledby="payment-heading">
+          <h2 id="payment-heading">Complete payment</h2>
+          <p>Time remaining <strong role="timer">{{remaining()}}</strong></p>
+          <p>Retrying will not extend the hold. If you already paid, check the status before trying again.</p>
+          <button class="primary" [disabled]="busy()||!seconds()" (click)="pay()">Pay ₹{{t.totalPrice}}</button>
+          <button [disabled]="busy()" (click)="load()">Check status</button>
+        </section>
+      } @else if(t.state==='EXPIRED'){
+        <p role="status">Your hold expired. Any late payment will be refunded in full.</p>
+      }
+      @if(paymentMessage()){<p role="status">{{paymentMessage()}}</p>}
       <h2>Guest details</h2>
       <p>{{t.selection?.primaryName}} · {{t.email}} · +91 {{t.selection?.mobile}}</p>
       @if(t.selection?.occupants?.length){<p>Additional guests · {{t.selection?.occupants?.join(', ')}}</p>}
@@ -102,7 +116,49 @@ export default class TripDetail {
   private id=inject(ActivatedRoute).snapshot.paramMap.get('id')!;
   readonly trip=signal<Trip|null>(null);
   readonly error=signal('');
-  constructor(){ void this.load(); }
+  private checkout=inject(RazorpayCheckout);
+  readonly paymentMessage=signal('');
+  readonly seconds=signal(0);
+  private refreshed=false;
+  constructor(){
+    void this.load();
+    const timer=setInterval(()=>this.tick(),1000);
+    inject(DestroyRef).onDestroy(()=>clearInterval(timer));
+  }
+  tick(){
+    const t=this.trip();
+    if(t?.state!=='PENDING_PAYMENT'||!t.expiresAt) return;
+    const left=Math.max(0,Math.ceil((Date.parse(t.expiresAt)-Date.now())/1000));
+    this.seconds.set(left);
+    if(!left&&!this.busy()&&!this.refreshed){
+      this.refreshed=true;
+      void this.load();
+    }
+  }
+  remaining(){
+    return Math.floor(this.seconds()/60)+':'+String(this.seconds()%60).padStart(2,'0');
+  }
+  async pay(){
+    if(this.busy()||!this.seconds()||this.trip()?.state!=='PENDING_PAYMENT') return;
+    this.busy.set(true);
+    this.paymentMessage.set('Opening secure test checkout…');
+    try {
+      const order=await firstValueFrom(this.auth.csrf().pipe(switchMap(()=>this.api.startPayment(this.id))));
+      const evidence=await this.checkout.open(order);
+      if(!evidence){
+        this.paymentMessage.set('Checkout closed. Check your payment status before retrying.');
+      } else {
+        this.paymentMessage.set('Verifying payment…');
+        const result=await firstValueFrom(this.auth.csrf().pipe(switchMap(()=>this.api.verifyPayment(order.attemptId!,evidence))));
+        this.paymentMessage.set(result.state==='PENDING_PAYMENT'?'Awaiting verification. Check status shortly.':'');
+      }
+    } catch {
+      this.paymentMessage.set('Could not confirm payment. Check status before retrying.');
+    } finally {
+      this.busy.set(false);
+      await this.load();
+    }
+  }
   group(){
     switch(this.trip()?.state){
       case 'CONFIRMED':return 'UPCOMING';
@@ -115,7 +171,9 @@ export default class TripDetail {
   async load(){
     this.trip.set(null);
     this.error.set('');
-    try { this.trip.set(await firstValueFrom(this.api.getBooking(this.id))); }
+    try { this.trip.set(await firstValueFrom(this.api.getBooking(this.id)));
+      this.tick();
+      if(this.trip()?.state!=='PENDING_PAYMENT') this.paymentMessage.set(''); }
     catch { this.error.set('Booking unavailable. Check your trips and try again.'); }
   }
 }
