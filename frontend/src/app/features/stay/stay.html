@@ -21,6 +21,7 @@
         <p>Check-in {{data.checkInTime}} · Check-out {{data.checkOutTime}} · {{data.profile?.zone}}</p>
         <p>{{data.cancellation}}</p>
       </section>
+      <section><stay-picker [hotel]="data" [initial]="initial"/></section>
       <stay-reviews [id]="id"/>
     </div>
   </div>

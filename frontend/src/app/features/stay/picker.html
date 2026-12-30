@@ -1,0 +1,46 @@
+<h2>Choose your rooms</h2>
+<p>Select a type for each room. Prices include GST for the full stay.</p>
+<div class="dates">
+  <label>Check-in<input type="date" [min]="dates.checkIn" [max]="dayAfter(dates.last,-1)"
+    [(ngModel)]="stay.checkIn" (ngModelChange)="check()"/></label>
+  <label>Check-out<input type="date" [min]="dayAfter(stay.checkIn)" [max]="dates.last"
+    [(ngModel)]="stay.checkOut" (ngModelChange)="check()"/></label>
+</div>
+@for(room of stay.rooms; track $index; let i=$index){
+  <fieldset class="party">
+    <legend>Room {{i+1}}</legend>
+    <label>Adults<input type="number" min="0" [(ngModel)]="room.adults" (ngModelChange)="check()"/></label>
+    <label>Children<input type="number" min="0" [(ngModel)]="room.children" (ngModelChange)="check()"/></label>
+    @if(stay.rooms.length>1){<button (click)="remove(i)">Remove room {{i+1}}</button>}
+  </fieldset>
+}
+@if(stay.rooms.length<4){<button (click)="add()">Add room</button>}
+@if(error()){
+  <p role="alert">{{error()}}</p>
+  <button (click)="check()">Check again</button>
+}
+@if(notice()){<p role="status">{{notice()}}</p>}
+@if(loading()){<p role="status">Checking room choices…</p>}
+@for(row of options(); track row.room; let i=$index){
+  <section [attr.aria-label]="'Room '+row.room+' choices'">
+    <h3>Room {{row.room}} · {{stay.rooms[i].adults}} adults, {{stay.rooms[i].children}} children</h3>
+    @for(option of row.options; track option.roomTypeId){
+      @let info=type(option);
+      @let chosen=stay.choices[i]===option.roomTypeId;
+      <article class="choice" [class.chosen]="chosen">
+        @if(photos(option).length){
+          <stay-gallery [images]="photos(option)" [label]="option.name!" [compact]="true"/>
+        }
+        <div>
+          <h3>{{option.name}}</h3>
+          <p>{{info?.description}}</p>
+          <p>Up to {{info?.maxOccupancy}} guests · {{info?.maxAdults}} adults max · {{info?.maxChildren}} children max</p>
+          <p>{{option.amenities?.join(' · ')}}</p>
+          <strong>₹{{option.totalPrice}} including ₹{{option.gst}} GST</strong>
+          <button [class.primary]="!chosen" [attr.aria-pressed]="chosen" [disabled]="loading()"
+            (click)="choose(i,option.roomTypeId!)">{{chosen?'Remove':'Select'}} {{option.name}} for room {{row.room}}</button>
+        </div>
+      </article>
+    }
+  </section>
+}
