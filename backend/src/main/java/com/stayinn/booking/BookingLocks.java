@@ -34,11 +34,19 @@ class BookingLocks {
     }
 
     void checkOverlap(UUID guest,BookingInput input) {
+        checkOverlap(guest,input.hotelId(),input.stay(),null);
+    }
+
+    void checkOverlap(UUID guest,UUID hotel,com.stayinn.search.StayOptions.QuoteRequest stay,UUID except) {
+        var now=Timestamp.from(clock.instant());
         if (db.sql("""
             select exists(select from booking b join booked_stay s on s.booking_id=b.id
-                where b.guest_id=? and s.hotel_id=? and s.arrival<? and s.departure>?
+                where b.guest_id=? and s.hotel_id=? and b.id is distinct from ? and (
+                (s.arrival<? and s.departure>?
                 and (state in ('CONFIRMED','CHECKED_IN') or (state='PENDING_PAYMENT' and expires_at>?)))
-            """).params(guest,input.hotelId(),input.stay().checkOut(),input.stay().checkIn(),Timestamp.from(clock.instant()))
+                or exists(select from stay_move m where m.booking_id=b.id and m.status='HELD'
+                    and m.expires_at>? and m.arrival<? and m.departure>?)))
+            """).params(guest,hotel,except,stay.checkOut(),stay.checkIn(),now,now,stay.checkOut(),stay.checkIn())
             .query(Boolean.class).single()) throw new AuthFailure(409,"GUEST_OVERLAP");
     }
 }

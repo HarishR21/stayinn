@@ -25,6 +25,16 @@ record MoveSource(UUID id, UUID guest, UUID owner, String reference, int version
             .optional().orElseThrow(()->new com.stayinn.auth.AuthFailure(404,"RESOURCE_NOT_FOUND"));
     }
 
+    void eligible(JdbcClient db,Instant now,LocalDate arrival) {
+        if(!state.equals("CONFIRMED") || !now.isBefore(cutoff()) || db.sql("""
+            select exists(select from stay_move where booking_id=? and status in ('APPLIED','HELD'))
+            """).param(id).query(Boolean.class).single())
+            throw new com.stayinn.auth.AuthFailure(409,"CHANGE_UNAVAILABLE");
+        var today=LocalDate.ofInstant(now,ZoneId.of(zone));
+        if(arrival.equals(quote.checkIn()) || arrival.isBefore(today) || !arrival.isBefore(today.plusDays(180)))
+            throw new com.stayinn.auth.AuthFailure(400,"STAY_DATES");
+    }
+
     Instant cutoff() { return quote.checkIn().atTime(12,0).atZone(ZoneId.of(zone)).toInstant(); }
 
     QuoteRequest dates(LocalDate arrival) {
