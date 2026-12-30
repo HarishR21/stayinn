@@ -23,6 +23,7 @@ import { GuestAccess } from '../../core/guest-access';
           <option value="">All statuses</option>
           <option value="PENDING_APPROVAL">Pending approval</option>
           <option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option>
+          <option value="SUSPENDED">Suspended</option>
         </select></label>
         <button matButton="outlined" [disabled]="busy()">Apply filters</button>
       </form>
