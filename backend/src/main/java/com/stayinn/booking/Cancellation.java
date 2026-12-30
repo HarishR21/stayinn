@@ -32,6 +32,34 @@ public class Cancellation {
         return new Amounts(charge,late?firstNet:zero,charge.subtract(paid).max(zero),paid.subtract(charge).max(zero));
     }
 
+    @Transactional
+    public void cancel(UUID guest,UUID id,UUID token) {
+        var stay=lock(guest,id);
+        var now=clock.instant();
+        if(stay.state.equals("CANCELLED") && db.sql("""
+            select exists(select from cancellation_preview where id=? and booking_id=? and accepted_at is not null)
+            """).params(token,id).query(Boolean.class).single()) return;
+        var amounts=assess(stay,now);
+        int valid=db.sql("""
+            update cancellation_preview set accepted_at=? where id=? and booking_id=? and version=?
+                and expires_at>? and retained=? and due=? and accepted_at is null
+            """).params(Timestamp.from(now),token,id,stay.version,Timestamp.from(now),amounts.retained,stay.due).update();
+        if(valid!=1) throw new AuthFailure(409,"PREVIEW_STALE");
+        finish(stay,amounts,now,false);
+    }
+
+    private void finish(Stay stay,Amounts amounts,Instant now,boolean missed) {
+        inventory.release(stay.bookingId,stay.hotelId,now,missed);
+        var commission=Settlement.commission(amounts.net,stay.commissionRate);
+        String state=missed?"NO_SHOW":"CANCELLED";
+        db.sql("""
+            update booked_stay set state=?,version=version+1,retained_net=?,commission=?,payout=?,due=?
+            where booking_id=?
+            """).params(state,amounts.net,commission,amounts.net.subtract(commission),amounts.due,stay.bookingId).update();
+        events.publishEvent(new BookingService.Changed(stay.bookingId,stay.guestId,stay.ownerId,stay.reference,
+            stay.version+1,stay.state,state,missed?"ARRIVAL_CUTOFF":"GUEST_CANCEL",now));
+    }
+
     private Stay lock(UUID guest,UUID id) {
         return db.sql("""
             select s.booking_id,b.guest_id,s.hotel_id,h.owner_id,b.reference,s.state,s.version,s.arrival,

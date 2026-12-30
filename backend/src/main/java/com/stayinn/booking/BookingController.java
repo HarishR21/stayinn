@@ -18,6 +18,27 @@ public class BookingController {
     private final SessionService sessions;
     private final BookingService bookings;
     private final Trips trips;
+    private final Cancellation cancellation;
+
+    public record CancelStay(@jakarta.validation.constraints.NotNull UUID previewId,
+        @jakarta.validation.constraints.NotNull @jakarta.validation.constraints.AssertTrue Boolean consent) {}
+
+    @GetMapping("/{bookingId}/cancellation-preview")
+    @Operation(summary="API-CAN-01 Preview whole-stay cancellation",description="Returns the charge, refund and due amount. Valid for five minutes subject to the arrival cutoff and unchanged settlement.")
+    public Cancellation.Preview previewCancellation(@PathVariable UUID bookingId,HttpSession session,Authentication auth,
+                                                     jakarta.servlet.http.HttpServletResponse response) {
+        response.setHeader("Cache-Control","no-store");
+        return cancellation.preview(guest(session,auth),bookingId);
+    }
+
+    @PostMapping("/{bookingId}/cancel")
+    @Operation(summary="API-CAN-02 Accept an exact cancellation preview",description="Send previewId and consent=true. A stale preview requires fresh consent. Replaying a successful cancellation returns the same trip.")
+    public Trips.Trip cancelBooking(@PathVariable UUID bookingId,@Valid @RequestBody CancelStay input,
+                                    HttpSession session,Authentication auth) {
+        var guest=guest(session,auth);
+        cancellation.cancel(guest,bookingId,input.previewId);
+        return trips.detail(guest,bookingId);
+    }
 
     private UUID guest(HttpSession session,Authentication auth) {
         var user=sessions.current(session,auth);
