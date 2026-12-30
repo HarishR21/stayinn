@@ -60,6 +60,14 @@ public class Cancellation {
             stay.version+1,stay.state,state,missed?"ARRIVAL_CUTOFF":"GUEST_CANCEL",now));
     }
 
+    @Transactional
+    public void noShow(UUID guest,UUID id) {
+        var stay=lock(guest,id);
+        var now=clock.instant();
+        if(!stay.state.equals("CONFIRMED") || now.isBefore(stay.noShowAt)) return;
+        finish(stay,new Amounts(stay.firstTotal,stay.firstNet,stay.firstTotal,BigDecimal.ZERO),now,true);
+    }
+
     private Stay lock(UUID guest,UUID id) {
         return db.sql("""
             select s.booking_id,b.guest_id,s.hotel_id,h.owner_id,b.reference,s.state,s.version,s.arrival,
