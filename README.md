@@ -64,7 +64,17 @@ Open **View details** on a result. Inspect photos, local times, cancellation ter
 
 Continue as a Guest or use **Sign in to continue** or **Register to continue** in the stay summary. Use the same browser tab. StayInn keeps the search, selection and prior price information for up to 30 minutes for this return. It rechecks the rooms and prices before review. If rates change, review the revised amounts before accepting them.
 
-Review creates no booking, payment or hold. Booking and coupons follow in EP-06. The reviews list stays empty until US09-01. To verify both authentication paths, run the isolated hotel suite below against its own example property.
+Review creates no booking, payment or hold. Booking follows in US06-02. The reviews list stays empty until US09-01. To verify both authentication paths, run the isolated hotel suite below against its own example property.
+
+## Manage and preview a coupon
+
+1. Sign in as the development Admin and open [Coupons](https://localhost:8443/admin/coupons). Choose **Create coupon**. Use a unique code such as `WEEKEND20`, select **Percentage**, enter 20 and set the maximum discount to ₹500. Select **Activate on creation** and save. Otherwise a new coupon starts inactive.
+2. In a separate Guest session, select rooms at a published hotel and continue to review. Enter the code and choose **Apply coupon**. Compare the original and revised totals. Expand each nightly breakdown to see its discount share, net and GST. **Remove coupon** restores the original quote. Rechecking prices or changing rooms clears the preview.
+3. Deactivate the code as Admin and apply it again as Guest. The selection stays available and the failed preview reserves nothing. Search the Admin list to verify the counters.
+
+To run TC-US06-01 on the isolated stack below with a previously published Bay City hotel and two available Suites, set `$env:STAYINN_COUPON_TEST = '1'` and run `npx.cmd playwright test e2e/coupons.spec.ts --workers=1` from frontend with the test Admin configured. The test reuses the published hotel and checks both roles without uploading files.
+
+Codes are case-insensitive and immutable. Times are shown in IST, with an inclusive start and exclusive end. Blank dates or limits leave that boundary open. Once a reservation or redemption has occurred, only validity, limits and activation can change. Live booking usage and saved booking prices follow in US06-02.
 
 ## Try Guest registration
 

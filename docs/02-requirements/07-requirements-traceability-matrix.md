@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.10 |
+| Version | 1.11 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -120,6 +120,10 @@ See [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java), [
 
 [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) covers API-SRC-02 to 04 and API-REV-01 visibility, live selections, AC-SRC-09 amounts, CSRF, price changes and sold-out quotes. [Stay tests](../../frontend/src/app/features/stay/stay.spec.ts) cover manual selection and renewed acceptance. [Search navigation](../../frontend/e2e/search.spec.ts) covers AC-SRC-07 Back from details. [Hotel journeys](../../frontend/e2e/hotel.spec.ts) cover API-HTL-10 galleries, live inventory and AC-SRC-11 Guest return. Verify actual price locking at creation under AC-SRC-10 in US06-02 and published reviews in US09-01.
 
+### US06-01 verification scope
+
+[DiscountTests](../../backend/src/test/java/com/stayinn/coupon/DiscountTests.java) covers AC-CPN-01 and AC-CPN-02 with exact allocation, eligibility boundaries and the weekend pricing example. [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java) covers API-CPN-02 to 06, concurrent writes, protected terms under AC-CPN-05 and audit rollback. [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) checks API-CPN-01, zero due and no preview effects. [Admin controls](../../frontend/src/app/features/coupons/coupons.spec.ts), [Guest review](../../frontend/src/app/features/stay/stay.spec.ts) and [TC-US06-01](../../frontend/e2e/coupons.spec.ts) cover the UI. Verify booking-level concurrency, retained prices, redemption and zero-value confirmation with US06-02. See [implementation evidence](../06-implementation/01-implementation-status.md).
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -136,3 +140,4 @@ See [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java), [
 | 1.8 | 2026-12-30 | Harish R | Trace nightly override tests and dependent pricing checks. |
 | 1.9 | 2026-12-30 | Harish R | Trace live hotel search tests and later integrations. |
 | 1.10 | 2026-12-30 | Harish R | Trace hotel detail, room selection and quote checks and dependent verification. |
+| 1.11 | 2026-12-30 | Harish R | Trace coupon controls, Guest previews and dependent booking checks. |

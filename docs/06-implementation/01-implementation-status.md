@@ -27,7 +27,7 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 
 ## Implementation queue
 
-**Next** EP-05 verified locally. Harish R merges feature/ep05-discovery-and-pricing into development and creates feature/ep06-bookings-and-coupons. Discuss US06-01 Coupon administration before editing.
+**Next** Continue US06-01 on feature/ep06-bookings-and-coupons. Complete TC-US06-01 before moving to US06-02.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -45,7 +45,8 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US04-03 | Done | TC-US04-03 passed locally. EP-04 verified together. See SES-032 and dependent checks below. |
 | US05-01 | Done | TC-US05-01 passed locally. See SES-033 and the integration and performance checks below. |
 | US05-02 | Done | TC-US05-02 and combined EP-05 journeys passed locally. See SES-034 and dependent checks below. |
-| US06-01 through US10-02 | Planned | Follow the backlog in order. |
+| US06-01 | In progress | Standalone TC-US06-01 browser verification pending. |
+| US06-02 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
@@ -185,3 +186,11 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - Frontend npm run api:generate, npm run api:check, npm run build and npm test -- --watch=false --coverage passed. Angular 79/79, business lines 2317/2444 (94.80%), features/stay 92.18%. stay.spec.ts covers stale and incomplete responses, occupancy, price changes in both directions, Guest return and gallery navigation.
 - Docker Compose rebuild and infrastructure/deploy.ps1 -SmokeOnly passed all four HTTPS checks. npx playwright test e2e --workers=1 passed eight regular tests including AC-SRC-07 Back to filtered page two. The three isolated tests passed separately with npx playwright test e2e/catalog.spec.ts e2e/hotel.spec.ts --workers=1. TC-US05-01 and TC-US05-02 exercised API-HTL-10 photos, mixed selection, the last Standard, invalidated options, 360/768/1440 px layouts, date edits and AC-SRC-11 registration and password login in separate browser contexts. Isolated PostgreSQL after authentication had 5,580 nightly rows, zero held, zero sold and zero room commitments.
 - Review ends at a provisional quote. The current implementation keeps one pending return per tab for up to 30 minutes. US06-02 must recompute under locks, verify actual creation and accepted-price persistence for AC-SRC-10 and integrate coupon previews. US09-01 supplies published reviews. Retain NFR-PER-01 burst timing and real image boundaries for release testing.
+
+## US06-01 verification · Harish R · 2026-12-30
+
+- Branch feature/ep06-bookings-and-coupons from development 0180411. T01–T15 f8fdaa5 through cb11ff5 implement API-CPN-01 to 06, Flyway V15, backend coupon/ and search/StayOptions.java, generated clients and frontend/src/app/features/coupons/ and stay/. See DEC-258 to 260 and ERR-027.
+- backend/mvnw.cmd -B -o -ntp "-Djacoco.append=false" clean verify passed 107/107 with PostgreSQL Testcontainers. scripts/Measure-BackendCoverage.ps1 measured 2062/2131 overall (96.76%) and 1749/1782 business lines (98.15%). DiscountTests.capAndPaise, boundaries and workedWeekend cover AC-CPN-01/02 and INR 22,688.28. CatalogTests.couponLifecycleAndFirstUse, couponAccessAndValidation and couponConcurrentWritesAndRollback cover AC-CPN-05 financial protection with fixtures, authorization, audit, duplicates and concurrent revisions. HotelTests.couponPreviewWithoutReservations checks session roles, CSRF, repeated previews, expired reservations, deactivation and a fully discounted four-night stay.
+- Frontend npm run api:generate, npm run api:check and npm run build passed. VITEST_MAX_WORKERS=1 npm test -- --watch=false --coverage passed 85/85, business lines 2389/2516 (94.95%). coupons.spec.ts checks forms, IST, conflicts and permissions. stay.spec.ts checks replacement, removal, stale requests and price reconfirmation. Local Compose rebuild, infrastructure/deploy.ps1 -SmokeOnly and eight regular Chromium journeys passed.
+- T16 d378de2 adds frontend/e2e/coupons.spec.ts. npx playwright test e2e/coupons.spec.ts --list discovered TC-US06-01. Automatic approval review blocked isolated startup and the broader suite due to deferred verification scope. The isolated coupon test needs explicit approval and remains unrun. The local OpenAPI endpoint serves all six coupon operations and anonymous GET /api/v1/coupons returned 401.
+- US06-02 must bind coupon_use.booking_id to the booking, recheck current eligibility under the coupon lock after inventory, reconcile expired reservations and persist accepted terms and room-night shares. Verify AC-CPN-03 through 06 with actual bookings including retained prices and zero-value confirmation. Keep the EP-03/04 real-image and EP-05 burst checks for release testing.
