@@ -66,6 +66,19 @@ public class Payments {
             outbox.enqueue("PAYMENT_FAILED",booking,"Payment failed","Check My Trips for retry options.",List.of(guest));
     }
 
+
+    public record PaymentEntry(UUID attemptId,String orderId,String status,String amount,Instant createdAt,String failure,
+                               String paymentId,UUID refundId,String refundAmount,String refundStatus,String refundReason) {}
+
+    public List<PaymentEntry> history(UUID booking) {
+        return db.sql("""
+            select a.id attempt_id,a.order_id,a.status,a.amount::text amount,a.created_at,a.failure,
+                   p.payment_id,r.id refund_id,r.amount::text refund_amount,r.status refund_status,r.reason refund_reason
+            from payment_attempt a left join payment_receipt p on a.id=p.attempt_id
+            left join payment_refund r using(payment_id) where a.booking_id=? order by a.created_at desc
+            """).param(booking).query(PaymentEntry.class).list();
+    }
+
     public record Evidence(@jakarta.validation.constraints.NotBlank String orderId,
         @jakarta.validation.constraints.Pattern(regexp="pay_[A-Za-z0-9]+") @jakarta.validation.constraints.NotNull String paymentId,
         @jakarta.validation.constraints.NotBlank String signature) {}
