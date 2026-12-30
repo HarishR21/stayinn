@@ -24,4 +24,9 @@ export interface DeskStay {
     numbers?: string;
     eligible?: boolean;
     overdue?: boolean;
+    retainedCharge?: string;
+    noShowRefund?: string;
+    noShowRefunded?: string;
+    refundFailed?: boolean;
+    awaitingSweep?: boolean;
 }

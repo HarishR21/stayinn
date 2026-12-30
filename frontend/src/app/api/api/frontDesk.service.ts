@@ -356,6 +356,7 @@ export class FrontDeskService extends BaseService {
 
     /**
      * API-DSK-01 List a hotel queue with filtered counts. Zero-based pages of ten.
+     * NO_SHOWS includes settled and outstanding arrivals, newest first. Refund totals here cover only no-show obligations. Only unpaid retained debts can be collected.
      * @endpoint get /api/v1/hotels/{hotelId}/front-desk
      * @param hotelId
      * @param queue
@@ -364,10 +365,10 @@ export class FrontDeskService extends BaseService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public frontDesk(hotelId: string, queue?: 'ARRIVALS' | 'DEPARTURES' | 'CURRENT' | 'OVERDUE' | 'BALANCES', search?: string, page?: number, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<DeskPage>;
-    public frontDesk(hotelId: string, queue?: 'ARRIVALS' | 'DEPARTURES' | 'CURRENT' | 'OVERDUE' | 'BALANCES', search?: string, page?: number, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<DeskPage>>;
-    public frontDesk(hotelId: string, queue?: 'ARRIVALS' | 'DEPARTURES' | 'CURRENT' | 'OVERDUE' | 'BALANCES', search?: string, page?: number, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<DeskPage>>;
-    public frontDesk(hotelId: string, queue?: 'ARRIVALS' | 'DEPARTURES' | 'CURRENT' | 'OVERDUE' | 'BALANCES', search?: string, page?: number, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public frontDesk(hotelId: string, queue?: 'ARRIVALS' | 'DEPARTURES' | 'CURRENT' | 'OVERDUE' | 'BALANCES' | 'NO_SHOWS', search?: string, page?: number, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<DeskPage>;
+    public frontDesk(hotelId: string, queue?: 'ARRIVALS' | 'DEPARTURES' | 'CURRENT' | 'OVERDUE' | 'BALANCES' | 'NO_SHOWS', search?: string, page?: number, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<DeskPage>>;
+    public frontDesk(hotelId: string, queue?: 'ARRIVALS' | 'DEPARTURES' | 'CURRENT' | 'OVERDUE' | 'BALANCES' | 'NO_SHOWS', search?: string, page?: number, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<DeskPage>>;
+    public frontDesk(hotelId: string, queue?: 'ARRIVALS' | 'DEPARTURES' | 'CURRENT' | 'OVERDUE' | 'BALANCES' | 'NO_SHOWS', search?: string, page?: number, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (hotelId === null || hotelId === undefined) {
             throw new Error('Required parameter hotelId was null or undefined when calling frontDesk.');
         }
