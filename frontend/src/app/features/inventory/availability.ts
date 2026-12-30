@@ -27,16 +27,17 @@ import { NightlyRates } from './rates';
         <p class="lead">{{data.hotelName}} · {{data.zone}} · Next 30 nights</p>
         @if (data.status==='SUSPENDED') { <p>Sales are suspended. You can still manage maintenance.</p> }
         @if (data.types?.length) {
-          <availability-grid [attr.inert]="writing?'':null" [rows]="data.types!" [selected]="selected()"
+          <availability-grid [attr.inert]="writing || savingRate?'':null" [rows]="data.types!" [selected]="selected()"
             (choose)="selected.set($event);message.set('')"/>
           @if (selected(); as day) {
-            <nightly-rates [data]="data" [selection]="day" [attr.inert]="writing?'':null"/>
-            <room-maintenance [data]="data" [selection]="day" [preferred]="preferred"
+            <nightly-rates [data]="data" [selection]="day" [attr.inert]="writing?'':null"
+              (writing)="savingRate=$event" (saved)="load($event)"/>
+            <room-maintenance [attr.inert]="savingRate?'':null" [data]="data" [selection]="day" [preferred]="preferred"
               (writing)="writing=$event" (saved)="preferred=$event.room;load($event.message)"/>
           }
         } @else { <p>No room types to display.</p> }
       }
-      <button class="link" [disabled]="busy() || writing" (click)="load()">Refresh availability</button>
+      <button class="link" [disabled]="busy() || writing || savingRate" (click)="load()">Refresh availability</button>
     </section>`
 })
 export default class AvailabilityPage {
@@ -46,6 +47,7 @@ export default class AvailabilityPage {
   id='';
   preferred='';
   writing=false;
+  savingRate=false;
   readonly busy=signal(false);
   readonly error=signal('');
   readonly message=signal('');
@@ -55,6 +57,7 @@ export default class AvailabilityPage {
   constructor() {
     inject(ActivatedRoute).paramMap.pipe(takeUntilDestroyed()).subscribe(params=>{
       this.selected.set(null);
+      this.writing=this.savingRate=false;
       this.preferred='';
       this.id=params.get('id')!;
       void this.load();

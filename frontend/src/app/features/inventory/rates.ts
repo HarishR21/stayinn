@@ -1,8 +1,8 @@
-import { Component, inject, input, OnChanges, signal } from '@angular/core';
+import { Component, inject, input, OnChanges, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { firstValueFrom } from 'rxjs';
-import { AvailabilityCalendar, PricingService, RatePreview } from '../../api';
+import { AuthService, AvailabilityCalendar, PricingService, RatePreview } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
 import { Selection } from './calendar';
 import { followingDate } from './maintenance';
@@ -38,13 +38,27 @@ import { followingDate } from './maintenance';
               → {{removing?'Base':'Override'}} ₹{{removing?result.basePrice:price}}</p>
           }
         </div>
-        <button class="link" (click)="review.set(null)">Cancel preview</button>
+        <div class="actions">
+          @if (changes) {
+            <button matButton="filled" [disabled]="saving()" (click)="save()">
+              {{removing?'Confirm removal':replacing?'Confirm replacement':'Save rate'}}
+            </button>
+          } @else { <p role="status">No rates would change.</p> }
+          <button class="link" [disabled]="saving()" (click)="review.set(null)">Cancel preview</button>
+        </div>
+        @if (saving()) { <p role="status">Saving rates…</p> }
       </section>
     }`
 })
 export class NightlyRates implements OnChanges {
   readonly selection=input.required<Selection>();
   readonly data=input.required<AvailabilityCalendar>();
+  readonly writing=output<boolean>();
+  readonly saved=output<string>();
+  readonly saving=signal(false);
+  private auth=inject(AuthService);
+  changes=false;
+  replacing=false;
   private api=inject(PricingService);
   private access=inject(GuestAccess);
   private sequence=0;
@@ -83,10 +97,41 @@ export class NightlyRates implements OnChanges {
     this.removing=remove;
     try {
       const result=await firstValueFrom(this.api.previewRates(this.selection().type.id!,this.start,this.end));
-      if (seq===this.sequence) this.review.set(result);
+      if (seq!==this.sequence) return;
+      if (!remove) {
+        const [whole,fraction='']=this.price.split('.');
+        this.price=whole.replace(/^0+(?=\d)/,'')+'.'+fraction.padEnd(2,'0');
+      }
+      const changed=result.nights!.filter(n=>remove?n.overridden:!n.overridden || n.price!==this.price);
+      this.changes=changed.length>0;
+      this.replacing=changed.some(n=>n.overridden);
+      this.review.set(result);
     } catch(e:any) {
       if (seq===this.sequence) this.failure(e.status);
     } finally { if (seq===this.sequence) this.loading.set(false); }
+  }
+
+  async save() {
+    const result=this.review();
+    if (!result || !this.changes || this.saving()) return;
+    this.saving.set(true);
+    this.writing.emit(true);
+    const type=this.selection().type.id!;
+    const {version,rateVersion}=result;
+    try {
+      await firstValueFrom(this.auth.csrf());
+      const request=this.removing
+        ? this.api.removeRates(type,this.start,this.end,version!,rateVersion!,true)
+        : this.api.setRates(type,this.start,this.end,{version,rateVersion,price:this.price,confirmed:this.replacing});
+      await firstValueFrom(request);
+      this.saved.emit(this.removing?'Overrides removed.':'Nightly rates saved.');
+    } catch(e:any) {
+      this.failure(e.status);
+    } finally {
+      this.review.set(null);
+      this.saving.set(false);
+      this.writing.emit(false);
+    }
   }
 
   private failure(status:number) {
