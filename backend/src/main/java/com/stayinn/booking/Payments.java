@@ -15,6 +15,7 @@ import tools.jackson.databind.JsonNode;
 @Service
 @RequiredArgsConstructor
 public class Payments {
+    private final Refunds refunds;
     private final PaymentHolds holds;
     private final RazorpayGateway gateway;
     private final RazorpaySettings settings;
@@ -104,6 +105,7 @@ public class Payments {
             .params(payment,a.id,a.bookingId,a.amount,applied,now()).update();
         db.sql("update payment_attempt set status='CAPTURED',updated_at=?,failure=null where id=?")
             .params(now(),a.id).update();
+        if(!applied) refunds.request(a.bookingId,payment,a.amount,"UNAPPLIED_CAPTURE");
         outbox.enqueue("PAYMENT_SUCCESS",a.bookingId,"Payment received","Payment received for "+h.reference()+".",List.of(a.guestId));
     }
 

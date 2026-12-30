@@ -82,7 +82,7 @@ public class PaymentHolds {
     }
 
     record Due(UUID guestId,UUID bookingId) {}
-    @Scheduled(fixedDelay=30000)
+    @Scheduled(cron="${stayinn.holds.cron:*/30 * * * * *}",zone="UTC")
     void sweep() { expireDue(null); }
 
     void expireDue(UUID guest) {
