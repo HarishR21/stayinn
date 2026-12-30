@@ -72,4 +72,22 @@ public class HotelControls {
             events.publishEvent(new HotelSubmission.Change(id,actor,status,"HOTEL_EDITED",null));
         });
     }
+
+    public record Suspension(@NotNull @PositiveOrZero Long version,@NotBlank @Size(min=5,max=500) String reason) {
+        public Suspension { if (reason!=null) reason=reason.strip(); }
+        @JsonAnySetter public void rejectUnknown(String key,Object value) { throw new IllegalArgumentException(); }
+    }
+
+    @Transactional
+    public void suspend(UUID actor,UUID id,Suspension decision) {
+        submissions.lockPartner(owner(id));
+        lock(id,decision.version(),"APPROVED");
+        transition(actor,id,"APPROVED","SUSPENDED",decision.reason());
+    }
+
+    private void transition(UUID actor,UUID id,String from,String to,String reason) {
+        db.sql("update hotel set status=?,version=version+1 where id=?").params(to,id).update();
+        String action=to.equals("SUSPENDED") ? "HOTEL_SUSPENDED" : "HOTEL_REACTIVATED";
+        events.publishEvent(new HotelSubmission.Change(id,actor,from,action,reason));
+    }
 }
