@@ -98,8 +98,8 @@ public class PropertyImages {
     Content read(UUID image,UUID caller) {
         var photo=db.sql("""
             select i.id,i.object_key,i.media_type from property_image i join hotel h on h.id=i.hotel_id
-            join account owner on owner.id=h.owner_id left join account viewer on viewer.id=?
-            where i.id=? and ((h.status='APPROVED' and owner.status='ACTIVE')
+            left join account viewer on viewer.id=?
+            where i.id=? and (exists(select 1 from sellable_hotel s where s.id=h.id)
               or (viewer.status='ACTIVE' and (viewer.id=h.owner_id or viewer.role='ADMIN')))
             """).params(caller,image).query(Photo.class).optional().orElseThrow(CatalogRules::missing);
         try { return new Content(photo.mediaType(),store.get(photo.objectKey())); }
