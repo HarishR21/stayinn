@@ -27,7 +27,7 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 
 ## Implementation queue
 
-**Next for discussion** US04-02 Availability and maintenance on feature/ep04-inventory-and-rates. EP-04 remains open.
+**In progress** US04-02 Availability and maintenance on feature/ep04-inventory-and-rates from 88a6cac. EP-04 remains open.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -41,7 +41,7 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US03-03 | Done | TC-US03-03 and AC-HTL-01 passed locally. See SES-028 and shared acceptance checks below. |
 | US03-04 | Done | TC-US03-04 passed. EP-03 verified locally. See SES-029 and the remaining shared scenarios below. |
 | US04-01 | Done | TC-US04-01 passed locally. See SES-030 and the remaining shared scenarios below. |
-| US04-02 through US10-02 | Planned | Follow the backlog in order. |
+| US04-03 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
