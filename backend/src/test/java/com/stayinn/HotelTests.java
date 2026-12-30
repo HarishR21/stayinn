@@ -915,7 +915,7 @@ class HotelTests {
         var noon=arrival.atTime(12,0).atZone(zone).toInstant();
         var cutoff=arrival.atTime(23,59).atZone(zone).toInstant();
         var clock=mock(Clock.class);
-        var service=new com.stayinn.booking.Cancellation(db,clock,context.getBean(com.stayinn.booking.PaymentHolds.class),
+        var service=new com.stayinn.booking.Cancellation(db,clock,context.getBean(com.stayinn.booking.Refunds.class),context.getBean(com.stayinn.booking.PaymentHolds.class),
             context.getBean(com.stayinn.booking.BookingInventory.class),context);
         bookingTx.executeWithoutResult(tx->{
             when(clock.instant()).thenReturn(noon.minusSeconds(86401));
