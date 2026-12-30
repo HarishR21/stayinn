@@ -46,7 +46,16 @@ public class ApiErrors {
     @ExceptionHandler(com.stayinn.auth.AuthFailure.class)
     ProblemDetail auth(com.stayinn.auth.AuthFailure failure) {
         var error = problem(failure.status, failure.getMessage());
+        if (failure instanceof com.stayinn.inventory.MaintenanceConflict conflict) {
+            error.setProperty("dates",conflict.dates);
+            error.setProperty("references",conflict.references);
+        }
         error.setDetail(switch (failure.getMessage()) {
+            case "MAINTENANCE_CONFLICT" -> "The room is needed for an existing stay. Choose a different room or dates.";
+            case "BLOCK_OVERLAP" -> "This room already has maintenance on the listed nights.";
+            case "BLOCK_DATES" -> "Choose at least one night within the next 180 nights.";
+            case "BLOCK_ENDED" -> "This maintenance interval has already ended.";
+            case "ROOM_INACTIVE" -> "Choose an active room.";
             case "INVITATION_INVALID" -> "This invitation is invalid or expired. Ask an Admin for a new link.";
             case "INVITATION_DELIVERY_FAILED" -> "Unable to send the invitation. Try again in a minute.";
             case "ACCOUNT_STATE" -> "This account is no longer eligible. Refresh the account list.";
