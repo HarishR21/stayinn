@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.6 |
+| Version | 1.7 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -104,6 +104,10 @@ See [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java), [
 
 [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) exercises API-INV-01 to 06, API-HTL-10, AC-INV-01, gallery validation and commitment fixtures. [RoomScheduleTests](../../backend/src/test/java/com/stayinn/inventory/RoomScheduleTests.java) covers continuity. [Management tests](../../frontend/src/app/features/inventory/management.spec.ts) and [TC-US04-01](../../frontend/e2e/hotel.spec.ts) exercise editing, occupancy suggestions and transfer counts. Repeat AC-BKG-01 in US05-01 and US06-02. See implementation status for AC-NFR-05 fixture limits and real allocation dependencies.
 
+### US04-02 verification scope
+
+[HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) exercises API-INV-07 to 10, AC-INV-02 and inventory preparation under AC-JOB-02 with existing holds, blocks and missing rows. [HotelDateTests](../../backend/src/test/java/com/stayinn/inventory/HotelDateTests.java) covers local midnight, leap day and year boundaries. [Calendar tests](../../frontend/src/app/features/inventory/availability.spec.ts) and [TC-US04-02](../../frontend/e2e/hotel.spec.ts) check the Partner journey. Repeat commitment checks at booking integration and complete non-inventory job checks in US10-02.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -116,3 +120,4 @@ See [CatalogTests](../../backend/src/test/java/com/stayinn/CatalogTests.java), [
 | 1.4 | 2026-12-30 | Harish R | Trace hotel review, inventory, upload and dependent booking checks. |
 | 1.5 | 2026-12-30 | Harish R | Trace hotel controls and owner gallery verification. |
 | 1.6 | 2026-12-30 | Harish R | Trace room management tests and deferred integrations. |
+| 1.7 | 2026-12-30 | Harish R | Trace availability, maintenance and repeatable daily preparation. |

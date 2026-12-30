@@ -23,11 +23,11 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls and room management verified locally | Calendar, maintenance, overrides, other features, seed and hosting pending. |
+| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, room management, calendar and maintenance verified locally | Nightly overrides, other features, seed and hosting pending. |
 
 ## Implementation queue
 
-**In progress** US04-02 Availability and maintenance on feature/ep04-inventory-and-rates from 88a6cac. EP-04 remains open.
+**Next for discussion** US04-03 Nightly overrides on feature/ep04-inventory-and-rates. EP-04 remains open.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -41,11 +41,12 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US03-03 | Done | TC-US03-03 and AC-HTL-01 passed locally. See SES-028 and shared acceptance checks below. |
 | US03-04 | Done | TC-US03-04 passed. EP-03 verified locally. See SES-029 and the remaining shared scenarios below. |
 | US04-01 | Done | TC-US04-01 passed locally. See SES-030 and the remaining shared scenarios below. |
+| US04-02 | Done | TC-US04-02 passed locally. See SES-031 and shared job checks below. |
 | US04-03 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
-**Schedule risk RSK-01** is high. Twenty-one unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
+**Schedule risk RSK-01** is high. Nineteen unverified stories remain against the 31 December evening deadline. Report any forecast miss immediately. Complete each outcome before moving on.
 
 ## US01-01 verification · Harish R · 2026-12-29
 
@@ -149,3 +150,11 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - Local Compose rebuild and infrastructure/deploy.ps1 -SmokeOnly passed all four HTTPS checks. Regular Chromium suite passed 7/7 with --workers=1. The isolated catalog test passed. After ERR-021 the hotel.spec.ts rerun passed TC-US03-03, TC-US03-04 and TC-US04-01 with restarts, 360/768/1440 px layouts, real MinIO uploads (including local room-valid.png), duplicate rejection, both transfer counts and room/type activity. Five development services healthy. Isolated stack stopped with volumes preserved.
 - AC-BKG-01 setup and occupancy checks use the shared rules and fixture stays. Repeat through live search and booking in US05-01 and US06-02. AC-NFR-05 uses existing JPEG and PNG files and PhotoLimitsTests simulated 4096/4097 axis metadata. The four local PNGs measure 1254 × 1254, 887 × 1774, 1536 × 1024 and 1774 × 887 respectively in filename order. Real WebP and exact dimension uploads remain release checks.
 - US04-02 must connect the maintenance workflow, calendar and daily horizon extension to the same locks and continuity checks. US06-02 must create and release the corresponding room_commitment rows with booking, coupon and expiry effects in one transaction. Preserve fixed assignments in US08-01. The current fixture checks do not verify those future integrations.
+
+## US04-02 verification · Harish R · 2026-12-30
+
+- Branch feature/ep04-inventory-and-rates from 88a6cac. T01–T16 span 0bdb102 through 0017e12. T17 records verification. DEC-249 and DEC-250. FR-INV-02 and inventory portion of FR-JOB-01, API-INV-07 to 10. V13__maintenance_history.sql, inventory/Availability.java, Maintenance.java, InventoryPreparation.java, NightlyStock.java and RoomSchedule.java.
+- backend/mvnw.cmd -B -ntp verify "-Djacoco.append=false" passed 86/86. scripts/Measure-BackendCoverage.ps1 measured overall 1532/1591 (96.29%) and business logic 1262/1288 (97.98%). PostgreSQL HotelTests.calendarAndMaintenanceApi, maintenancePermissionsAndSuspension, continuityAndOwnerConflictDetails, concurrentBlocksReleasesAndDailyPreparation, earlyReleasePreservesPastAndRejectsInactiveRooms and maintenanceAndTransferSerialize passed. HotelDateTests.localMidnightLeapDayAndYearBoundary covers the date calculation with a fixed clock.
+- AC-INV-02 covers owner-only conflicts, fixed and provisional stays, alternating blocks, overlapping attempts, adjacent dates, early and repeated releases, stale hotel revisions and rollback. AC-JOB-02 inventory preparation filled missing dates with existing blocks and holds, preserved prior counts and ran concurrently. Repeat real booking references and expiry transitions in US06-02. Complete shared job verification including token cleanup and late payment reconciliation in US10-02.
+- Frontend npm run api:generate, npm run api:check, npm run build and npm test -- --watch=false --coverage passed. 56/56 tests, 1751/1853 business lines (94.49%) and inventory 97.87%. frontend/src/app/features/inventory/availability.spec.ts covers leap-day selection, stale responses, date and reason validation, conflict details and release confirmation.
+- Local Compose rebuild passed. All four HTTPS checks in infrastructure/deploy.ps1 -SmokeOnly passed. Chromium with --workers=1 passed seven regular journeys plus the isolated catalog and hotel journeys. TC-US04-02 in frontend/e2e/hotel.spec.ts used STAYINN_MAINTENANCE_RESTART=1, checked 30 cells, 360/768/1440 px layouts, two blocked nights, exclusive end, overlap refusal, persistence after restart, cancellation of release and confirmed release. Isolated stack stopped with volumes preserved. All five development services healthy.
