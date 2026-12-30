@@ -66,11 +66,20 @@ public class StayOptions {
 
     CouponPreview preview(UUID guest,UUID hotel,String code,QuoteRequest request) {
         var original=quote(hotel,request);
+        var lines=lines(original);
+        var shares=coupons.preview(code,guest,(int)(request.checkOut.toEpochDay()-request.checkIn.toEpochDay()),lines);
+        return discount(hotel,request,code,original,shares);
+    }
+
+    private List<Discount.Line> lines(StayQuote original) {
         var lines=new ArrayList<Discount.Line>();
         for (int i=0;i<original.rooms.size();i++)
             for (var night:original.rooms.get(i).nights)
                 lines.add(new Discount.Line(night.date,i,new BigDecimal(night.subtotal)));
-        var shares=coupons.preview(code,guest,(int)(request.checkOut.toEpochDay()-request.checkIn.toEpochDay()),lines);
+        return lines;
+    }
+
+    private CouponPreview discount(UUID hotel,QuoteRequest request,String code,StayQuote original,List<BigDecimal> shares) {
         var rooms=new ArrayList<RoomOption>();
         var total=BigDecimal.ZERO;
         var gst=BigDecimal.ZERO;
@@ -94,11 +103,20 @@ public class StayOptions {
     }
 
     @Transactional(propagation=Propagation.MANDATORY)
-    public StayQuote replacement(UUID booking,UUID hotel,UUID city,QuoteRequest request) {
+    public StayQuote replacement(UUID booking,UUID hotel,UUID city,QuoteRequest request,
+                                 String code,CouponTerms terms,java.time.Instant now) {
         var parties=request.rooms.stream().map(r->r.adults+","+r.children).toArray(String[]::new);
         var q=Criteria.parse(city,request.checkIn,request.checkOut,parties,null,null,null,List.of(),"totalPrice,asc",0);
         var offers=inventory.load(q,hotel,booking).stream().findFirst().map(SearchInventory.Candidate::offers).orElse(List.of());
-        return matchQuote(hotel,request,new Snapshot(q,offers));
+        var quote=matchQuote(hotel,request,new Snapshot(q,offers));
+        if(terms==null) return quote;
+        var lines=lines(quote);
+        try {
+            terms.check(now,Discount.sum(lines),Math.toIntExact(request.checkOut.toEpochDay()-request.checkIn.toEpochDay()),0,0);
+        } catch(CouponTerms.Unavailable removed) {
+            return quote;
+        }
+        return discount(hotel,request,code,quote,Discount.allocate(terms,lines)).quote();
     }
 
     private StayQuote matchQuote(UUID hotel,QuoteRequest request,Snapshot stay) {
