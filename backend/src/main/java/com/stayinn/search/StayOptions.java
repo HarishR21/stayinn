@@ -11,8 +11,10 @@ import jakarta.validation.constraints.*;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.*;
 
 @Service
+@Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
 @RequiredArgsConstructor
 class StayOptions {
     private final PublicHotel hotels;
@@ -37,8 +39,9 @@ class StayOptions {
     record RoomChoices(int room,UUID selected,List<RoomOption> options) {}
     record Snapshot(Criteria criteria,List<Offer> offers) {}
 
-    record RequestedRoom(@NotNull UUID roomTypeId,@NotNull @PositiveOrZero Integer adults,
-                         @NotNull @PositiveOrZero Integer children) {
+    // Validate the original numeric value before conversion to prevent fractional counts being truncated.
+    record RequestedRoom(@NotNull UUID roomTypeId,@NotNull @PositiveOrZero @Digits(integer=10,fraction=0) BigDecimal adults,
+                         @NotNull @PositiveOrZero @Digits(integer=10,fraction=0) BigDecimal children) {
         @JsonAnySetter public void unknown(String key,Object value) { throw new IllegalArgumentException(); }
     }
     record QuoteRequest(@NotNull LocalDate checkIn,@NotNull LocalDate checkOut,
@@ -60,7 +63,7 @@ class StayOptions {
             match.total().toPlainString(),match.gst().toPlainString());
     }
 
-    Snapshot read(UUID hotel,LocalDate start,LocalDate end,String[] rooms,List<UUID> amenities) {
+    private Snapshot read(UUID hotel,LocalDate start,LocalDate end,String[] rooms,List<UUID> amenities) {
         var profile=hotels.require(hotel);
         var q=Criteria.parse(profile.cityId(),start,end,rooms,null,null,null,
             amenities==null?List.of():amenities,"totalPrice,asc",0);
@@ -100,7 +103,9 @@ class StayOptions {
         return best;
     }
 
-    List<RoomChoices> available(Snapshot stay,List<String> selected) {
+    List<RoomChoices> available(UUID hotel,LocalDate start,LocalDate end,String[] rooms,
+                                List<UUID> amenities,List<String> selected) {
+        var stay=read(hotel,start,end,rooms,amenities);
         var retained=retain(stay,selected==null?List.of():selected);
         var result=new ArrayList<RoomChoices>();
         for (int i=0;i<retained.length;i++) {

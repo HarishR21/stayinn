@@ -397,6 +397,74 @@ class HotelTests {
             .param("checkOut",arrival.plusDays(2).toString()).param("room",rooms);
     }
 
+    @Test void publishedDetailsAndChoiceContinuity() throws Exception {
+        var h=submissions.submit(owner,null,input(List.of("upload:0"),
+            List.of(type("Standard","101",2),type("Deluxe","102",4)),null),List.of(photo())).hotelId();
+        var path=root+"hotels/"+h;
+        for (var suffix:List.of("","/reviews"))
+            mvc.perform(get(path+suffix)).andExpect(status().isNotFound());
+        reviews.decide(admin,h,0,null);
+        mvc.perform(get(path)).andExpect(status().isOk()).andExpect(jsonPath("$.profile.address").value("Bay Road"))
+            .andExpect(jsonPath("$.profile.email").doesNotExist()).andExpect(jsonPath("$.profile.ownerId").doesNotExist())
+            .andExpect(jsonPath("$.types.length()").value(2)).andExpect(jsonPath("$.gallery[0].id").exists())
+            .andExpect(jsonPath("$.gallery[0].objectKey").doesNotExist()).andExpect(jsonPath("$.checkInTime").value("12:00"))
+            .andExpect(jsonPath("$.cancellation").exists());
+        mvc.perform(get(path+"/reviews")).andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(get(path+"/reviews?page=-1")).andExpect(status().isBadRequest());
+        var standard=db.sql("select id from room_type where hotel_id=? and name='Standard'").param(h).query(UUID.class).single();
+        var url=path+"/availability?checkIn="+arrival+"&checkOut="+arrival.plusDays(2)+"&room=2,0&room=0,1";
+        mvc.perform(get(url)).andExpect(status().isOk()).andExpect(jsonPath("$[0].selected").doesNotExist())
+            .andExpect(jsonPath("$[0].options.length()").value(2)).andExpect(jsonPath("$[0].options[0].nights.length()").value(2));
+        mvc.perform(get(url).param("selected","1:"+standard)).andExpect(jsonPath("$[0].selected").value(standard.toString()))
+            .andExpect(jsonPath("$[1].options.length()").value(1)).andExpect(jsonPath("$[1].options[0].name").value("Deluxe"));
+        mvc.perform(get(url).param("selected","3:"+standard)).andExpect(status().isBadRequest());
+        mvc.perform(get(url).param("selected","1:"+standard,"1:"+standard)).andExpect(status().isBadRequest());
+        mvc.perform(get(url.replace("2,0","3,0")).param("selected","1:"+standard))
+            .andExpect(jsonPath("$[0].selected").doesNotExist()).andExpect(jsonPath("$[0].options[0].name").value("Deluxe"));
+        db.sql("update nightly_inventory set held=1 where type_id=? and stay_date=?").params(standard,arrival).update();
+        mvc.perform(get(url).param("selected","1:"+standard)).andExpect(jsonPath("$[0].options").isEmpty());
+        db.sql("update hotel set status='SUSPENDED' where id=?").param(h).update();
+        mvc.perform(get(url)).andExpect(status().isNotFound());
+        mvc.perform(get(path)).andExpect(status().isNotFound());
+    }
+
+    @Test void exactRoomQuoteRepricesWithoutHolds() throws Exception {
+        var h=approved();
+        var type=db.sql("select id from room_type where hotel_id=?").param(h).query(UUID.class).single();
+        var date=arrival.plusDays(4);
+        db.sql("update room_type set base_price=3000 where id=?").param(type).update();
+        db.sql("update nightly_inventory set total=10,sold=9 where type_id=? and stay_date=?").params(type,date).update();
+        db.sql("insert into price_override values (?,?,3500)").params(type,date).update();
+        var path=root+"hotels/"+h+"/quotes";
+        var body=json.writeValueAsString(Map.of("checkIn",date,"checkOut",date.plusDays(1),
+            "rooms",List.of(Map.of("roomTypeId",type,"adults",2,"children",0))));
+        mvc.perform(post(path).contentType("application/json").content(body)).andExpect(status().isForbidden());
+        mvc.perform(post(path).with(csrf()).contentType("application/json").content(body))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.quoteId").exists())
+            .andExpect(jsonPath("$.rooms[0].nights[0].base").value("3000.00"))
+            .andExpect(jsonPath("$.rooms[0].nights[0].override").value("3500.00"))
+            .andExpect(jsonPath("$.rooms[0].nights[0].weekend").value("700.00"))
+            .andExpect(jsonPath("$.rooms[0].nights[0].surcharge").value("630.00"))
+            .andExpect(jsonPath("$.rooms[0].nights[0].subtotal").value("4830.00"))
+            .andExpect(jsonPath("$.gst").value("579.60")).andExpect(jsonPath("$.totalPrice").value("5409.60"));
+        for (int rate:List.of(4000,3000)) {
+            db.sql("update price_override set price=? where type_id=?").params(rate,type).update();
+            mvc.perform(post(path).with(csrf()).contentType("application/json").content(body))
+                .andExpect(jsonPath("$.totalPrice").value(rate==4000?"6182.40":"4636.80"));
+        }
+        mvc.perform(post(path).with(csrf()).contentType("application/json").content(body.replace("\"adults\":2","\"adults\":2.5")))
+            .andExpect(status().isBadRequest());
+        mvc.perform(post(path).with(csrf()).contentType("application/json").content(body.replace(type.toString(),UUID.randomUUID().toString())))
+            .andExpect(status().isConflict());
+        mvc.perform(post(path).with(csrf()).contentType("application/json").content(body.replace("\"rooms\"","\"price\":1,\"rooms\"")))
+            .andExpect(status().isBadRequest());
+        assertEquals(0,count("select count(*) from room_commitment where type_id=?",type));
+        assertEquals(0,count("select sum(held) from nightly_inventory where type_id=?",type));
+        db.sql("update nightly_inventory set held=1 where type_id=? and stay_date=?").params(type,date).update();
+        mvc.perform(post(path).with(csrf()).contentType("application/json").content(body))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ROOMS_UNAVAILABLE"));
+    }
+
     @Test void liveSearchTotalsAndAmenities() throws Exception {
         var spa=amenities.create(admin,new NewAmenity("Spa "+admin,Scope.ROOM_TYPE)).id();
         var standard=new UnitType("Standard","View","3000",3,2,2,List.of(),List.of(),

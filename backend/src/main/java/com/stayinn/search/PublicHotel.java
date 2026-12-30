@@ -4,12 +4,24 @@ import com.stayinn.auth.AuthFailure;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.*;
 
-@Component
+@Service
+@Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
 @RequiredArgsConstructor
 class PublicHotel {
     private final JdbcClient db;
+
+    record PublishedReview(String firstName,String stayMonth,int rating,String text) {}
+    record ReviewPage(List<PublishedReview> items,int page,int size,String sort,int totalElements) {}
+
+    ReviewPage reviews(UUID hotel,int page) {
+        if (page<0) throw Criteria.invalid();
+        require(hotel);
+        // US09-01 introduces publication and the source of hotel rating summaries.
+        return new ReviewPage(List.of(),page,10,"publishedAt,desc",0);
+    }
 
     record PublishedType(UUID id,String name,String description,int maxOccupancy,int maxAdults,int maxChildren) {}
     record GalleryImage(UUID id,UUID typeId) {}
