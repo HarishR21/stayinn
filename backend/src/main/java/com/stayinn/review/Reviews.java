@@ -4,7 +4,6 @@ import com.stayinn.auth.AuthFailure;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 import java.time.Clock;
-import java.time.OffsetDateTime;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -46,7 +45,8 @@ public class Reviews {
             from booked_stay s join booking b on b.id=s.booking_id join account a on a.id=b.guest_id
             where s.booking_id=? and a.id=?
             on conflict (booking_id) do nothing
-            """).param(input.rating()).param(text).param(OffsetDateTime.now(clock)).param(booking).param(guest).update();
+            """).param(input.rating()).param(text).param(clock.instant().atOffset(java.time.ZoneOffset.UTC))
+            .param(booking).param(guest).update();
         if (inserted==0) throw new AuthFailure(409,"REVIEW_ALREADY_PUBLISHED");
     }
 }

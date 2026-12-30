@@ -19,8 +19,18 @@ class PublicHotel {
     ReviewPage reviews(UUID hotel,int page) {
         if (page<0) throw Criteria.invalid();
         require(hotel);
-        // US09-01 introduces publication and the source of hotel rating summaries.
-        return new ReviewPage(List.of(),page,10,"publishedAt,desc",0);
+        var items=db.sql("""
+            select first_name,to_char(stay_month,'FMMonth YYYY') stay_month,rating,feedback as text
+            from stay_review where hotel_id=? order by published_at desc,booking_id limit 10 offset ?
+            """).params(hotel,10L*page).query(PublishedReview.class).list();
+        return new ReviewPage(items,page,10,"publishedAt,desc",rating(hotel).reviews());
+    }
+
+    record Summary(String rating,int reviews) {}
+
+    private Summary rating(UUID hotel) {
+        return db.sql("select round(average,1)::text rating,reviews from hotel_rating where hotel_id=?")
+            .param(hotel).query(Summary.class).optional().orElse(new Summary(null,0));
     }
 
     record PublishedType(UUID id,String name,String description,int maxOccupancy,int maxAdults,int maxChildren) {}
@@ -43,10 +53,11 @@ class PublicHotel {
             where i.hotel_id=? and (i.type_id is null or t.active)
             order by i.type_id nulls first,i.position
             """).param(hotel).query(GalleryImage.class).list();
+        var summary=rating(hotel);
         return new HotelPage(profile,amenities,types,gallery,"12:00","11:00",
             "Cancel more than 24 hours before check-in for a full refund. Within 24 hours, including exactly 24 hours, "
             + "the first night is charged. Cancellation closes at actual check-in or 23:59 on arrival day, whichever is earlier.",
-            null,0);
+            summary.rating(),summary.reviews());
     }
 
     record Profile(UUID id,UUID cityId,String name,String description,String address,String pin,

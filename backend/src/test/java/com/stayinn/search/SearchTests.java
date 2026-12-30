@@ -55,7 +55,7 @@ class SearchTests {
     @Test void ratingPrecisionNewAndPageTies() {
         var matches=new ArrayList<HotelSearch.Match>();
         for (int i=10;i>=0;i--) {
-            var property=new Property(new UUID(0,i),i==10?"Alpha":"Beta","City","Road","UTC",null);
+            var property=new Property(new UUID(0,i),i==10?"Alpha":"Beta","City","Road","UTC",null,null,0);
             var candidate=new Candidate(property,List.of(),List.of(offer("A",4,1)));
             var choice=Recommendation.cheapest(List.of(new Criteria.Party(2,0)),candidate.offers()).orElseThrow();
             matches.add(new HotelSearch.Match(candidate,choice,i==0?null:new BigDecimal(i==1?"3.99":"4"),i==0?0:1));
