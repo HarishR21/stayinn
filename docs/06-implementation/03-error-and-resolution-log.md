@@ -160,3 +160,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-033 — Docker backend restart failure
 
 2026-12-30 · Harish R · The regular Playwright Partner restart received a zombie PID error. Registration and Swagger subsequently failed. HTTPS on 8443 timed out while 8444 still answered. Docker VM init.log reported Java and a kernel worker blocked for over 241 seconds. Compose up and a Docker Desktop restart did not immediately restore service. Verify both HTTPS and service health and rerun the journeys after recovery. Preserve all named volumes.
+
+### ERR-034 — Rejected refund stayed in SUBMITTING
+
+2026-12-30 · Harish R · Razorpay Test Mode returned HTTP 400 for a captured payment. The worker previously looked up the missing refund indefinitely. RazorpayGateway now sends X-Refund-Idempotency with the refund UUID. Refunds records request rejection, checks existing refunds first and retries with the same receipt and amount only if there is no provider ID and the provider returns an empty list. An uncertain response stays eligible for reconciliation. Do not infer a specific rejection reason from the generic provider message. See HotelTests.onlineRefundRejectionAndRetry and TC-US07-01. Allow a full five-minute reconciliation interval before asserting PROCESSED.

@@ -30,9 +30,12 @@ public class RazorpayGateway {
             var request=HttpRequest.newBuilder(URI.create("https://api.razorpay.com/v1/"+path))
                 .timeout(Duration.ofSeconds(10))
                 .header("Authorization","Basic "+Base64.getEncoder().encodeToString(credentials));
+            boolean refund=path.endsWith("/refund");
+            if(refund) request.header("X-Refund-Idempotency",body.get("receipt").toString());
             if(body!=null) request.header("Content-Type","application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
             var response=client.send(request.build(),HttpResponse.BodyHandlers.ofString());
+            if(refund && response.statusCode()==400) throw new RefundRejected();
             if(response.statusCode()/100!=2) throw new AuthFailure(502,"GATEWAY_UNAVAILABLE");
             return json.readTree(response.body());
         } catch(InterruptedException ex) {
@@ -67,6 +70,8 @@ public class RazorpayGateway {
     }
 
     public JsonNode payments(String order) { return call("orders/"+order+"/payments",null).path("items"); }
+    public static final class RefundRejected extends RuntimeException {}
+
     public JsonNode refund(String payment,UUID id,BigDecimal amount) {
         return call("payments/"+payment+"/refund",Map.of("amount",paise(amount),"receipt",id.toString()));
     }

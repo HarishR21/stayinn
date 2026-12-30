@@ -607,11 +607,40 @@ class HotelTests {
         assertEquals(0,count("select sum(held+sold) from nightly_inventory where type_id=?",unit));
     }
 
+    @Test void onlineRefundRejectionAndRetry() throws Exception {
+        setupBooking();
+        var id=pending(checkout(arrival,2,null));
+        var order=attempt(id,"captured");
+        receive(order);
+        cancellation.cancel(buyer,id,cancellation.preview(buyer,id).previewId());
+        var item=payments.history(id).getFirst();
+        var amount=new java.math.BigDecimal(item.refundAmount());
+        var result=json.valueToTree(Map.of("id","rfnd_"+item.paymentId().substring(4),"payment_id",item.paymentId(),
+            "receipt",item.refundId().toString(),"currency","INR","amount",order.amountPaise(),"status","processed"));
+        when(gateway.refund(item.paymentId(),item.refundId(),amount))
+            .thenThrow(new com.stayinn.booking.RazorpayGateway.RefundRejected()).thenReturn(result);
+        when(gateway.refunds(item.paymentId())).thenReturn(json.createArrayNode());
+        refunds.dispatch();
+        assertEquals("FAILED",payments.history(id).getFirst().refundStatus());
+        assertEquals("CANCELLED",trips.detail(buyer,id).state());
+        assertEquals(0,count("select sum(held+sold) from nightly_inventory where type_id=?",unit));
+        refunds.dispatch();
+        verify(gateway,times(1)).refund(item.paymentId(),item.refundId(),amount);
+        time=Clock.offset(time,Duration.ofMinutes(6));
+        refunds.dispatch();
+        refunds.dispatch();
+        verify(gateway,times(1)).refunds(item.paymentId());
+        verify(gateway,times(2)).refund(item.paymentId(),item.refundId(),amount);
+        assertEquals("PROCESSED",payments.history(id).getFirst().refundStatus());
+        assertEquals(1,count("select count(*) from payment_history where entity_id=? and status='PROCESSED'",item.refundId()));
+    }
+
     @Test void onlineExpiryRacesCaptureAndRecovery() throws Exception {
         setupBooking();
-        var id=pending(checkout(arrival,2,offer(1,1,"100")));
+        var id=pending(checkout(arrival,1,offer(1,1,"535.71")));
         var order=attempt(id,"captured");
         var trip=trips.detail(buyer,id);
+        assertEquals("5000.00",trip.totalPrice());
         time=Clock.fixed(trip.expiresAt(),ZoneOffset.UTC);
         var barrier=new CyclicBarrier(2);
         try(var pool=Executors.newFixedThreadPool(2)) {

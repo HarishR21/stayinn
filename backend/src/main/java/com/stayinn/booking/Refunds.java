@@ -46,12 +46,12 @@ public class Refunds {
             "Refund status changed to "+state+".",recipients);
     }
 
-    record Item(UUID id,UUID bookingId,String paymentId,BigDecimal amount,String status) {}
+    record Item(UUID id,UUID bookingId,String paymentId,BigDecimal amount,String status,String providerId) {}
 
     @Scheduled(cron="${stayinn.refunds.cron:*/5 * * * * *}",zone="UTC")
     public void dispatch() {
         var items=db.sql("""
-            select r.id,p.booking_id,r.payment_id,r.amount,r.status from payment_refund r
+            select r.id,p.booking_id,r.payment_id,r.amount,r.status,r.provider_id from payment_refund r
             join payment_receipt p using(payment_id)
             where r.status='REQUESTED' or (r.status in ('SUBMITTING','PENDING','FAILED') and r.updated_at<=?)
             order by r.updated_at limit 30
@@ -63,14 +63,29 @@ public class Refunds {
     }
 
     private void send(Item item) {
-        // Claim once before HTTP. After an ambiguous result only look up the stable receipt.
+        // Claim before HTTP. Reconcile first, then retry only a missing refund with the original key.
         boolean first=item.status.equals("REQUESTED");
         if(db.sql("""
             update payment_refund set status=case when status='REQUESTED' then 'SUBMITTING' else status end,
                 updated_at=? where id=? and status=? and (status='REQUESTED' or updated_at<=?)
             """).params(now(),item.id,item.status,Timestamp.from(clock.instant().minusSeconds(300))).update()!=1) return;
-        if(first) apply(item,gateway.refund(item.paymentId,item.id,item.amount));
-        else for(var result:gateway.refunds(item.paymentId)) apply(item,result);
+        if(!first) {
+            var existing=gateway.refunds(item.paymentId);
+            if(!existing.isArray()) return;
+            for(var result:existing) apply(item,result);
+            if(!existing.isEmpty() || item.providerId!=null) return;
+        }
+        try {
+            apply(item,gateway.refund(item.paymentId,item.id,item.amount));
+        } catch(RazorpayGateway.RefundRejected ex) {
+            tx.executeWithoutResult(s->{
+                int changed=db.sql("""
+                    update payment_refund set status='FAILED',failure='REQUEST_REJECTED',updated_at=?
+                    where id=? and status='SUBMITTING' and provider_id is null
+                    """).params(now(),item.id).update();
+                if(changed==1) notify(item.bookingId,"FAILED");
+            });
+        }
     }
 
     private void apply(Item item,JsonNode result) {
