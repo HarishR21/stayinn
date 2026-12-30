@@ -90,4 +90,20 @@ public class HotelControls {
         String action=to.equals("SUSPENDED") ? "HOTEL_SUSPENDED" : "HOTEL_REACTIVATED";
         events.publishEvent(new HotelSubmission.Change(id,actor,from,action,reason));
     }
+
+    public record Reactivation(@NotNull @PositiveOrZero Long version,@Size(max=500) String remarks) {
+        public Reactivation { remarks=remarks==null || remarks.isBlank() ? null : remarks.strip(); }
+        @JsonAnySetter public void rejectUnknown(String key,Object value) { throw new IllegalArgumentException(); }
+    }
+
+    @Transactional
+    public void reactivate(UUID actor,UUID id,Reactivation decision) {
+        submissions.lockPartner(owner(id));
+        lock(id,decision.version(),"SUSPENDED");
+        var listing=review.profile(id);
+        listing.check();
+        catalog.lockAndValidate(listing);
+        stock.ensureHorizon(id,listing.zone());
+        transition(actor,id,"SUSPENDED","APPROVED",decision.remarks());
+    }
 }
