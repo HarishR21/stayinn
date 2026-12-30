@@ -164,3 +164,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-034 — Rejected refund stayed in SUBMITTING
 
 2026-12-30 · Harish R · Razorpay Test Mode returned HTTP 400 for a captured payment. The worker previously looked up the missing refund indefinitely. RazorpayGateway now sends X-Refund-Idempotency with the refund UUID. Refunds records request rejection, checks existing refunds first and retries with the same receipt and amount only if there is no provider ID and the provider returns an empty list. An uncertain response stays eligible for reconciliation. Do not infer a specific rejection reason from the generic provider message. See HotelTests.onlineRefundRejectionAndRetry and TC-US07-01. Allow a full five-minute reconciliation interval before asserting PROCESSED.
+
+### ERR-035 - Arrival-day test lost the Guest session
+
+2026-12-30 · Harish R · In backend/src/test/java/com/stayinn/HotelTests.java, settlementTwoRoomsWholeStayOnly advanced the clock past session expiry. API-CAN-02 returned 401 before validating the extra roomTypeId. Sign in again after the time jump and assert 400, an unchanged confirmed stay and successful whole-stay cancellation (AC-CAN-02).
