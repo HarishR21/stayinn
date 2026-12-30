@@ -150,14 +150,15 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
   await loaded();
   await fits(page);
   if(process.env.STAYINN_DESK_TEST==='1') {
-    await test.step('TC-US08-01 Check in two rooms together and refresh both roles',async()=>{
+    const missed=process.env.STAYINN_NO_SHOW_TEST==='1';
+    await test.step(missed?'TC-US08-03 Settle a missed arrival':'TC-US08-01 Check in two rooms together and refresh both roles',async()=>{
       const guest=await browser.newPage({baseURL:'https://localhost:8444'});
       const hotel=page.url().split('/').pop()!;
       const cities=await (await visitor.get('/api/v1/cities?search='+encodeURIComponent(city))).json();
       const local=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kolkata'}).format(new Date());
       const departing=process.env.STAYINN_DEPARTURE_TEST==='1';
       const params=new URLSearchParams({cityId:cities.items[0].id,checkIn:local,
-        checkOut:new Date(Date.parse(local)+(departing?3:1)*86400000).toISOString().slice(0,10)});
+        checkOut:new Date(Date.parse(local)+(departing||missed?3:1)*86400000).toISOString().slice(0,10)});
       params.append('room','2,0');
       params.append('room','1,0');
       await guest.goto('/hotels/'+hotel+'?'+params);
@@ -191,6 +192,37 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
       await page.getByRole('link',{name:'Front desk',exact:true}).click();
       await expect(page.getByText('Arrival Guest',{exact:true})).toBeVisible();
       await fits(page);
+      if(missed) {
+        // Advance only the persisted deadline of this newly created isolated fixture.
+        // The real scheduler owns every other effect, including classification.
+        const result=execFileSync('docker',['exec','-i','stayinn-catalog-db-1','sh','-c',
+          'exec psql -X -U "$POSTGRES_USER" -d stayinn -Atq -v ON_ERROR_STOP=1 -v account="$1"','--',address,
+        ],{encoding:'utf8',input:
+          "update booked_stay set no_show_at=now()-interval '1 minute' where email=:'account' "+
+          "and state='CONFIRMED' and method='PAY_AT_HOTEL' returning booking_id;\n"}).trim();
+        expect(result).toMatch(/^[0-9a-f-]{36}$/);
+        await expect.poll(async()=>{
+          const response=await guest.request.get('/api/v1/bookings/'+result);
+          return (await response.json()).state;
+        },{intervals:[2000,5000],timeout:330000}).toBe('NO_SHOW');
+        await guest.reload();
+        await expect(guest.getByRole('heading',{name:'Missed arrival'})).toBeVisible();
+        const charge=(await guest.getByText(/Retained charge ₹/).innerText()).split('₹')[1];
+        await page.getByRole('button',{name:/No-shows/}).click();
+        await expect(page.locator('.stay')).toContainText('First night ₹'+charge);
+        await fits(page);
+        await button(page,'Record payment').click();
+        await expect(button(page,'Confirm payment')).toBeDisabled();
+        await page.getByLabel('I received').check();
+        await button(page,'Confirm payment').click();
+        await expect(page.getByText(/payment recorded\. Receipt/)).toBeVisible();
+        await expect(page.locator('.stay')).toContainText('Paid at desk');
+        await expect(button(page,'Record payment')).toHaveCount(0);
+        await guest.reload();
+        await expect(guest.getByText('First-night payment received at the hotel.')).toBeVisible();
+        await guest.close();
+        return;
+      }
       await button(page,'Check in').click();
       const panel=page.getByRole('dialog');
       const confirm=button(page,'Confirm check-in');

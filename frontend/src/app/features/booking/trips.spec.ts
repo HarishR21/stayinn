@@ -130,6 +130,22 @@ describe('My Trips',()=>{
     expect(dialog.querySelector('input').checked).toBe(false);
   });
 
+  it('distinguishes no-show refunds from earlier adjustments and confirms desk collection',async()=>{
+    const api=setup();
+    const missed={...trip,state:'NO_SHOW',canCancel:false,amountDue:'0.00',retainedCharge:'5600.00'};
+    api.getBooking.mockReturnValue(of({...missed,method:'ONLINE'}));
+    api.paymentHistory.mockReturnValue(of([{paymentId:'pay_one',amount:'11200.00',status:'CAPTURED',
+      refunds:[{refundId:'r',amount:'5600.00',status:'REQUESTED',reason:'NO_SHOW'}]}]));
+    const f=TestBed.createComponent(TripDetail);
+    await f.whenStable();
+    expect(f.nativeElement.textContent).toContain('Missed arrival refund');
+    expect(f.nativeElement.textContent).toContain('23:59');
+    api.getBooking.mockReturnValue(of({...missed,method:'PAY_AT_HOTEL'}));
+    await f.componentInstance.load();
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('First-night payment received');
+  });
+
   it('renders each payment once with independent failed and processed refunds',async()=>{
     const api=setup();
     api.getBooking.mockReturnValue(of({...trip,state:'CANCELLED',method:'ONLINE',canCancel:false,
