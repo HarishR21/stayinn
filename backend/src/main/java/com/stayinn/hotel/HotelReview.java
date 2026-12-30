@@ -43,7 +43,7 @@ public class HotelReview {
     private static final String SOURCE="""
          from hotel h join partner_profile p on p.account_id=h.owner_id join city c on c.id=h.city_id
          left join lateral (
-           select reason,occurred_at from hotel_history where hotel_id=h.id and action<>'HOTEL_EDITED'
+           select reason,occurred_at from hotel_history where hotel_id=h.id and action not in ('HOTEL_EDITED','INVENTORY_EDITED')
            order by version desc limit 1
          ) last on true
          where (:admin or h.owner_id=:actor)
