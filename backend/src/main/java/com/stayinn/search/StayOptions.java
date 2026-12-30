@@ -2,6 +2,8 @@ package com.stayinn.search;
 
 import com.stayinn.search.SearchInventory.Offer;
 import java.time.LocalDate;
+import java.math.BigDecimal;
+import com.stayinn.pricing.StayPricing;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -12,7 +14,22 @@ class StayOptions {
     private final PublicHotel hotels;
     private final SearchInventory inventory;
 
-    record RoomOption(UUID roomTypeId,String name,List<String> amenities,String totalPrice,String gst) {}
+    record NightPrice(LocalDate date,String base,String override,String weekend,String surcharge,
+                      String reduction,String subtotal,String discount,String net,int gstPercent,String gst,String total) {
+        static NightPrice of(SearchInventory.Stock stock,BigDecimal base,StayPricing.Night line) {
+            return new NightPrice(stock.stayDate(),base.toPlainString(),stock.price()==null?null:stock.price().toPlainString(),
+                exact(line.weekend()),exact(line.surcharge()),exact(line.reduction()),exact(line.subtotal()),
+                exact(line.discount()),line.net().toPlainString(),line.gstPercent(),line.gst().toPlainString(),
+                line.total().toPlainString());
+        }
+
+        private static String exact(BigDecimal value) {
+            var stripped=value.stripTrailingZeros();
+            return stripped.setScale(Math.max(2,stripped.scale())).toPlainString();
+        }
+    }
+
+    record RoomOption(UUID roomTypeId,String name,List<String> amenities,String totalPrice,String gst,List<NightPrice> nights) {}
     record RoomChoices(int room,UUID selected,List<RoomOption> options) {}
     record Snapshot(Criteria criteria,List<Offer> offers) {}
 
@@ -26,7 +43,7 @@ class StayOptions {
 
     static RoomOption option(Offer offer) {
         return new RoomOption(offer.type().id(),offer.type().name(),offer.amenities(),
-            offer.total().toPlainString(),offer.gst().toPlainString());
+            offer.total().toPlainString(),offer.gst().toPlainString(),offer.nights());
     }
 
     // Keep the largest still-feasible subset of explicit choices. Never fill an empty slot.

@@ -21,7 +21,7 @@ class SearchInventory {
     record Type(UUID id,UUID hotelId,String name,int maxOccupancy,int maxAdults,int maxChildren,BigDecimal basePrice) {}
     record Feature(UUID target,UUID id,String name) {}
     record Stock(UUID typeId,LocalDate stayDate,int sellable,int held,int sold,BigDecimal price) {}
-    record Offer(Type type,int available,BigDecimal total,BigDecimal gst,List<String> amenities) {}
+    record Offer(Type type,int available,BigDecimal total,BigDecimal gst,List<String> amenities,List<StayOptions.NightPrice> nights) {}
     record Candidate(Property hotel,List<String> amenities,List<Offer> offers) {}
 
     List<Candidate> load(Criteria q) {
@@ -82,14 +82,17 @@ class SearchInventory {
             if (!free.containsKey(type.id)) continue;
             var total = BigDecimal.ZERO;
             var tax = BigDecimal.ZERO;
+            var breakdown = new ArrayList<StayOptions.NightPrice>();
             for (var n : stock.get(type.id)) {
                 var line = StayPricing.calculate(dates.get(type.hotelId),q.arrival(),n.stayDate,type.basePrice,
                     n.price,n.sellable,n.sold,BigDecimal.ZERO);
                 total = total.add(line.total());
                 tax = tax.add(line.gst());
+                if (hotelId!=null) breakdown.add(StayOptions.NightPrice.of(n,type.basePrice,line));
             }
+            breakdown.sort(Comparator.comparing(StayOptions.NightPrice::date));
             offers.computeIfAbsent(type.hotelId,k -> new ArrayList<>())
-                .add(new Offer(type,free.get(type.id),total,tax,names(features,type.id)));
+                .add(new Offer(type,free.get(type.id),total,tax,names(features,type.id),breakdown));
         }
         return hotels.stream().filter(h -> offers.containsKey(h.id))
             .map(h -> new Candidate(h,names(features,h.id),offers.get(h.id))).toList();

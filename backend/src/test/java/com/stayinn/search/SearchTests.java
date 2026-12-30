@@ -39,7 +39,7 @@ class SearchTests {
 
     Offer offer(String name,int adults,int available) {
         return new Offer(new Type(UUID.randomUUID(),city,name,8,adults,4,BigDecimal.TEN),
-            available,BigDecimal.TEN,BigDecimal.ONE,List.of());
+            available,BigDecimal.TEN,BigDecimal.ONE,List.of(),List.of());
     }
 
     @Test void avoidsGreedyMismatchAndResolvesEqualPrices() {
