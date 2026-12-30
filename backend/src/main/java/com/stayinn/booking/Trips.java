@@ -32,7 +32,7 @@ public class Trips {
         return new Trip(rs.getObject("booking_id",UUID.class),rs.getString("reference"),rs.getString("hotel_name"),
             rs.getObject("arrival",LocalDate.class),rs.getObject("departure",LocalDate.class),state,
             rs.getString("total"),rs.getString("due"),rs.getString("method"),rs.getTimestamp("created_at").toInstant(),
-            expires==null?null:expires.toInstant(),state.equals("CONFIRMED")&&clock.instant().isBefore(rs.getTimestamp("no_show_at").toInstant()),
+            expires==null?null:expires.toInstant(),(state.equals("PENDING_PAYMENT")&&clock.instant().isBefore(expires.toInstant()))||state.equals("CONFIRMED")&&clock.instant().isBefore(rs.getTimestamp("no_show_at").toInstant()),
             rs.getString("email"),json.readValue(rs.getString("request_body"),BookingInput.class),
             json.readValue(rs.getString("quote"),StayQuote.class));
     }

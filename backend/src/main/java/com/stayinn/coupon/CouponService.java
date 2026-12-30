@@ -81,13 +81,23 @@ public class CouponService {
     }
 
     @Transactional(propagation=Propagation.MANDATORY)
-    public void consume(UUID booking,UUID guest,Coupon locked,java.math.BigDecimal subtotal,int nights) {
+    public void allocate(UUID booking,UUID guest,Coupon locked,java.time.Instant deadline,java.math.BigDecimal subtotal,int nights) {
         var current=forBooking(locked.code);
         long personal=db.sql("select count(*) from coupon_use where coupon_id=? and guest_id=? and state<>'RELEASED'")
             .params(current.id,guest).query(Long.class).single();
         current.terms.check(clock.instant(),subtotal,nights,current.reserved+current.consumed,personal);
-        db.sql("insert into coupon_use(booking_id,coupon_id,guest_id,state) values (?,?,?,'CONSUMED')")
-            .params(booking,current.id,guest).update();
+        db.sql("insert into coupon_use(booking_id,coupon_id,guest_id,state,expires_at) values (?,?,?,?,?)")
+            .params(booking,current.id,guest,deadline==null?"CONSUMED":"RESERVED",deadline==null?null:stamp(deadline)).update();
+    }
+
+    public void lockReservation(UUID booking) {
+        db.sql("select id from coupon where id in (select coupon_id from coupon_use where booking_id=?) for update")
+            .param(booking).query(UUID.class).list();
+    }
+
+    public void settleReservation(UUID booking,boolean paid) {
+        db.sql("update coupon_use set state=? where booking_id=? and state='RESERVED'")
+            .params(paid?"CONSUMED":"RELEASED",booking).update();
     }
 
     private Coupon read(UUID id,Instant now) {

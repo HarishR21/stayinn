@@ -40,6 +40,15 @@ describe('Guest checkout',()=>{
     expect(c.details()).toEqual(expect.objectContaining({occupants:['Two'],requests:'Quiet',method:'PAY_AT_HOTEL'}));
   });
 
+  it('reserves long stays online and supports a shorter online selection',async()=>{
+    const {c,f}=await setup();
+    c.form.patchValue({consent:true,online:true});
+    expect(c.details()?.method).toBe('ONLINE');
+    c.form.patchValue({online:false});
+    f.componentRef.setInput('stay',{...stay,checkOut:'2027-01-05'});
+    expect(c.details()?.method).toBe('ONLINE');
+  });
+
   it('permits a fully discounted longer stay and handles profile failure',async()=>{
     const {c,f,auth}=await setup();
     f.componentRef.setInput('stay',{...stay,checkOut:'2027-01-05'});

@@ -23,11 +23,11 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, inventory, discovery, pricing, coupons, desk and zero-due bookings, My Trips, cancellation and no-shows verified locally | Online payments, trip changes, desk operations, other features, seed and hosting pending. |
+| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, inventory, discovery, pricing, coupons, online, desk and zero-due bookings, My Trips, cancellation and no-shows verified locally | Extended refund settlement, trip changes, desk operations, other features, seed and hosting pending. |
 
 ## Implementation queue
 
-**Next** EP-06 merged in 61f8736. Harish R merges fix/ep06-bookings-and-coupons into development before creating feature/ep07-payments-and-trip-changes. Discuss US07-01 Online payment and expiry before editing.
+**Next** Discuss US07-02 Refund settlement on feature/ep07-payments-and-trip-changes before editing. EP-07 remains open.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -47,7 +47,8 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US05-02 | Done | TC-US05-02 and combined EP-05 journeys passed locally. See SES-034 and dependent checks below. |
 | US06-01 | Done | TC-US06-01 passed locally. See SES-035 and dependent booking checks below. |
 | US06-02 | Done | TC-US06-02 and both EP-06 journeys passed locally. See SES-036, SES-037 and the remaining payment and front-desk checks below. |
-| US07-01 through US10-02 | Planned | Follow the backlog in order. |
+| US07-01 | Done | See SES-039 for provider verification and post-restart results. |
+| US07-02 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
@@ -213,3 +214,21 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - bookingLastCouponAcrossIndependentHotels checks AC-BKG-11 and AC-CPN-03/05 with two owners and compares the entire booked stay after deactivation. bookingDeskAndOwnership and bookingVersusPartnerDeactivation cover AC-AUT-04. bookingUnpaidWeekendNoShow confirms INR 22,688.28 total and INR 9,281.88 due after a repeated no-show call (AC-NSH-02).
 - Maven clean verify passed 126/126 with PostgreSQL. scripts/Measure-BackendCoverage.ps1 reported 2307/2382 overall (96.85%) and 1974/2008 business lines (98.31%). Angular passed 92/92 with 94.5% line coverage. API generation, drift check against the clean export, production build, Compose rebuild and four HTTPS smoke checks passed.
 - Playwright passed 8 regular and 5 isolated journeys across runs. TC-US03-03 timed out waiting 20 seconds for Pending Approval. PostgreSQL confirmed the interrupted Bay View 5b42ae61 fixture remains pending on the isolated stack. Both hotel.spec.ts journeys passed on rerun without timeout changes. Both TC-US06 journeys passed. PostgreSQL confirmed all four new desk and zero-due room snapshots retained limits of 8/8/4 after cancellation, with all rooms released and zero due. Keep the EP-03/04 real-image boundaries and EP-05 search burst for release.
+
+### US07-01 Online payment and expiry · 2026-12-30 · Harish R
+
+- Branch feature/ep07-payments-and-trip-changes from 64d300f. See DEC-265/266, Flyway V17, backend booking/, frontend/src/app/features/booking/ and frontend/e2e/coupons.spec.ts. T01 through T21 from 4972625 through b3abd3f. The master stays unchanged.
+- backend/mvnw.cmd -B -o -ntp "-Djacoco.append=false" verify passed 135/135 with PostgreSQL. scripts/Measure-BackendCoverage.ps1 measured 2487/2593 overall (95.91%) and 2147/2212 business lines (97.06%). RazorpayTests checks signature binding, test keys and exact paise. HotelTests.onlineApiOwnershipAndProviderFailures covers API-PAY-01 through 03, role, ownership, CSRF, mismatch and failure paths.
+- HotelTests.onlineRetryAndPrepaidCancellation, onlineCancelBeforeCapture, onlineExpiryRacesCaptureAndRecovery and onlineExpiryAndCancelReleaseOnlyOnce exercise AC-BKG-08, AC-CPN-04, AC-PAY-01/02 and AC-JOB-01 for original holds. bookingAllTripGroupsAndZeroCancellation covers AC-BKG-10. onlineNoShowAndBrowserRecovery covers AC-NSH-01 with INR 13,406.40 refundable from INR 22,688.28. Provider outcomes in these integration tests are simulated. US07-02 owns multi-portion settlement and US07-03 owns change holds.
+- Angular npm.cmd test -- --watch=false --coverage with VITEST_MAX_WORKERS=2 and NG_BUILD_MAX_WORKERS=2 passed 97/97, 2608/2774 lines (94.01%). See checkout.spec.ts, payments.spec.ts and trips.spec.ts. npm.cmd run build passed. BackendApplicationTests exported OpenAPI and npm.cmd run api:generate regenerated the Angular client.
+- Isolated Chromium with STAYINN_COUPON_TEST, STAYINN_BOOKING_TEST and STAYINN_PAYMENT_TEST passed 3/3. TC-US07-01 checked the online booking, original hold after reload, responsive widths, zero-charge cancellation and restored availability. Provider mode checked separately. Real-image boundaries and the search burst remain release checks.
+
+- T22 56f4df3. T23 incomplete before system restart. The first STAYINN_RAZORPAY_TEST=1 run returned HTTP 502 at API-PAY-01. Windows authenticated to Razorpay Test Mode and a standalone Java test order returned HTTP 200. No payment was submitted. The isolated Java probe was interrupted by Docker recovery. Verify Checkout.js, capture and refund after recovery. Do not infer provider settlement from mocked results.
+- Regular Chromium with STAYINN_RESTART_CHECK=1 passed 5, failed 3, skipped 6 gated tests after ERR-033. Rerun regular tests, isolated provider mode, npm.cmd run api:check independently, HTTPS and restart persistence. Check payment/refund state across restart. No WSL-wide shutdown was issued. Harish R will reboot.
+
+### US07-01 verification complete · Harish R · 2026-12-30
+
+- SES-039 closes the SES-038 checkpoint. T25 db8b45d and T26 6e1cc84 on feature/ep07-payments-and-trip-changes. See ERR-034, RazorpayGateway, Refunds and frontend/e2e/coupons.spec.ts. The system reboot resolved ERR-033 and the earlier test-order 502 did not recur.
+- Maven offline verify with jacoco.append=false passed 136/136. Measure-BackendCoverage.ps1 reported 2499/2607 overall (95.86%) and 2158/2226 business lines (96.95%). After tightening AC-PAY-02 to INR 5,000.00, HotelTests.onlineExpiryRacesCaptureAndRecovery and onlineRefundRejectionAndRetry passed 2/2 separately. npm.cmd run api:check passed on the final export. Angular 97/97 and production build from SES-038 remain applicable.
+- Regular npx.cmd playwright test e2e --workers=1 with STAYINN_RESTART_CHECK=1 passed 8/8 enabled tests with six gated skips. Both restart checks passed. All four HTTPS routes returned 200 after applying the corrected image. Isolated e2e/coupons.spec.ts passed 4/4 with coupon, booking, payment, Razorpay and capture flags. TC-US07-01 exercised the test checkout modal, signed verification, paid cancellation, release, full refund and reload. With STAYINN_RECONCILE_TEST=1, blocking verification recovered a confirmed INR 22,178.46 stay through the worker in 2.9 minutes.
+- Razorpay Test Mode reported one matching processed INR 20,162.24 refund for each of three cancelled test stays. Restarting the isolated backend preserved the three completed refunds, zero remaining commitments for those cancellations, two commitments for the recovered stay and one confirmation per booking. Stopped isolated services without removing volumes. All five regular services healthy. No real money moved.

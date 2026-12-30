@@ -16,12 +16,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class Cancellation {
     private final JdbcClient db;
     private final Clock clock;
+    private final Refunds refunds;
+    private final PaymentHolds holds;
     private final BookingInventory inventory;
     private final ApplicationEventPublisher events;
 
     record Stay(UUID bookingId,UUID guestId,UUID hotelId,UUID ownerId,String reference,String state,int version,
                 LocalDate arrival,String zone,Instant noShowAt,BigDecimal firstTotal,BigDecimal firstNet,
-                BigDecimal commissionRate,BigDecimal due) {}
+                BigDecimal commissionRate,BigDecimal due,BigDecimal paid) {}
     public record Preview(UUID previewId,Instant expiresAt,String retained,String refund,String amountDue) {}
     record Amounts(BigDecimal retained,BigDecimal net,BigDecimal due,BigDecimal refund) {}
 
@@ -45,6 +47,10 @@ public class Cancellation {
                 and expires_at>? and retained=? and due=? and accepted_at is null
             """).params(Timestamp.from(now),token,id,stay.version,Timestamp.from(now),amounts.retained,stay.due).update();
         if(valid!=1) throw new AuthFailure(409,"PREVIEW_STALE");
+        if(stay.state.equals("PENDING_PAYMENT")) {
+            holds.finish(holds.lock(guest,id),"CANCELLED");
+            return;
+        }
         finish(stay,amounts,now,false);
     }
 
@@ -56,6 +62,7 @@ public class Cancellation {
             update booked_stay set state=?,version=version+1,retained_net=?,commission=?,payout=?,due=?
             where booking_id=?
             """).params(state,amounts.net,commission,amounts.net.subtract(commission),amounts.due,stay.bookingId).update();
+        refunds.request(stay.bookingId,null,amounts.refund,state);
         events.publishEvent(new BookingService.Changed(stay.bookingId,stay.guestId,stay.ownerId,stay.reference,
             stay.version+1,stay.state,state,missed?"ARRIVAL_CUTOFF":"GUEST_CANCEL",now));
     }
@@ -65,22 +72,28 @@ public class Cancellation {
         var stay=lock(guest,id);
         var now=clock.instant();
         if(!stay.state.equals("CONFIRMED") || now.isBefore(stay.noShowAt)) return;
-        finish(stay,new Amounts(stay.firstTotal,stay.firstNet,stay.firstTotal,BigDecimal.ZERO),now,true);
+        var zero=BigDecimal.ZERO.setScale(2);
+        finish(stay,new Amounts(stay.firstTotal,stay.firstNet,stay.firstTotal.subtract(stay.paid).max(zero),
+            stay.paid.subtract(stay.firstTotal).max(zero)),now,true);
     }
 
     private Stay lock(UUID guest,UUID id) {
         return db.sql("""
             select s.booking_id,b.guest_id,s.hotel_id,h.owner_id,b.reference,s.state,s.version,s.arrival,
-                s.zone,s.no_show_at,s.first_total,s.first_net,s.commission_rate,s.due
+                s.zone,s.no_show_at,s.first_total,s.first_net,s.commission_rate,s.due,coalesce((select amount from payment_receipt where booking_id=s.booking_id and applied),0.00) paid
             from booked_stay s join booking b on s.booking_id=b.id join hotel h on h.id=s.hotel_id
             where s.booking_id=? and b.guest_id=? for update of s
             """).params(id,guest).query(Stay.class).optional().orElseThrow(()->new AuthFailure(404,"RESOURCE_NOT_FOUND"));
     }
 
     private Amounts assess(Stay stay,Instant now) {
+        if(stay.state.equals("PENDING_PAYMENT")) {
+            var zero=BigDecimal.ZERO.setScale(2);
+            return new Amounts(zero,zero,zero,zero);
+        }
         if(!stay.state.equals("CONFIRMED") || !now.isBefore(stay.noShowAt)) throw new AuthFailure(409,"INVALID_TRANSITION");
         var noon=stay.arrival.atTime(12,0).atZone(ZoneId.of(stay.zone)).toInstant();
-        return calculate(now,noon,stay.firstTotal,stay.firstNet,BigDecimal.ZERO.setScale(2));
+        return calculate(now,noon,stay.firstTotal,stay.firstNet,stay.paid);
     }
 
     @Transactional

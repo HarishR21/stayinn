@@ -21,6 +21,12 @@ import { BookingInput } from '../model/bookingInput';
 // @ts-ignore
 import { CancelStay } from '../model/cancelStay';
 // @ts-ignore
+import { CheckoutOrder } from '../model/checkoutOrder';
+// @ts-ignore
+import { Evidence } from '../model/evidence';
+// @ts-ignore
+import { PaymentEntry } from '../model/paymentEntry';
+// @ts-ignore
 import { Preview } from '../model/preview';
 // @ts-ignore
 import { Trip } from '../model/trip';
@@ -115,7 +121,7 @@ export class BookingsService extends BaseService {
 
     /**
      * API-BKG-01 Confirm an accepted selection
-     * Send the quote ID, ordered rooms, guest details and consent. PAY_AT_HOTEL up to three nights or ZERO_DUE. Retry unchanged with the same UUID. Changed prices, overlap, lost capacity or conflicting key return 409.
+     * Send the quote ID, ordered rooms, guest details and consent. ONLINE holds for ten minutes, PAY_AT_HOTEL up to three nights or ZERO_DUE. Retry unchanged with the same UUID. Changed prices, overlap, lost capacity or conflicting key return 409.
      * @endpoint post /api/v1/bookings
      * @param idempotencyKey
      * @param bookingInput
@@ -306,6 +312,61 @@ export class BookingsService extends BaseService {
     }
 
     /**
+     * API-PAY-03 Read own payment attempts and linked refunds
+     * @endpoint get /api/v1/bookings/{bookingId}/payments
+     * @param bookingId
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public paymentHistory(bookingId: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<Array<PaymentEntry>>;
+    public paymentHistory(bookingId: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Array<PaymentEntry>>>;
+    public paymentHistory(bookingId: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Array<PaymentEntry>>>;
+    public paymentHistory(bookingId: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (bookingId === null || bookingId === undefined) {
+            throw new Error('Required parameter bookingId was null or undefined when calling paymentHistory.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/bookings/${this.configuration.encodeParam({name: "bookingId", value: bookingId, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: "uuid"})}/payments`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<Array<PaymentEntry>>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
      * API-CAN-01 Preview whole-stay cancellation
      * Returns the charge, refund and due amount. Valid for five minutes subject to the arrival cutoff and unchanged settlement.
      * @endpoint get /api/v1/bookings/{bookingId}/cancellation-preview
@@ -351,6 +412,130 @@ export class BookingsService extends BaseService {
         return this.httpClient.request<Preview>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * API-PAY-01 Start a Razorpay test order for an unexpired owned hold
+     * @endpoint post /api/v1/bookings/{bookingId}/payment-attempts
+     * @param bookingId
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public startPayment(bookingId: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<CheckoutOrder>;
+    public startPayment(bookingId: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<CheckoutOrder>>;
+    public startPayment(bookingId: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<CheckoutOrder>>;
+    public startPayment(bookingId: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (bookingId === null || bookingId === undefined) {
+            throw new Error('Required parameter bookingId was null or undefined when calling startPayment.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/bookings/${this.configuration.encodeParam({name: "bookingId", value: bookingId, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: "uuid"})}/payment-attempts`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<CheckoutOrder>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * API-PAY-02 Verify signed checkout evidence and fetch provider capture status
+     * @endpoint post /api/v1/payment-attempts/{attemptId}/verify
+     * @param attemptId
+     * @param evidence
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public verifyPayment(attemptId: string, evidence: Evidence, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<Trip>;
+    public verifyPayment(attemptId: string, evidence: Evidence, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Trip>>;
+    public verifyPayment(attemptId: string, evidence: Evidence, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Trip>>;
+    public verifyPayment(attemptId: string, evidence: Evidence, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (attemptId === null || attemptId === undefined) {
+            throw new Error('Required parameter attemptId was null or undefined when calling verifyPayment.');
+        }
+        if (evidence === null || evidence === undefined) {
+            throw new Error('Required parameter evidence was null or undefined when calling verifyPayment.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/payment-attempts/${this.configuration.encodeParam({name: "attemptId", value: attemptId, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: "uuid"})}/verify`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<Trip>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: evidence,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

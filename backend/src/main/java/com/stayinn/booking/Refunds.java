@@ -1,0 +1,109 @@
+package com.stayinn.booking;
+
+import com.stayinn.notification.Outbox;
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.JsonNode;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class Refunds {
+    private final JdbcClient db;
+    private final Clock clock;
+    private final TransactionTemplate tx;
+    private final RazorpayGateway gateway;
+    private final Outbox outbox;
+
+    private Timestamp now() { return Timestamp.from(clock.instant()); }
+
+    void request(UUID booking,String payment,BigDecimal amount,String reason) {
+        if(amount.signum()==0) return;
+        var id=UUID.randomUUID();
+        var time=now();
+        int rows=db.sql("""
+            insert into payment_refund(id,payment_id,amount,reason,status,created_at,updated_at)
+            select ?,payment_id,?,?,'REQUESTED',?,? from payment_receipt
+            where booking_id=? and amount>=? and ((cast(? as text) is null and applied) or payment_id=?)
+            """).params(id,amount,reason,time,time,booking,amount,payment,payment).update();
+        if(rows!=1) throw new IllegalStateException("Missing source payment");
+        notify(booking,"INITIATED");
+    }
+
+    private void notify(UUID booking,String state) {
+        var recipients=new ArrayList<>(db.sql("select guest_id from booking where id=?").param(booking).query(UUID.class).list());
+        if(state.equals("FAILED")) recipients.addAll(db.sql("select id from account where role='ADMIN' and status='ACTIVE'")
+            .query(UUID.class).list());
+        outbox.enqueue("REFUND_"+state,booking,"Refund "+state.toLowerCase(Locale.ROOT),
+            "Refund status changed to "+state+".",recipients);
+    }
+
+    record Item(UUID id,UUID bookingId,String paymentId,BigDecimal amount,String status,String providerId) {}
+
+    @Scheduled(cron="${stayinn.refunds.cron:*/5 * * * * *}",zone="UTC")
+    public void dispatch() {
+        var items=db.sql("""
+            select r.id,p.booking_id,r.payment_id,r.amount,r.status,r.provider_id from payment_refund r
+            join payment_receipt p using(payment_id)
+            where r.status='REQUESTED' or (r.status in ('SUBMITTING','PENDING','FAILED') and r.updated_at<=?)
+            order by r.updated_at limit 30
+            """).param(Timestamp.from(clock.instant().minusSeconds(300))).query(Item.class).list();
+        for(var item:items) {
+            try { send(item); }
+            catch(RuntimeException ex) { log.warn("Refund reconciliation deferred for {}",item.id); }
+        }
+    }
+
+    private void send(Item item) {
+        // Claim before HTTP. Reconcile first, then retry only a missing refund with the original key.
+        boolean first=item.status.equals("REQUESTED");
+        if(db.sql("""
+            update payment_refund set status=case when status='REQUESTED' then 'SUBMITTING' else status end,
+                updated_at=? where id=? and status=? and (status='REQUESTED' or updated_at<=?)
+            """).params(now(),item.id,item.status,Timestamp.from(clock.instant().minusSeconds(300))).update()!=1) return;
+        if(!first) {
+            var existing=gateway.refunds(item.paymentId);
+            if(!existing.isArray()) return;
+            for(var result:existing) apply(item,result);
+            if(!existing.isEmpty() || item.providerId!=null) return;
+        }
+        try {
+            apply(item,gateway.refund(item.paymentId,item.id,item.amount));
+        } catch(RazorpayGateway.RefundRejected ex) {
+            tx.executeWithoutResult(s->{
+                int changed=db.sql("""
+                    update payment_refund set status='FAILED',failure='REQUEST_REJECTED',updated_at=?
+                    where id=? and status='SUBMITTING' and provider_id is null
+                    """).params(now(),item.id).update();
+                if(changed==1) notify(item.bookingId,"FAILED");
+            });
+        }
+    }
+
+    private void apply(Item item,JsonNode result) {
+        var provider=result.path("id").asString("");
+        if(!provider.matches("rfnd_[A-Za-z0-9]+") || !item.paymentId.equals(result.path("payment_id").asString(""))
+            || !item.id.toString().equals(result.path("receipt").asString(""))
+            || !RazorpayGateway.matches(result,item.amount)) return;
+        var status=switch(result.path("status").asString("")) {
+            case "processed" -> "PROCESSED";
+            case "failed" -> "FAILED";
+            default -> "PENDING";
+        };
+        tx.executeWithoutResult(s->{
+            int changed=db.sql("""
+                update payment_refund set provider_id=?,status=?,failure=?,updated_at=?
+                where id=? and status<>'PROCESSED' and status<>? and (provider_id is null or provider_id=?)
+                """).params(provider,status,status.equals("FAILED")?"PROVIDER_FAILED":null,now(),item.id,status,provider).update();
+            if(changed==1 && !status.equals("PENDING")) notify(item.bookingId,status.equals("FAILED")?"FAILED":"COMPLETED");
+        });
+    }
+}

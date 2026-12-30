@@ -35,7 +35,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(properties={"RAZORPAY_KEY_ID=rzp_test_fixture","RAZORPAY_KEY_SECRET=fixture","stayinn.payments.cron=-"})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class HotelTests {
@@ -538,6 +538,211 @@ class HotelTests {
         return UUID.fromString(json.readTree(response.getContentAsString()).get("bookingId").asString());
     }
 
+    @MockitoBean com.stayinn.booking.RazorpayGateway gateway;
+    @Autowired com.stayinn.booking.Payments payments;
+    @Autowired com.stayinn.booking.PaymentHolds holds;
+    @Autowired com.stayinn.booking.Refunds refunds;
+
+    UUID pending(Map<String,Object> body) throws Exception {
+        body.put("method","ONLINE");
+        var response=reserve(customer,UUID.randomUUID(),body).andExpect(status().isCreated())
+            .andExpect(jsonPath("$.state").value("PENDING_PAYMENT")).andReturn().getResponse();
+        return UUID.fromString(json.readTree(response.getContentAsString()).get("bookingId").asString());
+    }
+
+    com.stayinn.booking.Payments.CheckoutOrder attempt(UUID id,String status) {
+        var suffix=UUID.randomUUID().toString().replace("-","");
+        var order="order_"+suffix;
+        when(gateway.order(any(),any())).thenReturn(order);
+        var result=payments.start(buyer,id);
+        when(gateway.payments(order)).thenReturn(json.valueToTree(List.of(Map.of("id","pay_"+suffix,
+            "order_id",order,"amount",result.amountPaise(),"currency","INR","status",status))));
+        return result;
+    }
+
+    void receive(com.stayinn.booking.Payments.CheckoutOrder order) {
+        payments.verify(buyer,order.attemptId(),new com.stayinn.booking.Payments.Evidence(order.orderId(),
+            order.orderId().replace("order_","pay_"),"0".repeat(64)));
+    }
+
+    @Test void onlineRetryAndPrepaidCancellation() throws Exception {
+        setupBooking();
+        var id=pending(checkout(arrival,4,offer(1,1,"100")));
+        var trip=trips.detail(buyer,id);
+        assertEquals(trip.createdAt().plusSeconds(600),trip.expiresAt());
+        assertEquals(4,count("select sum(held) from nightly_inventory where type_id=?",unit));
+        assertThrows(AuthFailure.class,()->payments.start(UUID.randomUUID(),id));
+        time=Clock.fixed(trip.expiresAt().minusSeconds(60),ZoneOffset.UTC);
+        receive(attempt(id,"failed"));
+        assertEquals(trip.expiresAt(),trips.detail(buyer,id).expiresAt());
+        assertEquals(1,count("select count(*) from coupon_use where booking_id=? and state='RESERVED'",id));
+        time=Clock.fixed(trip.expiresAt().minusSeconds(1),ZoneOffset.UTC);
+        var paid=attempt(id,"captured");
+        receive(paid);
+        receive(paid);
+        assertEquals("CONFIRMED",trips.detail(buyer,id).state());
+        assertEquals(4,count("select sum(sold) from nightly_inventory where type_id=?",unit));
+        assertEquals(0,count("select sum(held) from nightly_inventory where type_id=?",unit));
+        var preview=cancellation.preview(buyer,id);
+        assertEquals(trip.totalPrice(),preview.refund());
+        cancellation.cancel(buyer,id,preview.previewId());
+        cancellation.cancel(buyer,id,preview.previewId());
+        assertEquals(1,count("select count(*) from coupon_use where booking_id=? and state='CONSUMED'",id));
+        assertEquals(1,payments.history(id).stream().filter(p->preview.refund().equals(p.refundAmount())).count());
+        assertEquals(0,count("select sum(sold) from nightly_inventory where type_id=?",unit));
+    }
+
+    @Test void onlineCancelBeforeCapture() throws Exception {
+        setupBooking();
+        var id=pending(checkout(arrival,1,offer(1,1,"100")));
+        var order=attempt(id,"captured");
+        var preview=cancellation.preview(buyer,id);
+        assertEquals("0.00",preview.retained());
+        cancellation.cancel(buyer,id,preview.previewId());
+        receive(order);
+        receive(order);
+        assertEquals("CANCELLED",trips.detail(buyer,id).state());
+        assertEquals(1,count("select count(*) from coupon_use where booking_id=? and state='RELEASED'",id));
+        assertEquals("REQUESTED",payments.history(id).getFirst().refundStatus());
+        assertEquals(0,count("select sum(held+sold) from nightly_inventory where type_id=?",unit));
+    }
+
+    @Test void onlineRefundRejectionAndRetry() throws Exception {
+        setupBooking();
+        var id=pending(checkout(arrival,2,null));
+        var order=attempt(id,"captured");
+        receive(order);
+        cancellation.cancel(buyer,id,cancellation.preview(buyer,id).previewId());
+        var item=payments.history(id).getFirst();
+        var amount=new java.math.BigDecimal(item.refundAmount());
+        var result=json.valueToTree(Map.of("id","rfnd_"+item.paymentId().substring(4),"payment_id",item.paymentId(),
+            "receipt",item.refundId().toString(),"currency","INR","amount",order.amountPaise(),"status","processed"));
+        when(gateway.refund(item.paymentId(),item.refundId(),amount))
+            .thenThrow(new com.stayinn.booking.RazorpayGateway.RefundRejected()).thenReturn(result);
+        when(gateway.refunds(item.paymentId())).thenReturn(json.createArrayNode());
+        refunds.dispatch();
+        assertEquals("FAILED",payments.history(id).getFirst().refundStatus());
+        assertEquals("CANCELLED",trips.detail(buyer,id).state());
+        assertEquals(0,count("select sum(held+sold) from nightly_inventory where type_id=?",unit));
+        refunds.dispatch();
+        verify(gateway,times(1)).refund(item.paymentId(),item.refundId(),amount);
+        time=Clock.offset(time,Duration.ofMinutes(6));
+        refunds.dispatch();
+        refunds.dispatch();
+        verify(gateway,times(1)).refunds(item.paymentId());
+        verify(gateway,times(2)).refund(item.paymentId(),item.refundId(),amount);
+        assertEquals("PROCESSED",payments.history(id).getFirst().refundStatus());
+        assertEquals(1,count("select count(*) from payment_history where entity_id=? and status='PROCESSED'",item.refundId()));
+    }
+
+    @Test void onlineExpiryRacesCaptureAndRecovery() throws Exception {
+        setupBooking();
+        var id=pending(checkout(arrival,1,offer(1,1,"535.71")));
+        var order=attempt(id,"captured");
+        var trip=trips.detail(buyer,id);
+        assertEquals("5000.00",trip.totalPrice());
+        time=Clock.fixed(trip.expiresAt(),ZoneOffset.UTC);
+        var barrier=new CyclicBarrier(2);
+        try(var pool=Executors.newFixedThreadPool(2)) {
+            var expiry=pool.submit(()->{barrier.await(10,TimeUnit.SECONDS);holds.expireDue(buyer);return true;});
+            var capture=pool.submit(()->{barrier.await(10,TimeUnit.SECONDS);receive(order);return true;});
+            assertTrue(expiry.get()&&capture.get());
+        }
+        holds.expireDue(buyer);
+        receive(order);
+        assertEquals("EXPIRED",trips.detail(buyer,id).state());
+        assertEquals(1,count("select count(*) from booking_history where booking_id=? and actor_type='SYSTEM'",id));
+        assertEquals(1,count("select count(*) from coupon_use where booking_id=? and state='RELEASED'",id));
+        assertEquals(0,count("select sum(held+sold) from nightly_inventory where type_id=?",unit));
+        var item=payments.history(id).getFirst();
+        assertEquals(trip.totalPrice(),item.refundAmount());
+        when(gateway.refund(eq(item.paymentId()),eq(item.refundId()),any())).thenReturn(json.valueToTree(Map.of(
+            "id","rfnd_test","receipt",item.refundId().toString(),"payment_id",item.paymentId(),
+            "amount",order.amountPaise(),"currency","INR","status","processed")));
+        refunds.dispatch();
+        refunds.dispatch();
+        verify(gateway,times(1)).refund(eq(item.paymentId()),eq(item.refundId()),any());
+        assertEquals("PROCESSED",payments.history(id).getFirst().refundStatus());
+    }
+
+    @Test void onlineNoShowAndBrowserRecovery() throws Exception {
+        var zone=ZoneId.of("Asia/Kolkata");
+        var friday=arrival.plusDays(4);
+        time=Clock.fixed(friday.minusDays(2).atTime(12,0).atZone(zone).toInstant(),zone);
+        setupBooking();
+        db.sql("update room_type set base_price=6000 where id=?").param(unit).update();
+        for(long i=1;i<10;i++) inventory.room(owner,property,null,new RoomEdit(i,unit,"10"+i,null,true));
+        int[] sold={9,8,4};
+        for(int i=0;i<sold.length;i++)
+            db.sql("update nightly_inventory set sold=? where type_id=? and stay_date=?")
+                .params(sold[i],unit,friday.plusDays(i)).update();
+        var code=UUID.randomUUID().toString().substring(0,12);
+        coupons.create(admin,code,new com.stayinn.coupon.CouponTerms(
+            com.stayinn.coupon.CouponTerms.Kind.PERCENT,"5","1500",null,null,null,null,1,1),true);
+        var id=pending(checkout(friday,3,code));
+        attempt(id,"captured");
+        payments.sweep();
+        assertEquals("CONFIRMED",trips.detail(buyer,id).state());
+        time=Clock.fixed(friday.atTime(23,59).atZone(zone).toInstant(),zone);
+        cancellation.noShow(buyer,id);
+        time=Clock.offset(time,Duration.ofMinutes(2));
+        cancellation.noShow(buyer,id);
+        assertEquals("NO_SHOW",trips.detail(buyer,id).state());
+        assertEquals("0.00",trips.detail(buyer,id).amountDue());
+        assertEquals("13406.40",payments.history(id).getFirst().refundAmount());
+        assertEquals(1,count("select count(*) from coupon_use where booking_id=? and state='CONSUMED'",id));
+    }
+
+    @Test void onlineApiOwnershipAndProviderFailures() throws Exception {
+        setupBooking();
+        var id=pending(checkout(arrival,1,null));
+        var path=root+"bookings/"+id;
+        var other=login(UUID.randomUUID(),"GUEST","ACTIVE");
+        mvc.perform(get(path+"/payments").cookie(other)).andExpect(status().isNotFound());
+        mvc.perform(post(path+"/payment-attempts").cookie(other).with(csrf())).andExpect(status().isNotFound());
+        mvc.perform(post(path+"/payment-attempts").cookie(partner).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post(path+"/payment-attempts").cookie(customer)).andExpect(status().isForbidden());
+        when(gateway.order(any(),any())).thenThrow(new AuthFailure(502,"GATEWAY_UNAVAILABLE")).thenReturn("order_test");
+        mvc.perform(post(path+"/payment-attempts").cookie(customer).with(csrf())).andExpect(status().isBadGateway());
+        assertEquals("FAILED",payments.history(id).getFirst().status());
+        var response=mvc.perform(post(path+"/payment-attempts").cookie(customer).with(csrf()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.keyId").value("rzp_test_fixture")).andReturn().getResponse();
+        var attempt=json.readTree(response.getContentAsString()).get("attemptId").asString();
+        var evidence=Map.of("paymentId","pay_test","orderId","order_test","signature","0".repeat(64));
+        var verify="payment-attempts/"+attempt+"/verify";
+        change(other,verify,evidence).andExpect(status().isNotFound());
+        change(customer,verify,Map.of("paymentId","pay_test","orderId","order_wrong","signature","x"))
+            .andExpect(status().isBadRequest());
+        when(gateway.payments("order_test")).thenReturn(json.valueToTree(List.of(Map.of("id","pay_test",
+            "order_id","order_test","currency","INR","amount",1,"status","captured"))));
+        change(customer,verify,evidence).andExpect(status().isOk()).andExpect(jsonPath("$.state").value("PENDING_PAYMENT"));
+        mvc.perform(get(path+"/payments").cookie(customer)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(2));
+        assertEquals(0,count("select count(*) from payment_receipt where booking_id=?",id));
+    }
+
+    @Test void onlineExpiryAndCancelReleaseOnlyOnce() throws Exception {
+        setupBooking();
+        var id=pending(checkout(arrival,2,offer(1,1,"25")));
+        var trip=trips.detail(buyer,id);
+        time=Clock.fixed(trip.expiresAt().minusSeconds(1),ZoneOffset.UTC);
+        var token=cancellation.preview(buyer,id).previewId();
+        time=Clock.fixed(trip.expiresAt(),ZoneOffset.UTC);
+        try(var pool=Executors.newFixedThreadPool(3)) {
+            var first=pool.submit(()->holds.expireDue(buyer));
+            var second=pool.submit(()->holds.expireDue(buyer));
+            var cancel=pool.submit(()->{
+                try { cancellation.cancel(buyer,id,token); }
+                catch(AuthFailure ex) { assertEquals(409,ex.status); }
+            });
+            first.get();second.get();cancel.get();
+        }
+        assertEquals("EXPIRED",trips.detail(buyer,id).state());
+        assertEquals(1,count("select count(*) from booking_history where booking_id=? and next_state='EXPIRED'",id));
+        assertEquals(1,count("select count(*) from coupon_use where booking_id=? and state='RELEASED'",id));
+        assertEquals(0,count("select sum(held+sold) from nightly_inventory where type_id=?",unit));
+    }
+
     @Test void bookingDeskAndOwnership() throws Exception {
         setupBooking();
         var body=checkout(arrival,2,null);
@@ -867,7 +1072,7 @@ class HotelTests {
         var groups=Map.of("PENDING_PAYMENT","PENDING","CONFIRMED","UPCOMING","CHECKED_IN","ACTIVE",
             "CHECKED_OUT","PAST","CANCELLED","OTHERS","EXPIRED","OTHERS","NO_SHOW","OTHERS");
         for(var entry:groups.entrySet()){
-            db.sql("update booked_stay set state=? where booking_id=?").params(entry.getKey(),id).update();
+            db.sql("update booked_stay set state=?,method='ONLINE',expires_at=created_at+interval '10 minutes' where booking_id=?").params(entry.getKey(),id).update();
             for(String group:new HashSet<>(groups.values()))
                 assertEquals(group.equals(entry.getValue())?1:0,trips.list(buyer,group,"",0).totalElements());
             if(entry.getKey().equals("CHECKED_IN")) assertThrows(AuthFailure.class,()->cancellation.preview(buyer,id));
@@ -915,7 +1120,7 @@ class HotelTests {
         var noon=arrival.atTime(12,0).atZone(zone).toInstant();
         var cutoff=arrival.atTime(23,59).atZone(zone).toInstant();
         var clock=mock(Clock.class);
-        var service=new com.stayinn.booking.Cancellation(db,clock,
+        var service=new com.stayinn.booking.Cancellation(db,clock,context.getBean(com.stayinn.booking.Refunds.class),context.getBean(com.stayinn.booking.PaymentHolds.class),
             context.getBean(com.stayinn.booking.BookingInventory.class),context);
         bookingTx.executeWithoutResult(tx->{
             when(clock.instant()).thenReturn(noon.minusSeconds(86401));

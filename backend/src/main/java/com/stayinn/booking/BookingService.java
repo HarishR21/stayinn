@@ -17,6 +17,7 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 @RequiredArgsConstructor
 public class BookingService {
+    private final RazorpaySettings settings;
     private final BookingLocks locks;
     private final BookingInventory inventory;
     private final CouponService coupons;
@@ -63,23 +64,28 @@ public class BookingService {
         var commission=Settlement.commission(amounts.net(),hotel.commission());
         var zone=ZoneId.of(hotel.zone());
         var now=clock.instant();
+        boolean online=input.method()==BookingInput.Method.ONLINE;
+        if(online && !settings.enabled()) throw new AuthFailure(409,"PAYMENTS_DISABLED");
+        if(online && amounts.total().compareTo(java.math.BigDecimal.ONE)<0) throw new AuthFailure(400,"PAYMENT_MINIMUM");
+        var deadline=online?now.plusSeconds(600):null;
+        var state=online?"PENDING_PAYMENT":"CONFIRMED";
         var arrival=quote.checkIn();
         if(!now.isBefore(arrival.atTime(22,0).atZone(zone).toInstant())) throw new AuthFailure(400,"STAY_DATES");
         var id=UUID.randomUUID();
         var reference=identify(id,guest,key,body);
-        if(coupon!=null) coupons.consume(id,guest,coupon,amounts.subtotal(),Math.toIntExact(quote.checkOut().toEpochDay()-arrival.toEpochDay()));
+        if(coupon!=null) coupons.allocate(id,guest,coupon,deadline,amounts.subtotal(),Math.toIntExact(quote.checkOut().toEpochDay()-arrival.toEpochDay()));
         db.sql("""
             insert into booked_stay(booking_id,hotel_id,arrival,departure,zone,hotel_name,created_at,no_show_at,
-                state,method,quote,coupon_terms,email,total,first_total,first_net,retained_net,commission_rate,commission,payout,due)
-            values (?,?,?,?,?,?,?,?,'CONFIRMED',?,cast(? as jsonb),cast(? as jsonb),?,?,?,?,?,?,?,?,?)
+                expires_at,state,method,quote,coupon_terms,email,total,first_total,first_net,retained_net,commission_rate,commission,payout,due)
+            values (?,?,?,?,?,?,?,?,?,?,?,cast(? as jsonb),cast(? as jsonb),?,?,?,?,?,?,?,?,?)
             """).params(id,input.hotelId(),arrival,quote.checkOut(),hotel.zone(),hotel.name(),Timestamp.from(now),
-                Timestamp.from(arrival.atTime(23,59).atZone(zone).toInstant()),input.method().name(),
+                Timestamp.from(arrival.atTime(23,59).atZone(zone).toInstant()),deadline==null?null:Timestamp.from(deadline),state,input.method().name(),
                 json.writeValueAsString(quote),coupon==null?null:json.writeValueAsString(coupon.terms()),email,
                 amounts.total(),amounts.firstTotal(),amounts.firstNet(),amounts.net(),hotel.commission(),commission,
                 amounts.net().subtract(commission),amounts.total()).update();
-        inventory.sell(id,reference,input,quote,types,hotel.zone());
+        inventory.sell(id,reference,input,quote,types,hotel.zone(),deadline);
         amounts.recordZero(db,id,now);
-        events.publishEvent(new Changed(id,guest,hotel.ownerId(),reference,1,null,"CONFIRMED",input.method().name(),now));
+        events.publishEvent(new Changed(id,guest,hotel.ownerId(),reference,1,null,state,input.method().name(),now));
         return id;
     }
 }

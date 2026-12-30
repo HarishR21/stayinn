@@ -1,0 +1,137 @@
+package com.stayinn.booking;
+
+import com.stayinn.auth.AuthFailure;
+import com.stayinn.notification.Outbox;
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.*;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.JsonNode;
+
+@Service
+@RequiredArgsConstructor
+public class Payments {
+    private final Refunds refunds;
+    private final PaymentHolds holds;
+    private final RazorpayGateway gateway;
+    private final RazorpaySettings settings;
+    private final JdbcClient db;
+    private final Clock clock;
+    private final TransactionTemplate tx;
+    private final Outbox outbox;
+
+    public record CheckoutOrder(UUID attemptId,String orderId,String keyId,long amountPaise,Instant expiresAt) {}
+    record Attempt(UUID id,UUID bookingId,UUID guestId,String orderId,BigDecimal amount,String status) {}
+
+    private Timestamp now() { return Timestamp.from(clock.instant()); }
+
+    public CheckoutOrder start(UUID guest,UUID booking) {
+        var id=UUID.randomUUID();
+        var hold=tx.execute(s->{
+            var h=holds.lock(guest,booking);
+            if(!holds.live(h)) return null;
+            var time=now();
+            db.sql("""
+                insert into payment_attempt(id,booking_id,amount,status,created_at,updated_at)
+                values (?,?,?,'STARTING',?,?)
+                """).params(id,booking,h.total(),time,time).update();
+            return h;
+        });
+        if(hold==null) throw new AuthFailure(409,"HOLD_CLOSED");
+        String order;
+        try { order=gateway.order(id,hold.total()); }
+        catch(AuthFailure ex) {
+            tx.executeWithoutResult(s->fail(id,guest,booking,"ORDER_FAILED"));
+            throw ex;
+        }
+        boolean live=tx.execute(s->{
+            var h=holds.lock(guest,booking);
+            db.sql("update payment_attempt set order_id=?,status='OPEN',updated_at=? where id=?")
+                .params(order,now(),id).update();
+            return holds.live(h);
+        });
+        if(!live) throw new AuthFailure(409,"HOLD_CLOSED");
+        return new CheckoutOrder(id,order,settings.key,RazorpayGateway.paise(hold.total()),hold.expiresAt());
+    }
+
+    private void fail(UUID id,UUID guest,UUID booking,String reason) {
+        if(db.sql("""
+            update payment_attempt set status='FAILED',failure=?,updated_at=?
+            where id=? and status in ('OPEN','STARTING')
+            """).params(reason,now(),id).update()==1)
+            outbox.enqueue("PAYMENT_FAILED",booking,"Payment failed","Check My Trips for retry options.",List.of(guest));
+    }
+
+
+    public record PaymentEntry(UUID attemptId,String orderId,String status,String amount,Instant createdAt,String failure,
+                               String paymentId,UUID refundId,String refundAmount,String refundStatus,String refundReason) {}
+
+    public List<PaymentEntry> history(UUID booking) {
+        return db.sql("""
+            select a.id attempt_id,a.order_id,a.status,a.amount::text amount,a.created_at,a.failure,
+                   p.payment_id,r.id refund_id,r.amount::text refund_amount,r.status refund_status,r.reason refund_reason
+            from payment_attempt a left join payment_receipt p on a.id=p.attempt_id
+            left join payment_refund r using(payment_id) where a.booking_id=? order by a.created_at desc
+            """).param(booking).query(PaymentEntry.class).list();
+    }
+
+    public record Evidence(@jakarta.validation.constraints.NotBlank String orderId,
+        @jakarta.validation.constraints.Pattern(regexp="pay_[A-Za-z0-9]+") @jakarta.validation.constraints.NotNull String paymentId,
+        @jakarta.validation.constraints.NotBlank String signature) {}
+
+    private static final String ATTEMPTS="""
+        select a.id,a.booking_id,b.guest_id,a.order_id,a.amount,a.status
+        from payment_attempt a join booking b on a.booking_id=b.id
+        """;
+
+    public UUID verify(UUID guest,UUID id,Evidence evidence) {
+        var a=db.sql(ATTEMPTS+" where a.id=? and b.guest_id=? and a.order_id is not null")
+            .params(id,guest).query(Attempt.class).optional().orElseThrow(()->new AuthFailure(404,"RESOURCE_NOT_FOUND"));
+        if(!a.orderId.equals(evidence.orderId)) throw new AuthFailure(400,"PAYMENT_ORDER");
+        gateway.verify(a.orderId,evidence.paymentId,evidence.signature);
+        reconcile(a,evidence.paymentId);
+        return a.bookingId;
+    }
+
+    void reconcile(Attempt a,String expected) {
+        var results=gateway.payments(a.orderId);
+        for(JsonNode result:results) {
+            var payment=result.path("id").asString("");
+            if(!payment.matches("pay_[A-Za-z0-9]+") || (expected!=null&&!expected.equals(payment))
+                || !a.orderId.equals(result.path("order_id").asString("")) || !RazorpayGateway.matches(result,a.amount)) continue;
+            var status=result.path("status").asString("");
+            if("captured".equals(status)) tx.executeWithoutResult(s->capture(a,payment));
+            else if("failed".equals(status)) tx.executeWithoutResult(s->fail(a.id,a.guestId,a.bookingId,"PROVIDER_FAILED"));
+        }
+    }
+
+    private void capture(Attempt a,String payment) {
+        var h=holds.lock(a.guestId,a.bookingId);
+        if(db.sql("select exists(select from payment_receipt where payment_id=?)")
+            .param(payment).query(Boolean.class).single()) return;
+        boolean applied=holds.live(h) && holds.finish(h,"CONFIRMED");
+        db.sql("insert into payment_receipt values (?,?,?,?,?,?)")
+            .params(payment,a.id,a.bookingId,a.amount,applied,now()).update();
+        db.sql("update payment_attempt set status='CAPTURED',updated_at=?,failure=null where id=?")
+            .params(now(),a.id).update();
+        if(!applied) refunds.request(a.bookingId,payment,a.amount,"UNAPPLIED_CAPTURE");
+        outbox.enqueue("PAYMENT_SUCCESS",a.bookingId,"Payment received","Payment received for "+h.reference()+".",List.of(a.guestId));
+    }
+
+    @org.springframework.scheduling.annotation.Scheduled(cron="${stayinn.payments.cron:0 */5 * * * *}",zone="UTC")
+    public void sweep() {
+        if(!settings.enabled()) return;
+        var attempts=db.sql(ATTEMPTS+" where a.order_id is not null and a.status in ('OPEN','FAILED') order by a.updated_at")
+            .query(Attempt.class).list();
+        for(var a:attempts) {
+            try { reconcile(a,null); }
+            catch(RuntimeException ex) {
+                org.slf4j.LoggerFactory.getLogger(Payments.class).warn("Payment reconciliation deferred for {}",a.id);
+            }
+        }
+    }
+}

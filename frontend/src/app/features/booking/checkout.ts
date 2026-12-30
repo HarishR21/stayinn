@@ -37,7 +37,7 @@ export class Checkout {
   private router=inject(Router);
   readonly form=inject(FormBuilder).nonNullable.group({
     primaryName:['',[V.required,V.pattern(/\S/),V.maxLength(100)]],
-    mobile:['',[V.required,V.pattern(/^\d{10}$/)]],occupants:'',requests:['',V.maxLength(500)],consent:[false,V.requiredTrue]
+    mobile:['',[V.required,V.pattern(/^\d{10}$/)]],online:false,occupants:'',requests:['',V.maxLength(500)],consent:[false,V.requiredTrue]
   });
 
   async open(){
@@ -86,6 +86,6 @@ export class Checkout {
     }
     return {hotelId:this.quote().hotelId!,stay:this.stay(),quoteId:this.quote().quoteId!,
       primaryName:v.primaryName.trim(),mobile:v.mobile,occupants,requests:v.requests.trim(),coupon:this.coupon(),
-      method:this.free()?'ZERO_DUE':'PAY_AT_HOTEL',consent:true};
+      method:this.free()?'ZERO_DUE':this.nights()>3||v.online?'ONLINE':'PAY_AT_HOTEL',consent:true};
   }
 }

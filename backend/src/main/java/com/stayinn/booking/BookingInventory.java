@@ -26,27 +26,27 @@ public class BookingInventory {
         return types;
     }
 
-    void sell(UUID id,String reference,BookingInput input,StayQuote quote,Set<UUID> types,String zone) {
+    void sell(UUID id,String reference,BookingInput input,StayQuote quote,Set<UUID> types,String zone,Instant deadline) {
         var start=quote.checkIn();
         var end=quote.checkOut();
         for(int i=0;i<quote.rooms().size();i++) {
             var room=input.stay().rooms().get(i);
             var type=room.roomTypeId();
             int changed=db.sql("""
-                update nightly_inventory set sold=sold+1 where type_id=? and stay_date>=? and stay_date<?
+                update nightly_inventory set held=held+?,sold=sold+? where type_id=? and stay_date>=? and stay_date<?
                     and blocked+held+sold<total
-                """).params(type,start,end).update();
+                """).params(deadline==null?0:1,deadline==null?1:0,type,start,end).update();
             if(changed!=end.toEpochDay()-start.toEpochDay()) throw new AuthFailure(409,"SOLD_OUT");
             var snapshot=json.writeValueAsString(Map.of("position",i+1,"room",quote.rooms().get(i)));
             db.sql("""
                 insert into room_commitment(id,booking_id,booking_reference,type_id,room_id,arrival,departure,
-                    adults,children,snapshot)
+                    adults,children,hold_until,snapshot)
                 select ?,?,?,t.id,(select id from physical_room where type_id=t.id and active order by id limit 1),
-                       ?,?,?,?,cast(? as jsonb) || jsonb_build_object(
+                       ?,?,?,?,?,cast(? as jsonb) || jsonb_build_object(
                            'maxOccupancy',t.max_occupancy,'maxAdults',t.max_adults,'maxChildren',t.max_children)
                 from room_type t where t.id=?
                 """).params(UUID.randomUUID(),id,reference,start,end,
-                    room.adults().intValueExact(),room.children().intValueExact(),snapshot,type).update();
+                    room.adults().intValueExact(),room.children().intValueExact(),deadline==null?null:Timestamp.from(deadline),snapshot,type).update();
         }
         // RoomSchedule reassigns provisional placements as a group, respecting fixed rooms and blocks.
         stock.refresh(input.hotelId(),zone,types);
