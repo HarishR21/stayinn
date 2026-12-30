@@ -195,6 +195,14 @@ Set-Location ..
 - As Admin, select **Approved** in **Hotel submissions**, open a property and choose **Suspend hotel**. Provide a reason. Its photos become private. To restore visibility, filter by **Suspended** and choose **Reactivate hotel**. The city and owner must be active.
 - Deactivating the Partner account suspends all approved hotels. Restoring the account leaves them suspended until the Admin reactivates each one separately.
 
+## Check in an arrival
+
+Open **My hotels → View details → Front desk** as the active Partner for an approved or suspended property. Search by booking reference or primary Guest name. Refresh to pick up the latest hotel-local time. A confirmed arrival can check in from noon until just before 23:59. To try this locally, book a Pay at Hotel stay for today as a Guest before the 22:00 same-day booking cutoff.
+
+Choose **Check in**, review every suggested number and change any earlier choice before reviewing the remaining rooms. For an outstanding balance, acknowledge the exact amount actually received by Cash, UPI or Card. A reference is optional. Never enter card details. Confirm once. A successful check-in appears in **Current stays** and the Guest’s active trips. After an uncertain submission, refresh and check both **Current stays** and **Pending payments** before collecting again. Retained debts have a separate **Record payment** action. Departure actions follow in US08-02.
+
+For TC-US08-01, use the isolated stack below during 12:00–21:59 Asia/Kolkata with time to complete booking. Set `STAYINN_HOTEL_TEST=1`, `STAYINN_DESK_TEST=1` and optionally `STAYINN_DESK_RESTART=1` with the development test Admin and TLS settings. Run `npx.cmd playwright test e2e/hotel.spec.ts -g TC-US03-03 --workers=1` in frontend. This variant uses the publishing fixture, then checks in two rooms and verifies both roles. It leaves an occupied test stay in the isolated volume.
+
 ## Isolated browser checks
 
 Run TC-US03-02 and TC-US03-03 separately after the regular suite, from the project root with the same TLS and external settings. This second stack keeps catalog fixtures in separate named volumes. The optional restart check affects only the catalog backend.

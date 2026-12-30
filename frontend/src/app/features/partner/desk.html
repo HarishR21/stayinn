@@ -1,0 +1,77 @@
+<section class="directory">
+  <a class="link" [routerLink]="['/partner/hotels',hotel]">Hotel details</a>
+  <hotel-switcher [current]="hotel" [desk]="true"/>
+  <div class="actions">
+    <h1>Front desk</h1>
+    <button matButton="outlined" [disabled]="busy()" (click)="load(queue,page)">Refresh</button>
+  </div>
+  @if (message()) { <p class="notice" role="status">{{message()}}</p> }
+  @if (error()) { <p class="error" role="alert">{{error()}}</p> }
+  @else if (busy() && !active()) { <p role="status">Loading front desk…</p> }
+  @else if (data(); as view) {
+    <h2>{{view.hotel?.name}}</h2>
+    <p class="lead">Updated {{local(view)}} · {{view.hotel?.zone}} · Check-in 12:00 to before 23:59</p>
+    <form class="actions" (ngSubmit)="load(queue,0,search)">
+      <label>Booking reference or guest name<input name="term" maxlength="100" [(ngModel)]="search"/></label>
+      <button matButton="filled">Search</button>
+      <button matButton="text" type="button" (click)="search='';load(queue,0,'')">Clear</button>
+    </form>
+    <div class="queues" aria-label="Front desk queues">
+      @for (q of queues; track q[0]) {
+        <button [attr.aria-pressed]="queue===q[0]" (click)="load(q[0])">{{q[1]}} <strong>{{view.counts?.[q[0]]}}</strong></button>
+      }
+    </div>
+    @for (row of view.items; track row.bookingId) {
+      <article class="stay">
+        <div><h3>{{row.guest}}</h3><strong>{{row.reference}}</strong></div>
+        <div>{{row.arrival}} – {{row.departure}}
+          <p>{{row.state?.replaceAll('_',' ')}} @if(row.overdue){<strong class="error">Overdue</strong>}</p>
+          @if(row.numbers){<p>Rooms {{row.numbers}}</p>}
+        </div>
+        <div>₹{{row.due}} due<p>{{row.method?.replaceAll('_',' ')}}</p></div>
+        @if (row.eligible) {
+          <button matButton="filled" (click)="open(row,dialog)">Check in</button>
+        } @else if (row.state==='NO_SHOW'||row.state==='CANCELLED') {
+          <button matButton="outlined" (click)="open(row,dialog)">Record payment</button>
+        }
+      </article>
+    } @empty { <p role="status">No stays match this queue.</p> }
+    @if (page || view.counts![queue]>10) {
+      <div class="actions">
+        <button matButton="outlined" [disabled]="!page" (click)="load(queue,page-1)">Previous</button>
+        Page {{page+1}}
+        <button matButton="outlined" [disabled]="(page+1)*10>=view.counts![queue]" (click)="load(queue,page+1)">Next</button>
+      </div>
+    }
+  }
+</section>
+<dialog #dialog aria-labelledby="desk-title" (cancel)="busy()?$event.preventDefault():active.set(null)">
+  @if (active(); as row) {
+    <h2 id="desk-title">{{row.eligible?'Confirm check-in':'Record payment'}}</h2>
+    <p>{{row.guest}} · {{row.reference}}</p>
+    <p>{{row.arrival}} – {{row.departure}}</p>
+    @if (row.requests) { <p>Requests · {{row.requests}}</p> }
+    @if (busy()) { <p role="status">Updating…</p> }
+    @if (problem()) { <p role="alert" class="error">{{problem()}}</p> }
+    @for(r of choices();track r.commitmentId;let i=$index){
+      <label>Room {{i+1}} · {{r.typeName}} · {{r.adults}} adults, {{r.children}} children
+        <select [disabled]="busy()" [ngModel]="r.suggested" (ngModelChange)="options(row,i,$event)">
+          @for(o of r.options;track o.id){ <option [value]="o.id">{{o.number}}</option> }
+        </select>
+      </label>
+    }
+    <p class="notice">Stay ₹{{row.total}} · <strong>Due ₹{{row.due}}</strong></p>
+    @if (row.due!=='0.00' && !problem() && (!row.eligible || choices().length)) {
+      <label>Payment method<select [(ngModel)]="tender" (ngModelChange)="received=false">
+        <option value="CASH">Cash</option><option value="UPI">UPI</option><option value="CARD">Card</option>
+      </select></label>
+      <label>Transaction reference (optional)<input maxlength="80" [(ngModel)]="reference"/></label>
+      <label class="received"><input type="checkbox" [(ngModel)]="received"/> I received ₹{{row.due}} in full</label>
+    }
+    <div class="actions">
+      <button matButton="outlined" [disabled]="busy()" (click)="dialog.close();active.set(null)">Close</button>
+      <button matButton="filled" [disabled]="busy() || !!problem() || (row.eligible && !choices().length) || (row.due!=='0.00' && !received)"
+        (click)="confirm(row,dialog)">{{row.eligible?'Confirm check-in':'Confirm payment'}}</button>
+    </div>
+  }
+</dialog>

@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.15 |
+| Version | 1.16 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -138,6 +138,10 @@ BR-REF-01 and DEC-267 link API-CAN-01/02 and API-PAY-03 to [PaidBalance](../../b
 
 BR-CHG-01 through 03 and DEC-268 link API-CHG-01/02, API-BKG-03 and API-PAY-01 through 03 to [DateMoves](../../backend/src/main/java/com/stayinn/booking/DateMoves.java) and [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java). For AC-CHG-01/02, AC-HTL-02 and the revised desk balance in AC-DSK-04 see moveDeskPreviewConsentAndSuspension, moveEqualCutoffAndPreviewTimeout and moveSavedCouponThresholdAndUsage. US08-01 covers collection at check-in. For AC-CHG-03 through 05 and AC-JOB-01 see movePaidOverlapAndCapture, moveExpiryAndLateCapture, moveFailureAbandonAndCancel, moveConcurrentProposals, moveProtectsContinuousStayDuringMaintenance and moveCheaperThenCancel. [MoveTests](../../backend/src/test/java/com/stayinn/booking/MoveTests.java) verifies additional nights. See [TC-US07-03](../../frontend/e2e/coupons.spec.ts) and [verification results](../06-implementation/01-implementation-status.md).
 
+### US08-01 arrival verification
+
+For BR-DSK-01/02, BR-INV-03 and BR-MNT-01 see [DeskController](../../backend/src/main/java/com/stayinn/frontdesk/DeskController.java), [Arrivals](../../backend/src/main/java/com/stayinn/booking/Arrivals.java) and [ArrivalRooms](../../backend/src/main/java/com/stayinn/inventory/ArrivalRooms.java). [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) links AC-DSK-01 to deskAccessSearchAndReceipt, AC-DSK-02 to deskCutoffAndRetainedDebt and ArrivalsTests.localWindow, AC-DSK-03 and AC-BKG-07 to deskPairAndConcurrentCheckIn, deskPrepaidAndOverdueRoom and deskBlockedRoomAndMaintenanceRace, and AC-DSK-04 to deskMovedBalanceAndSuspension. See [desk.spec.ts](../../frontend/src/app/features/partner/desk.spec.ts), [TC-US08-01](../../frontend/e2e/hotel.spec.ts) and [actual verification](../06-implementation/01-implementation-status.md).
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -159,3 +163,4 @@ BR-CHG-01 through 03 and DEC-268 link API-CHG-01/02, API-BKG-03 and API-PAY-01 t
 | 1.13 | 2026-12-30 | Harish R | Trace US07-01 payment, expiry and refund checks. |
 | 1.14 | 2026-12-30 | Harish R | Trace US07-02 settlement and retry verification. |
 | 1.15 | 2026-12-30 | Harish R | Trace fixed-duration moves, inventory and top-up outcomes. |
+| 1.16 | 2026-12-30 | Harish R | Trace arrival checks and room assignment to the Partner desk. |

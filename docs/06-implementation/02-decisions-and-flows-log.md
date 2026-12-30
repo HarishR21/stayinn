@@ -275,6 +275,8 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | DEC-266 | 2026-12-30 | Late capture | Extend DEC-115 to pending cancellations. Record each unapplied receipt and request a full refund once. | Never restore a terminal booking or its resources. |
 | DEC-267 | 2026-12-30 | Refund allocation | Return excess to the latest applied payment first, up to its remaining uncommitted amount. Continue to older payments until fully allocated. | Preserve exact per-payment settlement and support later top-ups without charging or refunding twice. |
 | DEC-268 | 2026-12-30 | Guest date changes | Derive read-only checkout from arrival. Allow resuming or abandoning a pending top-up and cancelling the original with a settlement preview. Close the pending move in the cancellation transaction. | Keep the original confirmation until success and refund any late capture separately. |
+| DEC-269 | 2026-12-30 | Front desk | API-DSK-04 records full manual Cash, UPI or Card receipt with optional reference and checks in all rooms together. API-DSK-03 collects retained debts. Recompute remaining choices after each selection. | No partial collection, transfer or gateway call. Preserve the current agreed stay and hotel-local cutoffs. |
+| DEC-270 | 2026-12-30 | US08-01 commits | Group T01 through T24 into at most eight commits including documentation. | Story-specific exception to DEC-223. |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 

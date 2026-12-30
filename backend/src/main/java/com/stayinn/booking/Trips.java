@@ -35,7 +35,8 @@ public class Trips {
                 select id as "moveId",expires_at as "expiresAt",plan from stay_move
                 where booking_id=b.id and status='HELD') m) pending_move,
             exists(select from stay_move where booking_id=b.id and status='APPLIED') dates_changed,
-            (select coalesce(sum(amount),0.00) from payment_receipt where booking_id=b.id and applied) collected,
+            (select coalesce(sum(amount),0.00) from payment_receipt where booking_id=b.id and applied)
+              + coalesce((select amount from desk_receipt where booking_id=b.id),0.00) collected,
             (select coalesce(sum(committed),0.00) from payment_receipt where booking_id=b.id and applied) refund_committed,
             (select coalesce(sum(r.amount),0.00) from payment_refund r join payment_receipt p using(payment_id)
                 where p.booking_id=b.id and p.applied and r.status='PROCESSED') refunded

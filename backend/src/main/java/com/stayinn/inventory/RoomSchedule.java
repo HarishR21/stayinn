@@ -117,12 +117,12 @@ class RoomSchedule {
 
     // Original and incremental reservations may occupy different physical rooms.
     // A writer must also leave a continuous placement for each accepted replacement.
-    private void verifyReplacements(UUID type,List<UUID> rooms,List<Interval> blocks,List<Stay> stays) {
+    void verifyReplacements(UUID type,List<UUID> rooms,List<Interval> blocks,List<Stay> stays) {
         var alternatives=db.sql("""
             select m.id as move,c.id as commitment,c.move_id is not null as extra,m.arrival,m.departure
             from room_commitment c join stay_move m on m.booking_id=c.booking_id
-            where c.type_id=? and c.released_at is null and m.status='HELD'
-            """).param(type).query(Replacement.class).list();
+            where c.type_id=? and c.released_at is null and m.status='HELD' and m.expires_at>?
+            """).params(type,Timestamp.from(clock.instant())).query(Replacement.class).list();
         if(alternatives.isEmpty()) return;
         var plans=new HashMap<UUID,Map<UUID,Replacement>>();
         for(var row:alternatives)
@@ -141,10 +141,17 @@ class RoomSchedule {
 
     // Iterative backtracking. Try existing placements first, then reconsider provisional choices.
     static UUID[] allocate(List<UUID> rooms,List<Interval> blocks,List<Stay> stays) {
+        return allocate(rooms,blocks,stays,Set.of(),Set.of());
+    }
+
+    static UUID[] allocate(List<UUID> rooms,List<Interval> blocks,List<Stay> stays,
+                           Set<UUID> arriving,Set<UUID> occupied) {
         var options=new ArrayList<List<UUID>>();
         for (Stay stay:stays) {
             var available=new ArrayList<UUID>();
             for (UUID room:rooms) {
+                // Search probes have no persisted commitment identity.
+                if (stay.id!=null && arriving.contains(stay.id) && occupied.contains(room)) continue;
                 if (stay.fixed && !room.equals(stay.roomId)) continue;
                 if (blocks.stream().anyMatch(b->b.roomId.equals(room) && b.overlaps(stay))) continue;
                 if (room.equals(stay.roomId)) available.addFirst(room);

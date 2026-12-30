@@ -20,7 +20,8 @@ import { GuestAccess } from '../../core/guest-access';
       @else if (error()) { <p role="alert">{{error()}}</p> }
       @else if (result(); as page) {
         @for (hotel of page.items; track hotel.id) {
-          <a class="link block" [routerLink]="['/partner/hotels',hotel.id]"
+          <a class="link block" [routerLink]="desk() && (hotel.status==='APPROVED'||hotel.status==='SUSPENDED')
+            ? ['/partner/hotels',hotel.id,'front-desk'] : ['/partner/hotels',hotel.id]"
             [attr.aria-current]="hotel.id===current()?'page':null" (click)="menu.open=false">
             {{hotel.name}} · {{hotel.city}} · {{hotel.status?.replace('_',' ') | titlecase}}
             @if (hotel.id===current()) { (current) }
@@ -35,6 +36,7 @@ import { GuestAccess } from '../../core/guest-access';
 })
 export class Switcher {
   readonly current=input.required<string>();
+  readonly desk=input(false);
   private api=inject(HotelsService);
   private access=inject(GuestAccess);
   readonly busy=signal(false);

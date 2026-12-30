@@ -1137,6 +1137,200 @@ class HotelTests {
         assertEquals(0,count("select sum(held+sold) from nightly_inventory where type_id=?",unit));
     }
 
+
+    @Autowired com.stayinn.booking.Arrivals desk;
+
+    void atDesk(LocalDate day,int hour,int minute,int second) throws Exception {
+        time=Clock.fixed(day.atTime(hour,minute,second).atZone(ZoneId.of("Asia/Kolkata")).toInstant(),ZoneOffset.UTC);
+        partner=signInAgain(owner+"@example.test");
+    }
+
+    com.stayinn.booking.Arrivals.CheckIn assignment(UUID id,String amount) {
+        var rows=desk.options(owner,property,id,List.of());
+        return new com.stayinn.booking.Arrivals.CheckIn(tripVersion(id),rows.stream().map(r->
+            new com.stayinn.booking.Arrivals.Assignment(r.commitmentId(),r.suggested())).toList(),
+            amount==null?null:new com.stayinn.booking.Arrivals.DeskPayment(amount,com.stayinn.booking.Arrivals.Tender.UPI,"R1"));
+    }
+
+    int tripVersion(UUID id) {
+        return db.sql("select version from booked_stay where booking_id=?").param(id).query(Integer.class).single();
+    }
+
+    @Test void deskAccessSearchAndReceipt() throws Exception {
+        setupBooking();
+        var another=approved();
+        var id=booked(checkout(arrival,2,null));
+        atDesk(arrival,12,0,0);
+        var path=root+"hotels/"+property+"/front-desk";
+        var options=root+"bookings/"+id+"/room-options?hotelId="+property;
+        var check="bookings/"+id+"/check-in?hotelId="+property;
+        var request=assignment(id,"11200.00");
+        var stranger=login(UUID.randomUUID(),"PARTNER","ACTIVE");
+        for(var url:List.of(path,options)) {
+            mvc.perform(get(url).cookie(stranger)).andExpect(status().isNotFound());
+            mvc.perform(get(url).cookie(login(UUID.randomUUID(),"GUEST","ACTIVE"))).andExpect(status().isForbidden());
+        }
+        change(stranger,check,request).andExpect(status().isNotFound());
+        change(partner,check.replace(property.toString(),another.toString()),request).andExpect(status().isNotFound());
+        mvc.perform(get(root+"hotels/"+another+"/front-desk").cookie(partner)).andExpect(jsonPath("$.counts.ARRIVALS").value(0));
+        for(var search:List.of("guest one",trips.detail(buyer,id).bookingReference()))
+            mvc.perform(get(path).param("search",search).cookie(partner)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.counts.BALANCES").value(1)).andExpect(jsonPath("$.items[0].eligible").value(true));
+        mvc.perform(get(options).cookie(partner)).andExpect(status().isOk()).andExpect(jsonPath("$[0].options.length()").value(1));
+        for(var amount:Arrays.asList(null,"5000.00","11201.00"))
+            change(partner,check,assignment(id,amount)).andExpect(status().isConflict());
+        assertEquals(0,count("select count(*) from room_commitment where booking_id=? and fixed",id));
+        change(partner,check,request).andExpect(status().isOk()).andExpect(jsonPath("$.receiptId").isNotEmpty());
+        change(partner,check,request).andExpect(status().isConflict());
+        assertEquals("11200.00",trips.detail(buyer,id).collected());
+        assertEquals("0.00",trips.detail(buyer,id).amountDue());
+        assertEquals(1,count("select count(*) from desk_receipt where booking_id=?",id));
+        assertEquals(owner,db.sql("select actor_id from booking_history where booking_id=? and actor_type='PARTNER'")
+            .param(id).query(UUID.class).single());
+        atDesk(arrival.plusDays(2),11,0,1);
+        mvc.perform(get(path).param("queue","OVERDUE").cookie(partner)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.counts.CURRENT").value(1)).andExpect(jsonPath("$.counts.DEPARTURES").value(1))
+            .andExpect(jsonPath("$.items[0].numbers").isNotEmpty()).andExpect(jsonPath("$.counts.BALANCES").value(0));
+    }
+
+    UUID bookPair() throws Exception {
+        var room=Map.of("roomTypeId",unit,"adults",2,"children",0);
+        var stay=Map.of("checkIn",arrival,"checkOut",arrival.plusDays(1),"rooms",List.of(room,room));
+        var body=checkout(arrival,1,null);
+        var quote=change(customer,"hotels/"+property+"/quotes",stay).andExpect(status().isOk()).andReturn().getResponse();
+        body.put("stay",stay);
+        body.put("quoteId",json.readTree(quote.getContentAsString()).get("quoteId").asString());
+        return booked(body);
+    }
+
+    @Test void deskUnsafePairStrandsLongStay() throws Exception {
+        setupBooking();
+        for(int n=1;n<=3;n++) inventory.room(owner,property,null,new RoomEdit((long)n,unit,"20"+n,null,true));
+        var physical=db.sql("select id from physical_room where type_id=? order by number")
+            .param(unit).query(UUID.class).list();
+        // Only A and B can host the other Guest continuously across both nights.
+        for(var room:physical.subList(2,4)) maintenance.block(owner,room,block(4,arrival.plusDays(1),1));
+        var other=login(UUID.randomUUID(),"GUEST","ACTIVE");
+        reserve(other,UUID.randomUUID(),checkout(other,property,unit,arrival,2,null)).andExpect(status().isCreated());
+        var id=bookPair();
+        atDesk(arrival,12,0,0);
+        var rows=desk.options(owner,property,id,List.of(physical.get(0)));
+        assertEquals(4,rows.getFirst().options().size());
+        assertFalse(rows.getLast().options().stream().anyMatch(r->r.id().equals(physical.get(1))));
+        var invalid=List.of(new com.stayinn.booking.Arrivals.Assignment(rows.getFirst().commitmentId(),physical.get(0)),
+            new com.stayinn.booking.Arrivals.Assignment(rows.getLast().commitmentId(),physical.get(1)));
+        var valid=assignment(id,trips.detail(buyer,id).amountDue());
+        assertThrows(AuthFailure.class,()->desk.checkIn(owner,property,id,
+            new com.stayinn.booking.Arrivals.CheckIn(1,invalid,valid.payment())));
+        assertEquals(0,count("select count(*) from room_commitment where booking_id=? and fixed",id));
+        assertEquals(0,count("select count(*) from desk_receipt where booking_id=?",id));
+        desk.checkIn(owner,property,id,valid);
+    }
+
+    @Test void deskZeroDueCancellationRace() throws Exception {
+        setupBooking();
+        var id=booked(checkout(arrival,1,offer(1,1,"9999999")));
+        atDesk(arrival,12,0,0);
+        var valid=assignment(id,null);
+        var token=cancellation.preview(buyer,id).previewId();
+        race(()->cancellation.cancel(buyer,id,token),()->desk.checkIn(owner,property,id,valid));
+        assertEquals(0,count("select count(*) from desk_receipt where booking_id=?",id));
+        assertEquals(2,count("select count(*) from booking_history where booking_id=?",id));
+    }
+
+    @Test void deskPairAndConcurrentCheckIn() throws Exception {
+        setupBooking();
+        inventory.room(owner,property,null,new RoomEdit(1L,unit,"201",null,true));
+        var id=bookPair();
+        atDesk(arrival,23,58,59);
+        var options=desk.options(owner,property,id,List.of());
+        var first=options.getFirst();
+        var second=options.getLast();
+        assertEquals(2,first.options().size());
+        var swapped=desk.options(owner,property,id,List.of(second.suggested()));
+        assertEquals(first.suggested(),swapped.getLast().suggested());
+        var payment=assignment(id,trips.detail(buyer,id).amountDue()).payment();
+        var one=new com.stayinn.booking.Arrivals.Assignment(first.commitmentId(),second.suggested());
+        var duplicate=new com.stayinn.booking.Arrivals.Assignment(second.commitmentId(),second.suggested());
+        for(var invalid:List.of(List.of(one),List.of(one,duplicate)))
+            assertThrows(AuthFailure.class,()->desk.checkIn(owner,property,id,new com.stayinn.booking.Arrivals.CheckIn(1,invalid,payment)));
+        assertEquals(0,count("select count(*) from room_commitment where booking_id=? and fixed",id));
+        var two=new com.stayinn.booking.Arrivals.Assignment(second.commitmentId(),first.suggested());
+        var valid=new com.stayinn.booking.Arrivals.CheckIn(1,List.of(one,two),payment);
+        race(()->desk.checkIn(owner,property,id,valid),()->desk.checkIn(owner,property,id,valid));
+        assertEquals(2,count("select count(distinct room_id) from room_commitment where booking_id=? and fixed",id));
+        assertEquals(1,count("select count(*) from desk_receipt where booking_id=?",id));
+    }
+
+
+    @Test void deskPrepaidAndOverdueRoom() throws Exception {
+        var id=paidStay(1);
+        var nextGuest=login(UUID.randomUUID(),"GUEST","ACTIVE");
+        var future=checkout(nextGuest,property,unit,arrival.plusDays(1),1,null);
+        var response=reserve(nextGuest,UUID.randomUUID(),future).andExpect(status().isCreated()).andReturn().getResponse();
+        var later=UUID.fromString(json.readTree(response.getContentAsString()).get("bookingId").asString());
+        atDesk(arrival,12,0,0);
+        var paid=assignment(id,null);
+        desk.checkIn(owner,property,id,paid);
+        assertEquals(0,count("select count(*) from desk_receipt where booking_id=?",id));
+        atDesk(arrival.plusDays(1),12,0,0);
+        assertThrows(AuthFailure.class,()->desk.options(owner,property,later,List.of()));
+    }
+
+    @Test void deskMovedBalanceAndSuspension() throws Exception {
+        setupBooking();
+        db.sql("update room_type set base_price=2232.14 where id=?").param(unit).update();
+        var id=booked(checkout(arrival,2,null));
+        assertEquals("5000.00",trips.detail(buyer,id).amountDue());
+        var next=arrival.plusDays(1);
+        for(var rate:List.of("1785.71","2901.79")) {
+            db.sql("update room_type set base_price=cast(? as numeric) where id=?").params(rate,unit).update();
+            var preview=movePreviews.preview(buyer,id,next);
+            assertEquals(rate.equals("1785.71")?"4000.00":"6500.00",preview.plan().deskBalance());
+            assertEquals("0.00",preview.plan().refund());
+            if(rate.equals("2901.79")) moves.confirm(buyer,id,preview.previewId());
+        }
+        controls.suspend(admin,property,new HotelControls.Suspension(1L,"Repairs"));
+        atDesk(next,12,0,0);
+        var shortfall=assignment(id,"5000.00");
+        assertThrows(AuthFailure.class,()->desk.checkIn(owner,property,id,shortfall));
+        desk.checkIn(owner,property,id,assignment(id,"6500.00"));
+        assertEquals("6500.00",trips.detail(buyer,id).collected());
+        assertTrue(payments.history(id).isEmpty());
+    }
+
+    @Test void deskBlockedRoomAndMaintenanceRace() throws Exception {
+        setupBooking();
+        inventory.room(owner,property,null,new RoomEdit(1L,unit,"202",null,true));
+        var id=booked(checkout(arrival,2,null));
+        atDesk(arrival,12,0,0);
+        var selected=assignment(id,"11200.00");
+        var number=selected.assignments().getFirst().roomId();
+        race(()->maintenance.block(owner,number,block(2,arrival.plusDays(1),1)),
+            ()->desk.checkIn(owner,property,id,selected));
+        if(trips.detail(buyer,id).state().equals("CONFIRMED")) {
+            assertThrows(AuthFailure.class,()->desk.checkIn(owner,property,id,selected));
+            assertEquals(0,count("select count(*) from desk_receipt where booking_id=?",id));
+            desk.checkIn(owner,property,id,assignment(id,"11200.00"));
+        }
+        assertEquals(1,count("select count(*) from room_commitment where booking_id=? and fixed",id));
+    }
+
+    @Test void deskCutoffAndRetainedDebt() throws Exception {
+        setupBooking();
+        var id=booked(checkout(arrival,2,null));
+        atDesk(arrival,12,0,0);
+        var request=assignment(id,"11200.00");
+        atDesk(arrival,23,59,0);
+        assertThrows(AuthFailure.class,()->desk.checkIn(owner,property,id,request));
+        cancellation.noShow(buyer,id);
+        var path="bookings/"+id+"/desk-payments?hotelId="+property+"&version="+tripVersion(id);
+        var payment=Map.of("method","CASH","amount","5600.00");
+        change(partner,path,payment).andExpect(status().isOk());
+        change(partner,path,payment).andExpect(status().isConflict());
+        assertEquals("5600.00",trips.detail(buyer,id).collected());
+    }
+
     @Test void bookingDeskAndOwnership() throws Exception {
         setupBooking();
         var body=checkout(arrival,2,null);

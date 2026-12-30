@@ -283,3 +283,9 @@ Short chronological log so each new Codex conversation knows where the previous 
 - On feature/ep07-payments-and-trip-changes, US07-03-T28 closes EP-07. Last application and test revision 0a328d6. See T26 5a5f857 for Test Mode settlement and T27 d1a67f2 for combined regression. DEC-268 covers the date picker, pending top-up and cancellation. See ERR-036 through ERR-039.
 - V19, API-CHG-01/02, API-PAY-01/02/03 and API-BKG-03 preserve the original booking through payment. The two processed Test Mode refunds survived restart. Regular Compose healthy on 8443. Isolated services stopped with data intact.
 - Harish R handles the merge into development and creates the EP-08 branch. Discuss US08-01 Arrivals and room assignment next. Use the current booked_stay snapshot and revised desk due for AC-DSK-04. Keep EP-03/04 real-image boundaries and EP-05 burst checks deferred to release testing.
+
+### SES-042 - 2026-12-30 - US08-01 complete · Harish R
+
+- Continue on feature/ep08-front-desk-and-no-shows from 99a093c. DEC-269/270, ERR-040/041 and V20 cover API-DSK-01 through 04. Last test revision 9e4acf9. See Arrivals, ArrivalRooms, DeskQueries, frontend/src/app/features/partner/desk.ts and the US08-01 verification record.
+- Backend 163/163, Angular 106/106, client drift, production build, Compose, isolated two-room arrival with restart and regular Chromium passed. Keep VITEST_MAX_WORKERS=1 and run heavy checks separately. Preserve the isolated stay, volumes and untracked test images.
+- Discuss US08-02 Departures before edits. End occupancy at actual checkout, use the hotel-local 11:00 boundary and handle manual desk receipts separately from provider refunds. Leave no-show races to US08-03. No merge yet. Keep the EP-03/04 image and EP-05 burst checks for release and US01-02 after EP-10.
