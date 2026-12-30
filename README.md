@@ -199,9 +199,17 @@ Set-Location ..
 
 Open **My hotels → View details → Front desk** as the active Partner for an approved or suspended property. Search by booking reference or primary Guest name. Refresh to pick up the latest hotel-local time. A confirmed arrival can check in from noon until just before 23:59. To try this locally, book a Pay at Hotel stay for today as a Guest before the 22:00 same-day booking cutoff.
 
-Choose **Check in**, review every suggested number and change any earlier choice before reviewing the remaining rooms. For an outstanding balance, acknowledge the exact amount actually received by Cash, UPI or Card. A reference is optional. Never enter card details. Confirm once. A successful check-in appears in **Current stays** and the Guest’s active trips. After an uncertain submission, refresh and check both **Current stays** and **Pending payments** before collecting again. Retained debts have a separate **Record payment** action. Departure actions follow in US08-02.
+Choose **Check in**, review every suggested number and change any earlier choice before reviewing the remaining rooms. For an outstanding balance, acknowledge the exact amount actually received by Cash, UPI or Card. A reference is optional. Never enter card details. Confirm once. A successful check-in appears in **Current stays** and the Guest’s active trips. After an uncertain submission, refresh and check both **Current stays** and **Pending payments** before collecting again. Retained debts have a separate **Record payment** action.
 
 For TC-US08-01, use the isolated stack below during 12:00–21:59 Asia/Kolkata with time to complete booking. Set `STAYINN_HOTEL_TEST=1`, `STAYINN_DESK_TEST=1` and optionally `STAYINN_DESK_RESTART=1` with the development test Admin and TLS settings. Run `npx.cmd playwright test e2e/hotel.spec.ts -g TC-US03-03 --workers=1` in frontend. This variant uses the publishing fixture, then checks in two rooms and verifies both roles. It leaves an occupied test stay in the isolated volume.
+
+## Check out a stay
+
+Open **Front desk → Current stays**, **Departures** or **Overdue**. Choose **Check out** and review the room numbers and unused nights. Through 11:00:00 hotel time, today's night is unused if still booked. After that time it is retained. Late stays incur no fee and remain occupied until checkout.
+
+Choose a full refund or no refund when eligible. Both release the same unused nights for every room. The original online payment receives a refund request. For Pay at Hotel, return the exact amount at the desk and acknowledge the method. If the five-minute preview expires, the cutoff changes the amount or the response is uncertain, verify any money already returned before confirming again. Guests can see checkout and refund amounts in **My Trips**.
+
+For TC-US08-02, use the TC-US08-01 setup above with `STAYINN_DEPARTURE_TEST=1` and `STAYINN_DESK_RESTART=1`. This variant books three nights, checks out two rooms on arrival day and verifies both roles after restart.
 
 ## Isolated browser checks
 

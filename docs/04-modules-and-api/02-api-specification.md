@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | API-001 |
 | Status | Approved |
-| Version | 1.12 |
+| Version | 1.13 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -185,8 +185,8 @@ API-SRC-04 requires CSRF and a JSON body with `checkIn`, `checkOut`, optional `a
 | API-DSK-02 | GET | `/api/v1/bookings/{bookingId}/room-options` | P | Send hotelId and optional ordered selected room UUIDs. Each row offers choices consistent with preceding selections and suggests a feasible completion. |
 | API-DSK-03 | POST | `/api/v1/bookings/{bookingId}/desk-payments` | P | Send hotelId, version and the full retained cancellation or no-show payment. Record one receipt. |
 | API-DSK-04 | POST | `/api/v1/bookings/{bookingId}/check-in` | P | Send hotelId, booking version, every commitmentId and roomId pair and payment only if due. Commit receipt, actual assignments, Partner audit and check-in together. |
-| API-DSK-05 | GET | `/api/v1/bookings/{bookingId}/check-out-preview` | P | Return unused nights, locked amounts and the available refund choices. |
-| API-DSK-06 | POST | `/api/v1/bookings/{bookingId}/check-out` | P | Record departure and any all-or-none refund decision. Release unused nights in either case. |
+| API-DSK-05 | GET | `/api/v1/bookings/{bookingId}/check-out-preview` | P | Send hotelId. Return previewId, expiresAt, actual check-in, zone, scheduled departure, payment method, unused nights with discounted net, GST and total, and refundable INR. |
+| API-DSK-06 | POST | `/api/v1/bookings/{bookingId}/check-out` | P | Send hotelId, previewId and refundUnused. Include manualRefund only for a full desk refund using the desk payment fields. Return state, occurredAt, releasedNights per room, refund and retained amounts. A stale five-minute preview or changed settlement returns 409. |
 
 ## Commission and platform reports
 
@@ -241,3 +241,4 @@ Under DEC-269, desk payment contains an exact two-decimal INR amount string, met
 | 1.10 | 2026-12-30 | Harish R | Describe cancellation allocation and independent refund history. |
 | 1.11 | 2026-12-30 | Harish R | Document the move preview, acceptance, abandonment and top-up identifier. |
 | 1.12 | 2026-12-30 | Harish R | Specify hotel-scoped queues, room choices, arrival receipts and retained debts. |
+| 1.13 | 2026-12-30 | Harish R | Define checkout consent and manual refund acknowledgement. Guest trips include checkedOutAt, checkoutRefund and zone. |
