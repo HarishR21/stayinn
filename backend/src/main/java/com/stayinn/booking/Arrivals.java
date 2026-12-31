@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class Arrivals {
     private final JdbcClient db;
     private final ArrivalRooms rooms;
+    private final BookingHistory history;
     private final Clock clock;
     public enum Tender { CASH, UPI, CARD }
     public record DeskPayment(@NotNull @Pattern(regexp="[0-9]{1,18}\\.[0-9]{2}") String amount,
@@ -80,6 +81,7 @@ public class Arrivals {
             insert into booking_history(booking_id,version,occurred_at,actor_type,actor_id,previous_state,next_state,trigger_name)
             values (?,?,?,'PARTNER',?,'CONFIRMED','CHECKED_IN','CHECK_IN')
             """).params(id,stay.version+1,Timestamp.from(now),actor).update();
+        history.deskNotification(id,true);
         return new DeskResult("CHECKED_IN",now,receipt);
     }
 

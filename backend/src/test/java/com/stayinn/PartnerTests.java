@@ -158,6 +158,10 @@ class PartnerTests {
         mvc.perform(get(root+queue).cookie(admin).param("size","100")).andExpect(status().isBadRequest());
         var current=partners.mine(user).applicationId();
         send(queue+"/"+current+"/approve",admin,null).andExpect(status().isNoContent());
+        NotificationChecks.assertRecipients(db,application,"PARTNER_SUBMITTED",user);
+        NotificationChecks.assertRecipients(db,application,"PARTNER_REJECTED",user);
+        NotificationChecks.assertRecipients(db,current,"PARTNER_RESUBMITTED",user);
+        NotificationChecks.assertRecipients(db,current,"PARTNER_APPROVED",user);
         mvc.perform(get(mine).cookie(applicant)).andExpect(status().isUnauthorized());
         var active=login(email);
         mvc.perform(get(mine).cookie(active)).andExpect(status().isForbidden());
