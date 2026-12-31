@@ -12,12 +12,18 @@ import { GuestAccess } from '../../core/guest-access';
   styles:[`
     dialog { margin:auto; width:min(92vw,27rem); padding:1.5rem; border-radius:1rem; color:inherit; }
     dialog::backdrop { background:#08204288; }
+    .deactivation { margin:1rem 0; padding:1.15rem; border:1px solid #f4c9cc; border-radius:1rem; background:#fff8f8; }
+    .deactivation button { margin-top:.85rem; border:1px solid #bd4953; border-radius:.75rem; background:white; }
     button.confirm { color:white; background:#a11c2a; border-radius:2rem; padding:.75rem 1rem; }
   `],
   template:`
-    <button type="button" class="link error" (click)="password.reset(); error.set(''); dialog.showModal()">
-      Deactivate account
-    </button>
+    <section class="deactivation" aria-labelledby="deactivation-title">
+      <h2 id="deactivation-title" class="text-lg font-bold mb-2">Account deactivation</h2>
+      <p class="text-sm text-slate-600">Deactivating your account signs you out on all devices. Your history stays on file. Contact StayInn to restore access.</p>
+      <button type="button" aria-haspopup="dialog" class="link error" (click)="password.reset(); error.set(''); dialog.showModal()">
+        Deactivate account
+      </button>
+    </section>
     <dialog #dialog aria-labelledby="deactivate-heading" (close)="password.reset()" (cancel)="!busy()">
       <h2 class="font-bold text-xl" id="deactivate-heading">Deactivate your account?</h2>
       <p class="lead">You’ll be signed out on every device. Your history will be kept.
