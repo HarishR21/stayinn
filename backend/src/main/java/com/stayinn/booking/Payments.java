@@ -1,5 +1,6 @@
 package com.stayinn.booking;
 
+import com.stayinn.jobs.Work;
 import com.stayinn.auth.AuthFailure;
 import com.stayinn.notification.Outbox;
 import java.math.BigDecimal;
@@ -177,8 +178,9 @@ public class Payments {
         outbox.enqueue("PAYMENT_SUCCESS",a.bookingId,"Payment received","Payment received for "+h.reference()+".",List.of(a.guestId));
     }
 
-    @org.springframework.scheduling.annotation.Scheduled(cron="${stayinn.payments.cron:0 */5 * * * *}",zone="UTC")
-    public void sweep() {
+    public void sweep() { poll(new Work()); }
+
+    public void poll(Work work) {
         if(!settings.enabled()) return;
         // Claim a bounded batch without keeping a transaction open during provider calls.
         var started=clock.instant();
@@ -201,8 +203,10 @@ public class Payments {
                         where id=? and status='FAILED' and updated_at<=? and next_poll_at=?
                         """).params(a.id,Timestamp.from(started.minus(Duration.ofDays(1))),
                             retryAt).update();
+                work.processed();
             }
             catch(RuntimeException ex) {
+                work.failed();
                 org.slf4j.LoggerFactory.getLogger(Payments.class).warn("Payment reconciliation deferred for {}",a.id);
             }
         }

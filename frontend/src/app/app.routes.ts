@@ -1,7 +1,8 @@
-import { adminGuard, applicantGuard, partnerGuard, guestGuard, visitorGuard, tripsGuard } from './core/guest-access';
+import { adminGuard, applicantGuard, partnerGuard, guestGuard, visitorGuard, tripsGuard, privateJobsGuard } from './core/guest-access';
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
+  { path:'admin/jobs', canMatch:[privateJobsGuard], title:'Scheduled jobs | StayInn', loadComponent:()=>import('./features/jobs/jobs') },
   { path:'notifications', canActivate:[guestGuard], title:'Notifications | StayInn', loadComponent:()=>import('./features/notifications/notifications') },
   { path:'my-trips/:id', canActivate:[tripsGuard], title:'Booking details | StayInn', loadComponent:()=>import('./features/booking/detail') },
   { path:'my-trips', canActivate:[tripsGuard], title:'My Trips | StayInn', loadComponent:()=>import('./features/booking/trips') },

@@ -35,7 +35,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties={"RAZORPAY_KEY_ID=rzp_test_fixture","RAZORPAY_KEY_SECRET=fixture","stayinn.payments.cron=-"})
+@org.springframework.test.context.ActiveProfiles("demo")
+@SpringBootTest(properties={"RAZORPAY_KEY_ID=rzp_test_fixture","RAZORPAY_KEY_SECRET=fixture","stayinn.payments.cron=-","stayinn.jobs.manual=true"})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class HotelTests {
@@ -907,6 +908,8 @@ class HotelTests {
         refunds.dispatch();
         verify(gateway,times(1)).refund(item.paymentId(),item.refundId(),amount);
         time=Clock.offset(time,Duration.ofMinutes(6));
+        refunds.submitNew();
+        verify(gateway,never()).refunds(item.paymentId());
         refunds.dispatch();
         refunds.dispatch();
         verify(gateway,times(1)).refunds(item.paymentId());
@@ -1252,6 +1255,37 @@ class HotelTests {
         assertEquals(0,count("select count(*) from payment_receipt where booking_id=?",id));
     }
 
+    @Test void manualJobAuthorizationAndDeadlines() throws Exception {
+        setupBooking();
+        String path=root+"scheduled-jobs/PAYMENT_HOLDS/runs";
+        mvc.perform(get(root+"sessions/current").cookie(reviewer)).andExpect(jsonPath("$.manualJobs").value(true));
+        mvc.perform(post(path).with(csrf())).andExpect(status().isUnauthorized());
+        mvc.perform(post(path).cookie(reviewer)).andExpect(status().isForbidden());
+        for(var caller:List.of(partner,customer)) {
+            mvc.perform(get(root+"sessions/current").cookie(caller)).andExpect(jsonPath("$.manualJobs").value(false));
+            mvc.perform(post(path).with(csrf()).cookie(caller)).andExpect(status().isForbidden());
+        }
+        for(String suffix:List.of("?now=2030-01-01","?bookingId="+buyer,"?force=true"))
+            mvc.perform(post(path+suffix).with(csrf()).cookie(reviewer)).andExpect(status().isBadRequest());
+        mvc.perform(post(path).with(csrf()).cookie(reviewer).contentType("application/json")
+            .content("{\"state\":\"EXPIRED\"}")).andExpect(status().isBadRequest());
+        mvc.perform(post(root+"scheduled-jobs/UNKNOWN/runs").with(csrf()).cookie(reviewer)).andExpect(status().isBadRequest());
+        assertEquals(0,count("select count(*) from scheduled_job_run where requested_by=?",admin));
+        var due=pending(checkout(arrival,1,null));
+        time=Clock.offset(time,Duration.ofSeconds(60));
+        var later=pending(checkout(arrival.plusDays(2),1,null));
+        time=Clock.fixed(trips.detail(buyer,due).expiresAt(),ZoneOffset.UTC);
+        for(int i=0;i<2;i++)
+            mvc.perform(post(path).with(csrf()).cookie(reviewer)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("SUCCEEDED"));
+        assertEquals("EXPIRED",trips.detail(buyer,due).state());
+        assertEquals("PENDING_PAYMENT",trips.detail(buyer,later).state());
+        assertEquals(2,count("select count(*) from scheduled_job_run where origin='MANUAL' and job_name='PAYMENT_HOLDS' and requested_by=? and outcome='SUCCEEDED'",admin));
+        assertEquals(1,count("select count(*) from booking_history where booking_id=? and actor_type='SYSTEM' and actor_id is null and next_state='EXPIRED'",due));
+        assertMessages(due,"BOOKING_EXPIRED",buyer);
+        assertMessages(later,"BOOKING_EXPIRED");
+    }
+
     @Test void onlineExpiryAndCancelReleaseOnlyOnce() throws Exception {
         setupBooking();
         var id=pending(checkout(arrival,2,offer(1,1,"25")));
@@ -1260,13 +1294,17 @@ class HotelTests {
         var token=cancellation.preview(buyer,id).previewId();
         time=Clock.fixed(trip.expiresAt(),ZoneOffset.UTC);
         try(var pool=Executors.newFixedThreadPool(3)) {
-            var first=pool.submit(()->holds.expireDue(buyer));
-            var second=pool.submit(()->holds.expireDue(buyer));
+            var first=pool.submit(()->sweeps.run(com.stayinn.jobs.JobRuns.Job.PAYMENT_HOLDS,
+                com.stayinn.jobs.JobRuns.Origin.STARTUP,null));
+            var second=pool.submit(()->sweeps.run(com.stayinn.jobs.JobRuns.Job.PAYMENT_HOLDS,
+                com.stayinn.jobs.JobRuns.Origin.SCHEDULED,null));
             var cancel=pool.submit(()->{
                 try { cancellation.cancel(buyer,id,token); }
                 catch(AuthFailure ex) { assertEquals(409,ex.status); }
             });
-            first.get();second.get();cancel.get();
+            assertEquals(0,first.get().failed());
+            assertEquals(0,second.get().failed());
+            cancel.get();
         }
         assertEquals("EXPIRED",trips.detail(buyer,id).state());
         assertSettlement(id,"15.00/0.00/0.00/0.00");
@@ -1276,6 +1314,7 @@ class HotelTests {
     }
 
 
+    @Autowired com.stayinn.jobs.Sweeps sweeps;
     @Autowired com.stayinn.booking.Arrivals desk;
 
     void atDesk(LocalDate day,int hour,int minute,int second) throws Exception {

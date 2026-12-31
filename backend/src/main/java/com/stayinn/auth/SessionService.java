@@ -1,5 +1,7 @@
 package com.stayinn.auth;
 
+import com.stayinn.jobs.PrivateSweeps;
+import org.springframework.core.env.Environment;
 import jakarta.servlet.http.*;
 import java.time.*;
 import java.util.*;
@@ -19,8 +21,9 @@ public class SessionService {
     private final JdbcClient db;
     private final Clock clock;
     private final AuthHistory history;
+    private final Environment environment;
 
-    public record SessionInfo(String role, String status, int idleMinutes, Instant expiresAt) {}
+    public record SessionInfo(String role, String status, int idleMinutes, Instant expiresAt,boolean manualJobs) {}
     public record Grant(UUID id, long version) {}
     record Identity(UUID id, String role, String status, long version) {
         Grant grant() { return new Grant(id,version); }
@@ -40,7 +43,11 @@ public class SessionService {
                 default -> throw new AuthFailure(403,"ACCESS_DENIED");
             };
         }
-        SessionInfo info(Instant end) { return new SessionInfo(role,status,idle(),end); }
+    }
+
+    private SessionInfo info(Identity user,Instant end) {
+        return new SessionInfo(user.role,user.status,user.idle(),end,
+            "ADMIN".equals(user.role) && PrivateSweeps.enabled(environment));
     }
 
     private Identity identity(UUID id) {
@@ -74,7 +81,7 @@ public class SessionService {
         new HttpSessionSecurityContextRepository().saveContext(context,request,response);
         CookieCsrfTokenRepository.withHttpOnlyFalse().saveToken(null,request,response);
         history.audit(id,method,"SUCCESS");
-        return user.info(end);
+        return info(user,end);
     }
 
     public SessionInfo current(HttpSession session, Authentication authentication) {
@@ -94,6 +101,6 @@ public class SessionService {
         }
         if (!authentication.getAuthorities().contains(new SimpleGrantedAuthority(user.authority())))
             throw new AuthFailure(403,"ACCESS_DENIED");
-        return user.info((Instant) session.getAttribute("absoluteExpiry"));
+        return info(user,(Instant) session.getAttribute("absoluteExpiry"));
     }
 }

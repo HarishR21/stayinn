@@ -42,9 +42,14 @@ test('TC-US02-04 invite, activate, deactivate and restore access',async ({page})
   await page.getByLabel('Confirm password').fill(password);
   await button('Send verification code').click();
   await page.getByLabel('Verification code',{exact:true}).fill(await mail(member,/\b[0-9]{6}\b/));
+  const verified=page.waitForResponse(r=>/\/api\/v1\/registrations\/[^/]+\/verify$/.test(r.url()));
   await button('Verify and create account').click();
+  expect((await verified).status()).toBe(200);
   await expect(page).toHaveURL('/profile');
   await expect(page.getByText('+911234567890')).toBeVisible();
+  await expect(page.getByRole('link',{name:'Scheduled jobs'})).toHaveCount(0);
+  await page.goto('/admin/jobs');
+  await expect(page).toHaveURL('/');
   await page.goto('/admin/accounts');
   await expect(page).toHaveURL('/profile');
   await button('Deactivate account').click();
@@ -57,6 +62,25 @@ test('TC-US02-04 invite, activate, deactivate and restore access',async ({page})
 
   await signIn('admin@example.test',process.env.TEST_ADMIN_PASSWORD!);
   await expect(button('Deactivate account')).toHaveCount(0);
+  await test.step('TC-US10-02 Run a normal sweep in private development',async()=>{
+    await page.getByRole('link',{name:'Scheduled jobs'}).click();
+    await expect(page.locator('article')).toHaveCount(7);
+    for(const width of [360,768,1440]){
+      await page.setViewportSize({width,height:850});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+    const sweep=button('Run sweep for Payment holds');
+    await sweep.focus();
+    const response=page.waitForResponse(r=>r.url().endsWith('/scheduled-jobs/PAYMENT_HOLDS/runs'));
+    await sweep.press('Enter');
+    const result=await response;
+    expect(result.request().postData()).toBeFalsy();
+    expect(result.status()).toBe(200);
+    const run=await result.json();
+    expect(run.outcome).toBe('SUCCEEDED');
+    await expect(page.getByText('Sweep complete')).toBeVisible();
+    await expect(page.getByText('Run '+run.runId)).toBeVisible();
+  });
   await page.getByRole('link',{name:'Accounts'}).click();
   await button('Invite Admin').click();
   await page.keyboard.press('Escape');
@@ -69,17 +93,19 @@ test('TC-US02-04 invite, activate, deactivate and restore access',async ({page})
   const url = await mail(invited,/https:\/\/localhost:8443\/activate-admin#[A-Za-z0-9_-]{43}/);
   await page.getByRole('link',{name:'Profile'}).click();
   await logout();
-  const activate = async ()=>{
+  const activate = async (expected:number)=>{
     await page.goto(url);
     await expect.poll(()=>new URL(page.url()).hash.length).toBe(0);
     await page.getByLabel('Mobile number').fill('0123456789');
     await page.getByLabel('New password',{exact:true}).fill(password);
     await page.getByLabel('Confirm new password').fill(password);
+    const accepted=page.waitForResponse(r=>r.url().endsWith('/api/v1/admin-invitations/accept'));
     await button('Activate account').click();
+    expect((await accepted).status()).toBe(expected);
   };
-  await activate();
+  await activate(204);
   await expect(page.getByRole('status')).toContainText('Admin account activated');
-  await activate();
+  await activate(400);
   await expect(page.getByText('Invitation unavailable')).toBeVisible();
   await signIn(invited,password);
   await page.getByRole('link',{name:'Accounts'}).click();

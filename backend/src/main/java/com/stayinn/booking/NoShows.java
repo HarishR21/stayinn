@@ -1,12 +1,12 @@
 package com.stayinn.booking;
 
+import com.stayinn.jobs.Work;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -19,8 +19,9 @@ public class NoShows {
     private static final int BATCH=100;
     record Due(UUID guestId,UUID bookingId,Timestamp noShowAt) {}
 
-    @Scheduled(cron="${stayinn.no-shows.cron:0 */5 * * * *}",zone="UTC")
-    public void sweep() {
+    public void sweep() { process(new Work()); }
+
+    public void process(Work work) {
         var cutoff=Timestamp.from(clock.instant());
         Due cursor=null;
         // Completed stays leave the result set. Advance by the last key, even on failure.
@@ -34,8 +35,8 @@ public class NoShows {
                 .param("afterTime",cursor==null?null:cursor.noShowAt)
                 .param("afterId",cursor==null?null:cursor.bookingId).query(Due.class).list();
             for(var item:due) {
-                try { cancellation.noShow(item.guestId,item.bookingId); }
-                catch(RuntimeException failure) { log.error("No-show processing failed for booking {}",item.bookingId,failure); }
+                try { cancellation.noShow(item.guestId,item.bookingId); work.processed(); }
+                catch(RuntimeException failure) { work.failed(); log.warn("No-show processing failed for booking {}",item.bookingId); }
             }
             if(due.size()<BATCH) return;
             cursor=due.getLast();

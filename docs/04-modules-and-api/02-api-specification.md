@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | API-001 |
 | Status | Approved |
-| Version | 1.17 |
+| Version | 1.18 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-30 |
+| Last Updated | 2026-12-31 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
 | Related Docs | [Architecture decisions](../06-implementation/02-decisions-and-flows-log.md), [Modules](01-module-breakdown.md), [standards and errors](03-api-standards-and-error-handling.md), [access matrix](../02-requirements/03-auth-and-rbac-matrix.md) |
 
@@ -227,6 +227,10 @@ Capacity includes occupied rooms. Arrival counts use final dates and confirmatio
 
 Only the backend confirms verified online payments. No client may set a booking state directly. Expiry, no-shows, reconciliation, refund execution and message delivery are internal work. For API-JOB-01 restrict jobName to the seven [BR-JOB-01 jobs](../02-requirements/02-business-rules.md#notifications-and-automation). Accept no target ID, synthetic time or forced outcome. Omit that operation from public routing and the production contract.
 
+API-JOB-01 accepts `PAYMENT_HOLDS`, `DATE_CHANGE_HOLDS`, `NO_SHOWS`, `NOTIFICATIONS`, `AUTH_CLEANUP`, `INVENTORY` or `RECONCILIATION`. Use the session cookie and CSRF header. Send no query string or body. The private Admin session advertises `manualJobs=true`. The server checks access again on every request. Invalid job names and parameters return 400, missing sessions with valid CSRF return 401, denied roles or invalid CSRF return 403. The operation is absent in production.
+
+A completed request returns 200 with `runId`, `jobName`, UTC `startedAt` and `finishedAt`, `durationMs`, `outcome`, `processed`, `skipped` and `failed`. Check the outcome for SUCCEEDED, PARTIAL or FAILED. Counts describe work handled by the sweep. A processed provider check can leave an uncertain transaction pending. Use the run ID to match the result to `scheduled_job_run`. Never automatically replay a request after a lost response.
+
 Serve Swagger UI assets and configuration through the same proxy under [ARC-006](../03-architecture/06-deployment-and-operations.md). At implementation, compare registered application routes against the enabled catalog and generated OpenAPI document. Cover inputs, responses, role restrictions and errors for each enabled operation.
 
 Under DEC-269, desk payment contains an exact two-decimal INR amount string, method CASH, UPI or CARD and an optional reference up to 80 characters. Never enter card details. Return state, occurredAt and receiptId when collected. A stale version, conflicting room selection, repeated receipt or invalid arrival window returns 409. Refresh the queues before retrying an uncertain result.
@@ -256,3 +260,4 @@ For US08-03, awaitingSweep indicates an arrival whose cutoff passed before settl
 | 1.15 | 2026-12-30 | Harish R | Document review eligibility, publication and public fields. |
 | 1.16 | 2026-12-30 | Harish R | Define Admin commission history, validation and concurrency. |
 | 1.17 | 2026-12-31 | Harish R | Define report filters, recognition dates and consistent dashboard responses. |
+| 1.18 | 2026-12-31 | Harish R | Document private job names, input restrictions, run outcomes and session capability. |

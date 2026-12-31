@@ -15,7 +15,9 @@ test('TC-US03-01 Partner correction, independent approval and fresh sign-in',asy
     await p.goto('/login');
     await p.getByLabel('Email address').fill(address);
     await p.locator('#password').fill(secret);
+    const signedIn=p.waitForResponse(r=>r.url().endsWith('/api/v1/sessions/password'));
     await button(p,'Sign in').click();
+    expect((await signedIn).status()).toBe(200);
   };
   const mail=async(subject:string)=>{
     let id='';

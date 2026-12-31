@@ -1,5 +1,6 @@
 package com.stayinn.booking;
 
+import com.stayinn.jobs.Work;
 import com.stayinn.notification.Outbox;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -50,16 +51,21 @@ public class Refunds {
     record Item(UUID id,UUID bookingId,String paymentId,BigDecimal amount,String status,String providerId) {}
 
     @Scheduled(cron="${stayinn.refunds.cron:*/5 * * * * *}",zone="UTC")
-    public void dispatch() {
+    public void submitNew() { dispatch(true,new Work()); }
+
+    public void dispatch() { reconcile(new Work()); }
+    public void reconcile(Work work) { dispatch(false,work); }
+
+    private void dispatch(boolean initialOnly,Work work) {
         var items=db.sql("""
             select r.id,p.booking_id,r.payment_id,r.amount,r.status,r.provider_id from payment_refund r
             join payment_receipt p using(payment_id)
-            where r.status='REQUESTED' or (r.status in ('SUBMITTING','PENDING','FAILED') and r.updated_at<=?)
-            order by r.updated_at limit 30
-            """).param(Timestamp.from(clock.instant().minusSeconds(300))).query(Item.class).list();
+            where r.status='REQUESTED' or (not ? and r.status in ('SUBMITTING','PENDING','FAILED') and r.updated_at<=?)
+            order by r.updated_at,r.id limit 30
+            """).params(initialOnly,Timestamp.from(clock.instant().minusSeconds(300))).query(Item.class).list();
         for(var item:items) {
-            try { send(item); }
-            catch(RuntimeException ex) { log.warn("Refund reconciliation deferred for {}",item.id); }
+            try { send(item); work.processed(); }
+            catch(RuntimeException ex) { work.failed(); log.warn("Refund reconciliation deferred for {}",item.id); }
         }
     }
 

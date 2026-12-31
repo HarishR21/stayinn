@@ -56,16 +56,16 @@ public class AuthHistory {
                 action,outcome,reason,from,to).update();
     }
 
-    @Scheduled(cron = "0 0 * * * *", zone = "UTC")
     @Transactional
-    public void cleanup() {
+    public int cleanup() {
         var now = clock.instant();
-        db.sql("delete from admin_invitation where expires_at<=?").param(Timestamp.from(now)).update();
-        db.sql("delete from password_reset where expires_at<=?").param(Timestamp.from(now)).update();
-        db.sql("delete from login_challenge where expires_at<=?").param(Timestamp.from(now)).update();
-        db.sql("delete from registration where expires_at<=?").param(Timestamp.from(now)).update();
-        db.sql("update registration set code_hash=null where code_until<=? and code_hash is not null")
+        int count=db.sql("delete from admin_invitation where expires_at<=?").param(Timestamp.from(now)).update();
+        count+=db.sql("delete from password_reset where expires_at<=?").param(Timestamp.from(now)).update();
+        count+=db.sql("delete from login_challenge where expires_at<=?").param(Timestamp.from(now)).update();
+        count+=db.sql("delete from registration where expires_at<=?").param(Timestamp.from(now)).update();
+        count+=db.sql("update registration set code_hash=null where code_until<=? and code_hash is not null")
             .param(Timestamp.from(now)).update();
-        db.sql("delete from auth_attempt where occurred_at<=?").param(Timestamp.from(now.minusSeconds(900))).update();
+        count+=db.sql("delete from auth_attempt where occurred_at<=?").param(Timestamp.from(now.minusSeconds(900))).update();
+        return count;
     }
 }

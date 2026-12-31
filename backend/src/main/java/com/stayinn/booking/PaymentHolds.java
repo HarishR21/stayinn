@@ -1,5 +1,6 @@
 package com.stayinn.booking;
 
+import com.stayinn.jobs.Work;
 import com.stayinn.auth.AuthFailure;
 import com.stayinn.coupon.CouponService;
 import com.stayinn.inventory.NightlyStock;
@@ -11,7 +12,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -82,19 +82,27 @@ public class PaymentHolds {
     }
 
     record Due(UUID guestId,UUID bookingId) {}
-    @Scheduled(cron="${stayinn.holds.cron:*/30 * * * * *}",zone="UTC")
-    void sweep() { expireDue(null); }
+    public void expireDue(UUID guest) { expireDue(guest,new Work()); }
 
-    public void expireDue(UUID guest) {
+    public void expireDue(UUID guest,Work work) {
         var due=db.sql("""
             select guest_id,booking_id from booking join booked_stay on booking.id=booking_id
             where state='PENDING_PAYMENT' and expires_at<=? and (cast(? as uuid) is null or guest_id=?)
             """).params(Timestamp.from(clock.instant()),guest,guest).query(Due.class).list();
         for(var d:due) {
-            try { tx.executeWithoutResult(s->live(lock(d.guestId,d.bookingId))); }
+            try {
+                boolean eligible=Boolean.TRUE.equals(tx.execute(s->{
+                    var hold=lock(d.guestId,d.bookingId);
+                    if(!hold.pending() || clock.instant().isBefore(hold.expiresAt)) return false;
+                    finish(hold,"EXPIRED");
+                    return true;
+                }));
+                if(eligible) work.processed(); else work.skipped();
+            }
             catch(RuntimeException ex) {
                 if(guest!=null) throw ex;
-                log.error("Expiry failed for {}",d.bookingId,ex);
+                work.failed();
+                log.warn("Expiry failed for {}",d.bookingId);
             }
         }
     }

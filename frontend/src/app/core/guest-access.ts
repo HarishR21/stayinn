@@ -104,6 +104,11 @@ export async function partnerGuard() {
   return access.session()?.role==='PARTNER' || router.parseUrl('/profile');
 }
 
+export async function privateJobsGuard() {
+  const access=inject(GuestAccess);
+  return await access.refresh() && access.session()?.role==='ADMIN' && access.session()?.manualJobs===true;
+}
+
 export async function adminGuard() {
   const router = inject(Router);
   const access = inject(GuestAccess);

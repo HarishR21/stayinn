@@ -23,11 +23,11 @@ Updated 2026-12-31 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | EP-02 through EP-09 and US10-01 verified locally | Scheduled work controls, deployment, seed and hosting pending. |
+| Business modules, portals, seed and hosting | EP-02 through EP-10 verified locally | Deployment, seed and hosting pending. |
 
 ## Implementation queue
 
-**Next** Continue US10-02 Scheduled work controls on feature/ep10-inbox-and-scheduled-work. See SES-049.
+**Next** Harish R merges feature/ep10-inbox-and-scheduled-work into development and creates a fresh branch from the result for US01-02 Verified deployment. See SES-050.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -57,12 +57,11 @@ Updated 2026-12-31 | Planning baseline v1.0 approved | Application delivery due 
 | US09-02 | Done | API-COM-01/02, audit history, Partner delivery and rate snapshots verified. See SES-047. |
 | US09-03 | Done | V25, API-RPT-01 to 04, Admin dashboard and combined EP-09 verification passed. See SES-048. |
 | US10-01 | Done | API-NTF-01 to 03, AC-NTF-01 to 04 and TC-US10-01 verified locally. See SES-049. |
-| US10-02 | Next | Verify seven schedules, history, recovery, retention and private Admin control under API-JOB-01. |
-| US10-01 through US10-02 | Planned | Follow the backlog in order. |
-| US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
+| US10-02 | Done | API-JOB-01, AC-JOB-01 to 03 and AC-NFR-06/07 verified locally. See SES-050. |
+| US01-02 | Next after EP-10 merge | Resume from updated development. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
-**Schedule risk RSK-01** is high. Eight unverified stories remain against the 31 December evening deadline, including US01-02. Report any forecast miss immediately. Complete each outcome before moving on.
+**Schedule risk RSK-01** is high. Three unverified stories remain against the 31 December evening deadline, including US01-02. Report any forecast miss immediately. Complete each outcome before moving on.
 
 ## US01-01 verification · Harish R · 2026-12-29
 
@@ -330,3 +329,13 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - backend/mvnw.cmd -B -o -ntp clean verify "-Djacoco.append=false" passed 196/196. scripts/Measure-BackendCoverage.ps1 measured 3303/3417 overall (96.66%) and 2910/2983 business lines (97.55%). npm.cmd run api:generate and api:check passed. VITEST_MAX_WORKERS=1 npm.cmd test -- --watch=false --coverage passed 128/128, 3167/3341 lines (94.79%), notifications 94.62%. See ERR-047.
 - Compose production build, five local services and four HTTPS checks via infrastructure/deploy.ps1 -SmokeOnly passed. STAYINN_RESTART_CHECK=1 npx.cmd playwright test e2e --workers=1 passed eight regular cases with nine gated skips. TC-US10-01 in registration.spec.ts and partner.spec.ts verified Guest authentication mail exclusion, Mailpit, restricted access, restart, four messages, read persistence, keyboard and Admin isolation at 360/768/1440 px.
 - Isolated npx.cmd playwright test e2e/hotel.spec.ts e2e/reviews.spec.ts -g TC-US0[39]-0[13] --workers=1 passed 2/2 with hotel, commission, report, review and review restart flags. Verified Guest booking and Partner commission links, date move, platform reports and review persistence. Stopped stayinn-catalog with volumes intact. Hosted SMTP verification remains with deployment.
+
+## US10-02 and combined EP-10 verification · Harish R · 2026-12-31
+
+- On feature/ep10-inbox-and-scheduled-work after 787d12c, 6d32a22 adds V26 history, ee316cb coordinates workers, 77e2b3c adds API-JOB-01 and the generated client, ed82f3b provides Admin controls and 0c75970 completes tests. DEC-154, DEC-155, DEC-250, DEC-273 and DEC-275 apply. See backend jobs/Schedules, Sweeps and JobRuns, and frontend features/jobs.
+- AC-JOB-01/02 passed in HotelTests.onlineExpiryAndCancelReleaseOnlyOnce, moveExpiryAndLateCapture, missedArrivalRaceAtCutoffAndDebt, missedArrivalTwoRoomDeskAfterMidnight, concurrentBlocksReleasesAndDailyPreparation, onlineExpiryRacesCaptureAndRecovery and onlineRefundRejectionAndRetry. Covered concurrent startup and scheduled work, repeated provider outcomes, separate initial refund submission and the existing hold and date change deadlines. Provider tests used fixtures.
+- AC-JOB-03 passed in manualJobAuthorizationAndDeadlines, AdministrationTests.productionOmitsManualRunsEvenWithFlag and SchedulesTests.privateProfileAndExplicitEnablementMustAgree. Two manual sweeps expired only the overdue booking with one SYSTEM transition. Production returned 404 for Admin and omitted the operation from OpenAPI. See ERR-048 and ERR-049.
+- AC-NFR-06/07 passed in BackendApplicationTests.validationAndServerErrorsAreSafe, everyWorkerReportsDurationAndResult and failedRunSurvivesAndRetryHasIndependentHistory, PartnerTests.abandonedDeliveryAndCleanupPreserveInboxAndAudit and RecoveryTests.expiresAtFifteenMinutesAndCleansUp. A disposable network-isolated backend removed a synthetic 31-day log and retained a 29-day log. Internal stayinn.job.duration reported all seven jobs. PostgreSQL showed all seven successful startup jobs, six recurring jobs and two attributed manual requests without failed or partial outcomes. Hourly cleanup was exercised on startup and in tests. SchedulesTests.allClocksDispatchTheSameWorkersAfterStartup verified all seven UTC schedules.
+- backend/mvnw.cmd -B -o -ntp clean verify "-Djacoco.append=false" passed 203/203, including 112 HotelTests. scripts/Measure-BackendCoverage.ps1 measured 3403/3520 overall (96.68%) and 3001/3078 business lines (97.50%). npm.cmd run api:generate and api:check passed. VITEST_MAX_WORKERS=1 npm.cmd test -- --watch=false --coverage passed 132/132 with 3214/3388 business lines (94.86%) and 100% lines in features/jobs.
+- Compose production build, five healthy local services and four HTTPS routes via infrastructure/deploy.ps1 -SmokeOnly passed. With STAYINN_RESTART_CHECK=1, npx.cmd playwright test e2e --workers=1 passed eight enabled cases with nine gated skips. TC-US10-02 in administration.spec.ts verified Guest exclusion, seven controls at 360/768/1440 px, keyboard execution and the returned run ID. Partner and registration journeys repeated TC-US10-01.
+- The isolated npx.cmd playwright test e2e/hotel.spec.ts e2e/reviews.spec.ts -g TC-US0[39]-0[13] --workers=1 passed 2/2 with hotel, commission, reports, review and review restart flags. Confirmed notification links, booking, commission, reports and review persistence. Stopped stayinn-catalog and preserved volumes. Deployment and hosted checks remain open.

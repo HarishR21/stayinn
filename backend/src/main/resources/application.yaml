@@ -1,4 +1,5 @@
 spring:
+  task.scheduling.pool.size: 5
   servlet.multipart:
     max-file-size: 5MB
     max-request-size: 512MB

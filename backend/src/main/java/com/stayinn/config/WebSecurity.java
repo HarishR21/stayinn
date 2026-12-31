@@ -1,5 +1,7 @@
 package com.stayinn.config;
 
+import com.stayinn.jobs.PrivateSweeps;
+import org.springframework.core.env.Environment;
 import com.stayinn.shared.ApiErrors;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
@@ -22,13 +24,16 @@ class WebSecurity {
     }
 
     @Bean
-    SecurityFilterChain security(HttpSecurity http, ApiErrors errors) {
+    SecurityFilterChain security(HttpSecurity http, ApiErrors errors,Environment environment) {
+        boolean manual=PrivateSweeps.enabled(environment);
         return http
             .logout(logout -> logout.disable())
             .addFilterBefore(new SessionExpiry(clock()), org.springframework.security.web.csrf.CsrfFilter.class)
             .csrf(csrf -> csrf.spa())
             .requestCache(cache -> cache.disable())
-            .authorizeHttpRequests(auth -> auth
+            .authorizeHttpRequests(auth -> {
+                if(manual) auth.requestMatchers(HttpMethod.POST,"/api/v1/scheduled-jobs/*/runs").hasRole("ADMIN");
+                auth
                 .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**",
                     "/v3/api-docs", "/v3/api-docs/**", "/actuator/health/**", "/actuator/metrics/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/password-resets",
@@ -82,10 +87,12 @@ class WebSecurity {
                 .requestMatchers(HttpMethod.POST,"/api/v1/notifications/*/mark-read","/api/v1/notifications/mark-all-read")
                     .hasAnyRole("GUEST","PARTNER","ADMIN")
                 .requestMatchers("/api/v1/**").denyAll()
-                .anyRequest().authenticated())
+                .anyRequest().authenticated();
+            })
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint((req, res, cause) -> {
                     if (req.getRequestURI().startsWith("/api/v1/") &&
+                            !(manual && req.getRequestURI().matches("/api/v1/scheduled-jobs/[^/]+/runs")) &&
                             !req.getRequestURI().matches("/api/v1/reports/(summary|hotel-days|arrivals|cities)") &&
                             !req.getRequestURI().matches("/api/v1/notifications(/mark-all-read|/[^/]+/mark-read)?") &&
                             !req.getRequestURI().startsWith("/api/v1/partner-applications") &&
@@ -94,8 +101,11 @@ class WebSecurity {
                         errors.write(res, 404, "RESOURCE_NOT_FOUND");
                     else errors.write(res, 401, "AUTHENTICATION_REQUIRED");
                 })
-                .accessDeniedHandler((req, res, cause) -> errors.write(res, 403,
-                    cause instanceof CsrfException ? "CSRF_INVALID" : "ACCESS_DENIED")))
+                .accessDeniedHandler((req,res,cause)->{
+                    if(!manual && req.getRequestURI().startsWith("/api/v1/scheduled-jobs/"))
+                        errors.write(res,404,"RESOURCE_NOT_FOUND");
+                    else errors.write(res,403,cause instanceof CsrfException ? "CSRF_INVALID" : "ACCESS_DENIED");
+                }))
             .build();
     }
 }

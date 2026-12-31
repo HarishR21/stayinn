@@ -25,7 +25,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@org.springframework.test.context.ActiveProfiles("production")
+@SpringBootTest(properties="stayinn.jobs.manual=true")
 @Import(TestcontainersConfiguration.class)
 @AutoConfigureMockMvc
 class AdministrationTests {
@@ -80,6 +81,17 @@ class AdministrationTests {
     Cookie signIn(UUID id) throws Exception {
         return send("sessions/password",null,Map.of("email",id+"@example.test","password",password))
             .andExpect(status().isOk()).andReturn().getResponse().getCookie("SESSION");
+    }
+
+    @Test void productionOmitsManualRunsEvenWithFlag() throws Exception {
+        String endpoint="scheduled-jobs/AUTH_CLEANUP/runs";
+        send(endpoint,admin,null).andExpect(status().isNotFound());
+        send(endpoint,null,null).andExpect(status().isNotFound());
+        mvc.perform(get(root+"sessions/current").cookie(admin)).andExpect(jsonPath("$.manualJobs").value(false));
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.paths['/api/v1/scheduled-jobs/{jobName}/runs']").doesNotExist())
+            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("runSweep"))));
+        assertEquals(0,db.sql("select count(*) from scheduled_job_run where origin='MANUAL'").query(Integer.class).single());
     }
 
     Map<String,String> invitation(String email) {

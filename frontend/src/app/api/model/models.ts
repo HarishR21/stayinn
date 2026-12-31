@@ -112,6 +112,7 @@ export * from './roomEdit';
 export * from './roomList';
 export * from './roomNumber';
 export * from './roomOption';
+export * from './runResult';
 export * from './searchPage';
 export * from './sessionInfo';
 export * from './stayQuote';

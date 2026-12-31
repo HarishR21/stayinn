@@ -1,5 +1,6 @@
 package com.stayinn.booking;
 
+import com.stayinn.jobs.Work;
 import com.stayinn.auth.AuthFailure;
 import com.stayinn.search.StayOptions;
 import com.stayinn.search.StayOptions.*;
@@ -49,16 +50,31 @@ public class DateMoves {
 
     record Due(UUID bookingId,UUID guestId,UUID id) {}
 
-    @org.springframework.scheduling.annotation.Scheduled(cron="${stayinn.moves.cron:*/15 * * * * *}",zone="UTC")
     public void sweep() { expireDue(null); }
 
-    public void expireDue(UUID guest) {
+    public void expireDue(UUID guest) { expireDue(guest,new Work()); }
+
+    public void expireDue(UUID guest,Work work) {
         var now=Timestamp.from(clock.instant());
         var due=db.sql("""
             select m.booking_id,b.guest_id,m.id from stay_move m join booking b on b.id=m.booking_id
             where status='HELD' and expires_at<=? and (cast(? as uuid) is null or b.guest_id=?)
             """).params(now,guest,guest).query(Due.class).list();
-        for(var d:due) tx.executeWithoutResult(t->end(d.guestId,d.bookingId,d.id,"EXPIRED"));
+        for(var d:due) {
+            try {
+                boolean expired=Boolean.TRUE.equals(tx.execute(t->{
+                    var source=MoveSource.lock(db,json,d.guestId,d.bookingId);
+                    var item=held(d.bookingId).orElse(null);
+                    if(item==null || !item.id.equals(d.id) || clock.instant().isBefore(item.expiresAt)) return false;
+                    close(source,item,"EXPIRED");
+                    return true;
+                }));
+                if(expired) work.processed(); else work.skipped();
+            } catch(RuntimeException failure) {
+                if(guest!=null) throw failure;
+                work.failed();
+            }
+        }
         if(guest==null) db.sql("delete from stay_move where status='PREVIEW' and expires_at<=?").param(now).update();
     }
 

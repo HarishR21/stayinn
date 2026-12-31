@@ -216,3 +216,11 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-047 - Incomplete local Maven package
 
 2026-12-31 · Harish R · The focused departureManualReceiptAndOwnership test passed, then Spring Boot repackage could not find the main class in the incomplete archive. The cause was not reproduced. The 19-test rerun packaged successfully. With sources stable, `backend/mvnw.cmd -B -o -ntp clean verify "-Djacoco.append=false"` passed 196/196 and generated the runnable archive. Check the final build result separately from Surefire counts.
+
+### ERR-048 - CSRF metadata in manual sweep tests
+
+2026-12-31 · Harish R · MockMvc csrf() adds a servlet parameter named _csrf. Rejecting every parameter returned 400 on an authorized sweep. Its asHeader() variant returned 403 under SPA CSRF handling. JobController excludes only the framework token from the parameter check and rejects query strings, other parameters and bodies. HotelTests.manualJobAuthorizationAndDeadlines passed with CSRF protection active. Verify the Angular header through TC-US10-02.
+
+### ERR-049 - Browser assertions expired during authentication
+
+2026-12-31 · Harish R · The five-second checks in frontend/e2e/administration.spec.ts and partner.spec.ts expired while registration, Admin activation or Partner sign-in still displayed busy controls. Start waiting for the matching HTTP response before the click, assert registration and sign-in 200, activation 204 and replay 400, then verify the UI. The regular suite passed 8/8 enabled cases with STAYINN_RESTART_CHECK=1, including the Angular CSRF request for TC-US10-02.
