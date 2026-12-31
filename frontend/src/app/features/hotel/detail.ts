@@ -17,7 +17,7 @@ import { Commission } from './commission';
   styleUrls:['../auth/auth.css','../auth/accounts.css','./hotel.css'],
   template:`
     <section class="directory">
-      <a class="link" [routerLink]="admin?'/admin/hotel-submissions':'/partner/hotels'">{{admin?'Hotel submissions':'My hotels'}}</a>
+      <a class="link" [routerLink]="directory?'/admin/hotels':admin?'/admin/hotel-submissions':'/partner/hotels'">{{directory?'Hotels':admin?'Hotel submissions':'My hotels'}}</a>
       @if (error()) { <p class="error" role="alert">{{error()}} <button class="link" (click)="load()">Refresh</button></p> }
       @if (data(); as detail) {
         @let row=detail.hotel!;
@@ -94,6 +94,7 @@ export default class Detail {
   private route=inject(ActivatedRoute);
   id=this.route.snapshot.paramMap.get('id')!;
   private revision=0;
+  readonly directory=!!this.route.snapshot.data['directory'];
   readonly admin=!!this.route.snapshot.data['admin'];
   readonly busy=signal(false);
   readonly data=signal<HotelDetail|null>(null);
