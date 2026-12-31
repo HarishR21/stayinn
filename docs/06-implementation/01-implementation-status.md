@@ -457,3 +457,7 @@ Added Developer resources to frontend/src/app/app.html. All five app.spec.ts tes
 From 8124d70 on feature/ep11-seeder-and-release-verification, DEC-287 retains the original Nginx configuration. Verified Windows setup migration, unchanged existing settings, fresh certificate generation and rejection of a partial pair. Executed the README Bash setup twice in an isolated Linux container. OpenSSL verified localhost and checksums stayed stable. No separate native Linux Compose run.
 
 On Windows, Compose validation, frontend rebuild, nginx -t, four deploy.ps1 smoke paths on HTTPS 8445 and all eight demo.mjs logins passed. All five services healthy. Existing volumes preserved and demo seed skipped. Public HTTPS returned 200 for /, /api/v1/cities and /v3/api-docs. Origin certificate validation by the connector remains unverified. Full release testing remains pending.
+
+### US11-03 - README review - 2026-12-31 - Harish R
+
+Updated README.md to separate local results from public checks and release verification. AC-OPS-01 local checks returned HTTP 200 for the app, cities, Swagger UI and OpenAPI. All 94 controller operations matched OpenAPI. Read-only SQL confirmed the local seed counts and arrival range for the local portion of AC-OPS-03. Hosted data was not rechecked.

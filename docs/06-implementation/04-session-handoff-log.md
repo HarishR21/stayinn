@@ -398,3 +398,7 @@ Short chronological log so each new Codex conversation knows where the previous 
 ### SES-060 - 2026-12-31 - Harish R
 
 DEC-287 keeps HTTPS. README.md covers Windows and Linux seeded setup. Root .env replaces the external pointer and infrastructure/certs contains ignored TLS material. See scripts/New-LocalSettings.ps1, compose.yaml, infrastructure/compose.yml and infrastructure/demo.yml. TC-US11-03 checks are in implementation status. No Nginx, database or Cloudflare dashboard changes in the final configuration. Harish R handles integration. US01-02, hosting controls and US11-01/02 remain pending, including EP-03/04 image boundaries and EP-05 search burst verification.
+
+### SES-061 - 2026-12-31 - Harish R
+
+Corrected README.md feature, configuration and delivery status under DEC-286. See 01-implementation-status.md for AC-OPS-01 and local AC-OPS-03 checks. No application changes. Harish R handles integration. US01-02 and hosting checks remain next before US11-01/02.
