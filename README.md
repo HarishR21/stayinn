@@ -36,34 +36,106 @@ See the [system diagram](docs/03-architecture/02-system-architecture.md), [techn
 
 ## Seeded local demo
 
-After the one-time settings setup below, run this command at the repository root.
+Run all commands from the checkout root, beside `compose.yaml`. Use Docker with Linux
+containers and a recent Docker Compose plugin supporting `include` and `!override`.
+Check `docker version` and `docker compose version` first. Keep ports 8445 and 8027 free.
+Docker builds both applications. The host needs neither Java nor Node.js.
+
+### Windows setup (PowerShell)
+
+Start Docker Desktop in Linux container mode and install Git for Windows with OpenSSL.
+Run this once to create the root `.env` and the required localhost certificate and private key.
 
 ```powershell
-docker compose up --build -d
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/New-LocalSettings.ps1
 ```
 
-Open [StayInn](https://localhost:8445) and [Mailpit](http://localhost:8027).
-Use `admin@stayinn.example`, `partner1@stayinn.example`, `partner2@stayinn.example`
-or `guest1@stayinn.example` through `guest150@stayinn.example` with your configured demo password.
-Only use this shared credential on the private local demo.
+Add `-TrustCertificate` if you want Windows to trust this certificate for the current user.
+Review the certificate before accepting the prompt. Setup preserves existing credentials and
+imports values once if the old root file points to an external settings file.
 
-For a new machine, generate external settings and TLS using the setup command below.
-Create a private, Git-ignored `.env` at the repository root containing
-`STAYINN_ENV_FILE=C:/All/Config/stayinn/local.env` and `STAYINN_DEMO_PASSWORD`
-set to your local demo password (at least 12 characters). Use a recent Docker Compose v2 with
-`include` and `!override` support. The separate development fixture commands below remain available.
+### Linux setup (Bash)
 
-The first startup waits for Flyway, MinIO and the data checks. Follow progress with
-`docker compose logs -f backend`. Existing business data and password hashes survive rebuilds.
+Start Docker Engine and install the Compose plugin and OpenSSL. For a fresh checkout,
+run the following block. It preserves existing files and stops if either half of the TLS pair is missing.
+
+```bash
+(
+  set -eu
+  umask 077
+  command -v openssl >/dev/null
+  if [ ! -e .env ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+      case "$line" in
+        DB_PASSWORD=|MINIO_ROOT_PASSWORD=|OTP_SECRET=|STAYINN_DEMO_PASSWORD=)
+          secret=$(openssl rand -hex 32)
+          line="$line${secret}Aa1!" ;;
+      esac
+      printf '%s\n' "$line"
+    done < .env.example > .env
+  fi
+  mkdir -p infrastructure/certs
+  cert=infrastructure/certs/localhost.crt
+  key=infrastructure/certs/localhost.key
+  if [ ! -e "$cert" ] && [ ! -e "$key" ]; then
+    openssl req -x509 -newkey rsa:3072 -nodes -days 180 \
+      -keyout "$key" -out "$cert" -subj '/CN=localhost/O=StayInn Development' \
+      -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1' \
+      -addext 'basicConstraints=critical,CA:FALSE' -addext 'extendedKeyUsage=serverAuth'
+  fi
+  [ -s "$cert" ] && [ -s "$key" ] || { echo 'Incomplete TLS pair' >&2; exit 1; }
+)
+```
+
+### Start the seeded demo (both systems)
+
+Keep `.env`, `infrastructure/certs/localhost.crt` and `infrastructure/certs/localhost.key`
+private and untracked. Check the settings against [.env.example](.env.example). Use the generated
+`STAYINN_DEMO_PASSWORD` or set your own password of at least 12 characters before the first start.
+Razorpay Test Mode keys are optional for startup. Without them, use Pay at hotel for eligible stays.
+
+```sh
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+```
+
+Allow several minutes for the first build, database migrations, image uploads and data checks.
+Follow progress with `docker compose logs -f backend`. Press Ctrl+C to stop following the log.
+Look for `Demo checks passed` and five healthy services. A fresh database gets three cities,
+12 searchable hotels, three moderation cases, 150 Guests, 2,400 bookings and 600 reviews.
+No separate seed command is required.
+
+Open [StayInn](https://localhost:8445), [Swagger UI](https://localhost:8445/swagger-ui/index.html)
+or [Mailpit](http://localhost:8027). If your browser warns about the self-signed certificate,
+verify it against your local `localhost.crt` before trusting it. On Linux you can check the API with
+`curl --cacert infrastructure/certs/localhost.crt https://localhost:8445/api/v1/cities`.
+
+| Portal | Email | Quick check |
+|---|---|---|
+| Guest | `guest1@stayinn.example` through `guest150@stayinn.example` | Search Chennai and open My Trips |
+| Partner | `partner1@stayinn.example` or `partner2@stayinn.example` | Open My hotels and the availability calendar |
+| Admin | `admin@stayinn.example` | Open the dashboard and hotel submissions |
+
+All accounts use the demo password from the first load. Keep this shared credential private.
+Use `docker compose stop` to stop the stack and `docker compose up -d` to resume it.
+Existing volumes retain bookings, images and password hashes. Changing the password in `.env`
+does not reset existing accounts. Avoid `docker compose down -v` unless you intend to erase the demo.
+
 See [demo data and verification](scripts/seeder/README.md) for payment behavior and troubleshooting.
+
+For a private Cloudflare Tunnel demo, point the published hostname at `https://127.0.0.1:8445`.
+Set Origin Server Name to localhost and configure a certificate trusted by the tunnel service. Restrict access to authorized reviewers and set `PUBLIC_ORIGIN` in the root
+`.env` to the public HTTPS origin for reset and invitation links. Keep Mailpit private.
+On Windows, check the local routes with `./infrastructure/deploy.ps1 -SmokeOnly -Origin https://localhost:8445`.
 
 ## Local setup
 
-Install Docker Desktop with Linux containers, Compose and Git for Windows with OpenSSL. From the repository root in PowerShell, generate a local certificate and random passwords. The optional `-TrustCertificate` switch imports only the localhost certificate into the current Windows user's trusted roots. Review the prompt. Keep the directory private. Existing settings are reused.
+The separate HTTPS development and catalog fixtures use Git for Windows with OpenSSL. The demo and these fixtures share the required pair in the ignored `infrastructure/certs/` directory. Use `-TrustCertificate` to also import the certificate into the current Windows user's trusted roots. Review the trust prompt. Existing settings are reused.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/New-LocalSettings.ps1 -TrustCertificate
-$env:STAYINN_ENV_FILE = 'C:\All\Config\stayinn\local.env'
+$env:STAYINN_ENV_FILE = (Resolve-Path .env).Path
 $dc = @('compose','--project-name','stayinn-local','--env-file',$env:STAYINN_ENV_FILE,'-f','infrastructure/compose.yml','--profile','development')
 docker @dc up -d --build --wait --wait-timeout 300
 docker @dc ps
@@ -71,7 +143,7 @@ docker @dc ps
 
 Open [StayInn](https://localhost:8443), [About](https://localhost:8443/about), [Swagger UI](https://localhost:8443/swagger-ui.html) or [OpenAPI](https://localhost:8443/v3/api-docs). The contract includes registration, password and OTP login, CSRF, session, profile editing, password recovery, invitations and account controls. [Mailpit](http://localhost:8025) is local only. Stop with `docker @dc stop` and repeat the startup command to resume. Keep the named volumes and original passwords.
 
-See [the settings template](infrastructure/.env.example). TLS_DIR holds localhost.crt and localhost.key. HTTPS_PORT and MAILPIT_PORT select loopback ports. DB_USER and DB_PASSWORD initialize PostgreSQL. Compose supplies DB_URL, the development profile, SMTP_HOST and SMTP_PORT. MINIO_ROOT_USER, MINIO_ROOT_PASSWORD and MINIO_BUCKET initialize private development storage. The pinned Bitnami legacy MinIO package is for isolated development only. Supply hosted storage, SMTP, OTP, test payment and demo credentials separately when those features arrive.
+See [the settings template](.env.example). The HTTPS fixtures use infrastructure/certs/localhost.crt and localhost.key. HTTPS_PORT and MAILPIT_PORT select loopback ports. DB_USER and DB_PASSWORD initialize PostgreSQL. Compose supplies DB_URL, the development profile, SMTP_HOST and SMTP_PORT. MINIO_ROOT_USER, MINIO_ROOT_PASSWORD and MINIO_BUCKET initialize private development storage. The pinned Bitnami legacy MinIO package is for isolated development only. Supply hosted storage, SMTP, OTP, test payment and demo credentials separately when those features arrive.
 
 ## Try live hotel search
 
@@ -111,7 +183,7 @@ For the combined EP-06 browser run, use the existing isolated hotel fixture, set
 
 ### Online payment and expiry
 
-Configure `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` from the same Razorpay test account in the external local.env. Restart the backend with Compose after changing settings. The backend accepts only test keys. Omitting both disables online orders. Never put the secret in Angular, logs, tracked files or browser test fixtures. Use [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/) with automatic capture and test payment details only. No real money moves.
+Configure `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` from the same Razorpay test account in the root .env. Restart the backend with Compose after changing settings. The backend accepts only test keys. Omitting both disables online orders. Never put the secret in Angular, logs, tracked files or browser test fixtures. Use [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/) with automatic capture and test payment details only. No real money moves.
 
 - Check **My Trips** after closing Checkout. Retry within the original ten minutes or cancel pending at zero charge. Server time controls eligibility. The expiry worker runs every 30 seconds.
 - The backend validates the stored order, signature, currency and amount and requires a captured payment. Every five minutes it claims up to 100 due open or failed orders, oldest due first. After 24 hours in FAILED, a fresh provider response containing only matching failed payments ends automatic checks. Empty, mixed, invalid or unavailable responses keep unresolved orders eligible. Guest verification can still reconcile a later signed capture and refund it if the hold has closed.
@@ -151,7 +223,7 @@ Five failures in a rolling 15-minute window temporarily limit authentication by 
 
 ## Try account administration
 
-On an isolated local development stack, use the settings and Compose arguments above. The following command adds a generated TEST_ADMIN_PASSWORD to the external local.env file if missing. Keep it private. Startup creates `admin@example.test` only if the address is unused. Restarting preserves existing credentials. These test accounts persist in the development database.
+On an isolated local development stack, use the settings and Compose arguments above. The following command adds a generated TEST_ADMIN_PASSWORD to the root .env file if missing. Keep it private. Startup creates `admin@example.test` only if the address is unused. Restarting preserves existing credentials. These test accounts persist in the development database.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/New-LocalSettings.ps1 -TestAdmin
@@ -198,7 +270,7 @@ npm.cmd run api:check
 npm.cmd run build
 npm.cmd test -- --watch=false --coverage
 npx.cmd playwright install chromium
-$env:NODE_EXTRA_CA_CERTS = 'C:\All\Config\stayinn\localhost.crt'
+$env:NODE_EXTRA_CA_CERTS = (Resolve-Path ../infrastructure/certs/localhost.crt).Path
 # Optional local persistence check. This briefly restarts stayinn-local-backend-1.
 # $env:STAYINN_RESTART_CHECK = '1'
 # Include TC-US02-04 and TC-US03-01 when the isolated development Admin is configured.
@@ -290,7 +362,7 @@ from scheduled_job_run order by started_at desc limit 50;
 
 ## Isolated browser checks
 
-Run TC-US03-02 and TC-US03-03 separately after the regular suite, from the project root with the same TLS and external settings. This second stack keeps catalog fixtures in separate named volumes. The optional restart check affects only the catalog backend.
+Run TC-US03-02 and TC-US03-03 separately after the regular suite, from the project root with the same TLS and root settings. This second stack keeps catalog fixtures in separate named volumes. The optional restart check affects only the catalog backend.
 
 ```powershell
 $env:HTTPS_PORT = '8444'

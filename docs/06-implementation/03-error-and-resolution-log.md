@@ -289,3 +289,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 
 2026-12-31 - Harish R - TC-US11-03 exposed a missing room alias and swapped coupon audit columns in catalog.sql. The load rolled back to zero accounts and stays. Corrected both and verified the SQL on PostgreSQL. The initial high-resolution photo loop exceeded Compose readiness. DemoSeeder now subsamples, caches each JPEG and checks the uploaded bytes. infrastructure/demo.yml allows a longer first start. Use an explicit RowCallbackHandler for the maintenance loop to avoid a local compiler ambiguity.
 The additional TC-US11-03 test caught later simulated sales using the last Suite. DemoStays excludes that slot from further generation only. The fresh PostgreSQL test passed after the correction.
+
+### ERR-066 - Tunnel origin protocol mismatch
+
+2026-12-31 - Harish R - TC-US11-03. During the HTTP experiment local checks succeeded but the public endpoint returned 502. Restoring the original HTTPS listener and required certificate pair restored public 200 responses. Match the demo tunnel origin to https://127.0.0.1:8445. Check connector trust separately from current-user certificate trust.

@@ -451,3 +451,9 @@ Branch feature/ep11-seeder-and-release-verification from 3398e7a under DEC-286. 
 ### 2026-12-31 - Public API documentation links (AC-OPS-01)
 
 Added Developer resources to frontend/src/app/app.html. All five app.spec.ts tests and the demo frontend build passed. Signed-out Chromium opened Swagger UI and OpenAPI Specification in separate tabs on 8445. No horizontal overflow at 360, 768, 810 or 1440px.
+
+### US11-03 - local configuration - 2026-12-31 - Harish R
+
+From 8124d70 on feature/ep11-seeder-and-release-verification, DEC-287 retains the original Nginx configuration. Verified Windows setup migration, unchanged existing settings, fresh certificate generation and rejection of a partial pair. Executed the README Bash setup twice in an isolated Linux container. OpenSSL verified localhost and checksums stayed stable. No separate native Linux Compose run.
+
+On Windows, Compose validation, frontend rebuild, nginx -t, four deploy.ps1 smoke paths on HTTPS 8445 and all eight demo.mjs logins passed. All five services healthy. Existing volumes preserved and demo seed skipped. Public HTTPS returned 200 for /, /api/v1/cities and /v3/api-docs. Origin certificate validation by the connector remains unverified. Full release testing remains pending.

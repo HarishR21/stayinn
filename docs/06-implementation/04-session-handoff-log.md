@@ -394,3 +394,7 @@ Short chronological log so each new Codex conversation knows where the previous 
 
 - On feature/ep11-seeder-and-release-verification after 8124d70, linked /swagger-ui.html and /v3/api-docs in the public footer. See AC-OPS-01 checks in 01-implementation-status.md. Only the demo frontend was rebuilt on 8445.
 - US01-02 and OQ-02 remain next per SES-059.
+
+### SES-060 - 2026-12-31 - Harish R
+
+DEC-287 keeps HTTPS. README.md covers Windows and Linux seeded setup. Root .env replaces the external pointer and infrastructure/certs contains ignored TLS material. See scripts/New-LocalSettings.ps1, compose.yaml, infrastructure/compose.yml and infrastructure/demo.yml. TC-US11-03 checks are in implementation status. No Nginx, database or Cloudflare dashboard changes in the final configuration. Harish R handles integration. US01-02, hosting controls and US11-01/02 remain pending, including EP-03/04 image boundaries and EP-05 search burst verification.

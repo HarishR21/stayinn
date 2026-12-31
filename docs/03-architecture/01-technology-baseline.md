@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | ARC-001 |
 | Status | Approved |
-| Version | 1.0 |
+| Version | 1.1 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-29 |
+| Last Updated | 2026-12-31 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
 | Related Docs | [Architecture decisions](../06-implementation/02-decisions-and-flows-log.md), [System](02-system-architecture.md), [quality targets](../02-requirements/04-non-functional-requirements.md) |
 
@@ -47,7 +47,7 @@ infrastructure/compose.yml      Base runtime topology
 infrastructure/Jenkinsfile.dev  Jenkins pipeline entry point
 infrastructure/ci.groovy        Shared pipeline helpers
 infrastructure/deploy.ps1       Manual rollout and smoke tests
-infrastructure/.env.example     Safe placeholders
+.env.example                    Safe placeholders for the ignored root .env
 .gitignore        Excludes secrets and build output
 README.md         Setup, test and run instructions
 ```
@@ -60,3 +60,4 @@ The scaffold will supply these runtime files. See [the deployment contract](06-d
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 13 technology choices and verification boundaries. |
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
+| 1.1 | 2026-12-31 | Harish R | Record DEC-287 and local configuration boundaries. |
