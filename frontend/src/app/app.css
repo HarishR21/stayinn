@@ -1,5 +1,6 @@
 :host { display:flex; flex-direction:column; min-height:100svh; --edge:max(4%, (100% - 82rem)/2); }
 header,footer,nav { display:flex; align-items:center; gap:clamp(.75rem,2.3vw,2.25rem); flex-wrap:wrap; }
+header { min-height:4rem; }
 header,footer { padding-inline:var(--edge); font-size:.92rem; font-weight:600; }
 header { position:relative; justify-content:space-between; background:white; border-bottom:1px solid var(--line); }
 header img { width:10.25rem; margin-left:-6%; }
@@ -8,7 +9,22 @@ nav a { padding-block:.8rem; }
 .host { border-right:1px solid var(--line); padding-right:2rem; }
 .join { color:white; background:var(--action); padding:.75rem 1.35rem; border-radius:.7rem; }
 .join:hover { background:var(--ink); text-decoration:none; }
-main { display:grid; grid-template-columns:minmax(0,1fr); flex:1; margin:1.25rem var(--edge) 3rem; }
+.workspace { display:flex; flex:1; margin:1.25rem var(--edge) 3rem; }
+main { display:grid; grid-template-columns:minmax(0,1fr); flex:1; min-width:0; }
+.operations { margin:0; background:var(--wash); }
+.operations main { padding:0 clamp(1rem,3vw,3.5rem) 2rem; }
+.tools { display:flex; flex-direction:column; align-items:stretch; gap:.35rem; background:white; padding:1.3rem .9rem; font-size:.91rem; font-weight:600; }
+.tools strong { padding:.9rem; color:var(--muted); text-transform:uppercase; font-size:.74rem; letter-spacing:.08em; }
+.tools a { padding:.8rem .9rem; border-radius:.7rem; }
+.tools a:hover,.current { background:#e6f1ff; color:var(--action); }
+.tools.desktop { flex:0 0 14rem; border-right:1px solid var(--line); }
+.toggle { min-height:44px; padding:0 .7rem; border:1px solid var(--line); border-radius:.6rem; }
+dialog { width:min(20rem,89vw); height:100dvh; max-height:100dvh; margin:0; padding:1rem 0; color:var(--ink); }
+dialog::backdrop { background:#09224e80; }
+dialog button { margin-left:1rem; }
+.mobile,.tools[hidden] { display:none; }
+@media(max-width:1150px) { .desktop { display:none; } .mobile { display:block; } }
+@media(max-width:380px) { header:has(.toggle.mobile) img { width:5.7rem; } .toggle { padding:0 .35rem; } }
 router-outlet { display:none; }
 footer { padding-block:2rem; background:var(--wash); font-size:.86rem; color:var(--muted); }
 footer span:first-child { margin-right:auto; color:var(--ink); }

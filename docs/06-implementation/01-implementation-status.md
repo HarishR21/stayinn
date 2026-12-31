@@ -347,3 +347,5 @@ UI-01 baseline on enhance at 83441df. Chromium at 360, 768 and 1440 px covered h
 UI-02/03 · Guest home and discovery. See frontend/src/app/features/home.ts, search/bar.css and search/results.ts. TC-US01-01 navigation and interface.spec.ts catalog shortcuts passed 6/6 in Chromium against Angular at 360/768/1440 px. Shortcut tests use fixtures.
 
 UI-04 through UI-07 · Hotel section navigation, photo fallbacks, room choice and summary, auth and profile layout, checkout and confirmation, trips, reviews and inbox. See features/stay, auth, booking and notifications. Angular passed 133/133 with 3228/3405 lines (94.80%) including stay.spec.ts missing photo recovery before the operations shell changes.
+
+UI-08/09 · Partner and Admin navigation, hotel controls, desk, availability, tables, filters, jobs and reports. See app.html, app.ts, app.css, features/ and interface.spec.ts. The sidebar collapses on desktop. Mobile uses a modal drawer. Chromium verified keyboard focus, role-specific links, hidden job controls and restricted Partner access. The final header has a 64 px minimum height. The production frontend and four HTTPS routes passed on stayinn-local.

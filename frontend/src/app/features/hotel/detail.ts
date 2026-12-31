@@ -31,10 +31,12 @@ import { Commission } from './commission';
         @if (row.reason) { <p class="error">{{row.reason}}</p> }
         @if (admin) { <hotel-commission [hotelId]="id"/> }
         @if (!admin && (row.status==='APPROVED' || row.status==='SUSPENDED')) {
+          <nav class="actions" aria-label="Manage this hotel">
           <a matButton="outlined" [routerLink]="['/partner/hotels',id,'edit']">Edit hotel</a>
           <a matButton="filled" [routerLink]="['/partner/hotels',id,'rooms']">Manage rooms</a>
           <a matButton="outlined" [routerLink]="['/partner/hotels',id,'availability']">Availability</a>
           <a matButton="filled" [routerLink]="['/partner/hotels',id,'front-desk']">Front desk</a>
+          </nav>
         }
         @if (!admin && row.status==='REJECTED') {
           <a class="link" [routerLink]="['/partner/hotels',id,'correct']">Correct listing</a>

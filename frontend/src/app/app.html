@@ -1,22 +1,29 @@
-<a class="skip" href="#content">Skip to content</a>
+<a class="skip" href="#content" (click)="$event.preventDefault(); content.focus()">Skip to content</a>
+<ng-template #links>
+  <strong>{{portal()}} workspace</strong>
+  @for (item of tools(); track item[0]) {
+    <a [routerLink]="item[0]" routerLinkActive="current" ariaCurrentWhenActive="page"
+       [routerLinkActiveOptions]="{exact:item[0]==='/partner/hotels'}" (click)="drawer.close()">{{item[1]}}</a>
+  }
+  <a routerLink="/notifications" routerLinkActive="current" ariaCurrentWhenActive="page" (click)="drawer.close()">Inbox</a>
+</ng-template>
 <header>
+  <dialog #drawer aria-label="Workspace menu">
+    <button class="toggle" autofocus (click)="drawer.close()">Close menu</button>
+    @if(portal()){ <nav class="tools" aria-label="Workspace"><ng-container [ngTemplateOutlet]="links" /></nav> }
+  </dialog>
   <a routerLink="/" aria-label="StayInn home"><img src="/stayinn.png" alt="StayInn" /></a>
   <nav aria-label="Main">
     <a class="explore" routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{exact:true}">Explore stays</a>
     @if (access.signedIn()) {
-      @if (access.session()?.role==='ADMIN') {
-        <a routerLink="/admin/hotel-submissions">Hotel submissions</a>
-        <a routerLink="/admin/reports">Reports</a>
-        @if(access.session()?.manualJobs){ <a routerLink="/admin/jobs">Scheduled jobs</a> }
-        <a routerLink="/admin/coupons">Coupons</a>
-        <a routerLink="/admin/catalogs">Catalogs</a>
-        <a routerLink="/admin/partner-applications">Applications</a>
-        <a routerLink="/admin/accounts">Accounts</a>
+      @if (portal()) {
+        <button class="desktop toggle" aria-controls="tools" [attr.aria-expanded]="!collapsed()"
+          (click)="collapsed.set(!collapsed())">{{collapsed()?'Show':'Hide'}} menu</button>
+        <button class="mobile toggle" aria-haspopup="dialog" (click)="drawer.showModal()">Menu</button>
       }
       @if (access.restricted()) {
         <a routerLink="/partner/application">Application</a>
       } @else {
-        @if (access.session()?.role==='PARTNER') { <a routerLink="/partner/hotels">My hotels</a> }
         @if (access.session()?.role==='GUEST') {
           <a routerLink="/my-trips" routerLinkActive="active" ariaCurrentWhenActive="page">My Trips</a>
         }
@@ -44,7 +51,14 @@
     <button class="underline" (click)="errors.message.set('')">Dismiss</button>
   </div>
 }
-<main id="content" tabindex="-1"><router-outlet /></main>
+<div class="workspace" [class.operations]="portal()">
+  @if (portal()) {
+    <nav id="tools" class="desktop tools" aria-label="Workspace" [hidden]="collapsed()">
+      <ng-container [ngTemplateOutlet]="links" />
+    </nav>
+  }
+  <main #content id="content" tabindex="-1"><router-outlet /></main>
+</div>
 <footer>
   <span>© StayInn</span>
   <a routerLink="/about">About</a>
