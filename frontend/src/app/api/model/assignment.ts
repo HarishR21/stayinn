@@ -12,4 +12,5 @@
 export interface Assignment {
     commitmentId: string;
     roomId: string;
+    occupants?: Array<string>;
 }

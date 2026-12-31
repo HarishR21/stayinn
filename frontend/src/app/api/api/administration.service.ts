@@ -238,7 +238,7 @@ export class AdministrationService extends BaseService {
     }
 
     /**
-     * API-USR-04 Admin only. Search Guests and Partners by name or email.
+     * API-USR-04 Admin only. Search accounts by name or email. Administrator entries are read-only.
      * Zero-based pages, size 10, 25 or 50. Sort by fullName,asc or fullName,desc.
      * @endpoint get /api/v1/users
      * @param search

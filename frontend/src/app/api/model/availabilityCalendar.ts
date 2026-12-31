@@ -9,6 +9,7 @@
  */
 import { ManagedRoom } from './managedRoom';
 import { CalendarRow } from './calendarRow';
+import { ScheduledBlock } from './scheduledBlock';
 
 
 export interface AvailabilityCalendar {
@@ -20,4 +21,5 @@ export interface AvailabilityCalendar {
     version?: number;
     types?: Array<CalendarRow>;
     rooms?: Array<ManagedRoom>;
+    blocks?: Array<ScheduledBlock>;
 }
