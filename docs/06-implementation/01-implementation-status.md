@@ -386,3 +386,5 @@ All six enabled isolated catalog, hotel, coupon, booking and review journeys pas
 On ui/enhance-guest-dashboard from d46ab90 after Partner merge. GU-01 through GU-14 follow DEC-281. Combined verification follows the implementation commits.
 
 GU-01 · Link to the booking FAQs and keep the developer documentation route available. Add shared loading and card styles with reduced motion support.
+
+GU-02 - Group decimal prices without rounding and expose the public hotel cover on owned bookings.
