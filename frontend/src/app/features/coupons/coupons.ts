@@ -14,6 +14,7 @@ const positive=(value:string)=>money.test(value)&&/[1-9]/.test(value);
   imports:[DatePipe,ReactiveFormsModule,MatButton],
   styleUrls:['../auth/auth.css','../auth/accounts.css','../catalog/catalog.css'],
   styles:[`
+    progress{display:block;width:min(100%,12rem);accent-color:#087963;margin-top:.55rem;height:.65rem}
     dialog { width:min(94vw,42rem); max-height:90dvh; }
     fieldset { display:grid; gap:.6rem 1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); }
     fieldset:disabled, input:disabled { color:#52617b; }
@@ -30,6 +31,13 @@ export default class Coupons extends CatalogList<CouponPage> {
     code:'', kind:'FLAT' as CouponTerms.KindEnum, amount:'',cap:'',minimum:'',nights:'',
     startsAt:'',endsAt:'',totalLimit:'',guestLimit:'',active:false
   });
+
+  validity(t:CouponTerms){
+    const now=Date.now();
+    if(t.endsAt && Date.parse(t.endsAt)<=now) return 'Expired';
+    if(t.startsAt && Date.parse(t.startsAt)>now) return 'Scheduled';
+    return 'Within validity period';
+  }
 
   open(row:Coupon|null=null,transition=false) {
     this.selected.set(row);

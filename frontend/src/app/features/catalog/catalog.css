@@ -13,3 +13,10 @@ dialog form { gap:.7rem; }
   .filters button { padding-inline:.5rem; }
   .pager span { width:100%; }
 }
+.catalog-heading{padding:1rem .25rem 0}
+.catalog-heading p{color:var(--muted);font-size:.9rem}
+.filters{padding:.85rem;background:#f6f9fe}
+.filters input,.filters select{padding:.65rem}
+.filters label{margin:0}
+td small{margin:.35rem 0}
+.pager{padding:.5rem .75rem;border-radius:1rem;background:white;font-size:.9rem}
