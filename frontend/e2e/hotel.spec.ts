@@ -508,6 +508,9 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
   });
   await test.step('TC-US04-01 Manage two types, reject a duplicate and transfer a room',async()=>{
     await signIn(page,email,password);
+    await expect(page).toHaveURL('/partner/dashboard');
+    await page.getByRole('link',{name:'Manage hotels'}).click();
+    await expect(page).toHaveURL('/partner/hotels');
     await page.locator('article').filter({hasText:name}).getByText('View details').click();
     await page.getByRole('link',{name:'Manage rooms'}).click();
     const types=page.locator('room-types article');

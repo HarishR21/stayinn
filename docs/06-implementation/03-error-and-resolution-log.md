@@ -248,3 +248,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-055 - Account inbox requested during hotel route resolution
 
 2026-12-31 · Harish R · Chromium showed a global request between session refresh and the resolved hotel on direct entry. Wait for navigation to finish before starting inbox polling. The workspace browser test uses the hotel-submissions endpoint and checks every inbox request on direct entry.
+
+### ERR-056 - Returning Partner journey assumed a portfolio landing
+
+2026-12-31 · Harish R · After reactivation a two-property owner signs in to the dashboard. TC-US04-01 now asserts the dashboard and follows Manage hotels before opening the property card. Existing inventory, rate and maintenance assertions remain in place.
