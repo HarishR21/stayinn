@@ -3,14 +3,19 @@
     <div>
       <p class="text-sm font-bold text-blue-700 mb-2">Administration</p>
       <h1>Accounts</h1>
-      <p class="lead">Manage Guest and Partner access.</p>
+      <p class="lead">Manage guest and partner access. Administrator accounts are read-only.</p>
     </div>
     <button matButton="filled" class="invite" (click)="open(null)" [disabled]="busy()">Invite Admin</button>
   </div>
+  <div class="switches" role="group" aria-label="Account role">
+    @for(tab of [['','All users'],['GUEST','Guests'],['PARTNER','Partners'],['ADMIN','Admins']];track tab[0]){
+      <button [disabled]="busy()" [attr.aria-pressed]="filters.controls.role.value===tab[0]"
+        (click)="filters.controls.role.setValue(tab[0]);load()">{{tab[1]}}</button>
+    }
+  </div>
   <form class="filters" [formGroup]="filters" (ngSubmit)="load()">
     <label>Search<input formControlName="search" type="search" placeholder="Name or email" maxlength="254" /></label>
-    <label>Role<select formControlName="role"><option value="">All roles</option>
-      <option value="GUEST">Guest</option><option value="PARTNER">Partner</option></select></label>
+    <input type="hidden" formControlName="role">
     <label>Status<select formControlName="status"><option value="">All statuses</option>
       <option value="ACTIVE">Active</option><option value="DEACTIVATED">Deactivated</option>
       <option value="PENDING_APPROVAL">Pending approval</option><option value="REJECTED">Rejected</option></select></label>
@@ -28,11 +33,20 @@
         <tbody>
           @for (row of data.items; track row.id) {
             <tr>
-              <td><strong>{{row.fullName}}</strong><small>{{row.email}}</small></td>
+              <td><button class="font-bold text-blue-800 cursor-pointer" (click)="info.showModal()">{{row.fullName}}</button><small>{{row.email}}</small>
+                <dialog #info class="sheet" aria-label="Account details">
+                  <button class="link" (click)="info.close()">Close</button>
+                  <h2>{{row.fullName}}</h2><p>{{row.email}}</p>
+                  <p>{{row.role | titlecase}} · {{row.status?.replace('_',' ') | titlecase}}</p>
+                  @if(row.role!=='ADMIN' && (row.status==='ACTIVE'||row.status==='DEACTIVATED')){
+                    <button class="link" (click)="info.close();open(row)">{{row.status==='ACTIVE'?'Deactivate':'Reactivate'}} account</button>
+                  }
+                </dialog>
+              </td>
               <td>{{row.role | titlecase}}</td>
               <td><span class="badge" [class.active]="row.status==='ACTIVE'">{{row.status?.replace('_',' ') | titlecase}}</span></td>
               <td>
-                @if (row.status==='ACTIVE' || row.status==='DEACTIVATED') {
+                @if(row.role==='ADMIN'){ Read-only } @else if (row.status==='ACTIVE' || row.status==='DEACTIVATED') {
                   <button type="button" class="link" [class.error]="row.status==='ACTIVE'"
                     [attr.aria-label]="(row.status==='ACTIVE'?'Deactivate ':'Reactivate ')+row.email"
                     (click)="open(row)">{{row.status==='ACTIVE'?'Deactivate':'Reactivate'}}</button>

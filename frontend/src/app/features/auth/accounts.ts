@@ -1,4 +1,5 @@
 import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { TitleCasePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators as V } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
@@ -9,6 +10,7 @@ import { GuestAccess } from '../../core/guest-access';
 @Component({
   imports:[MatButton, ReactiveFormsModule, TitleCasePipe],
   templateUrl:'./accounts.html',
+  styles:'.filters{grid-template-columns:2fr 1.3fr .9fr 1fr}@media(max-width:900px){.filters{grid-template-columns:1fr 1fr}}',
   styleUrls:['./auth.css','./accounts.css']
 })
 export default class Accounts {
@@ -17,7 +19,9 @@ export default class Accounts {
   private access = inject(GuestAccess);
   private fb = inject(FormBuilder).nonNullable;
   private dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-  readonly filters = this.fb.group({search:'',role:'',status:'',size:10});
+  private query=inject(ActivatedRoute).snapshot.queryParamMap;
+  readonly filters = this.fb.group({search:'',role:this.query?.get('role')==='PARTNER'?'PARTNER':'',
+    status:this.query?.get('status')==='ACTIVE'?'ACTIVE':'',size:10});
   private applied = this.filters.getRawValue();
   readonly invitation = this.fb.group({
     fullName:['',[V.required,V.pattern(/\S/),V.maxLength(120)]],
@@ -53,6 +57,7 @@ export default class Accounts {
   }
 
   open(row:AccountRow|null) {
+    if(row?.role==='ADMIN') return;
     this.selected.set(row);
     this.invitation.reset();
     this.reason.reset();

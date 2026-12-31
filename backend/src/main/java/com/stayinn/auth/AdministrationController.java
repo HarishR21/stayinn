@@ -45,7 +45,7 @@ public class AdministrationController {
     }
 
     @GetMapping("/users")
-    @Operation(summary="API-USR-04 Admin only. Search Guests and Partners by name or email.",
+    @Operation(summary="API-USR-04 Admin only. Search accounts by name or email. Administrator entries are read-only.",
         description="Zero-based pages, size 10, 25 or 50. Sort by fullName,asc or fullName,desc.")
     public AccountService.AccountPage listAccounts(@RequestParam(defaultValue="") String search,
             @RequestParam(defaultValue="") String role, @RequestParam(defaultValue="") String status,
