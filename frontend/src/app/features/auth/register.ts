@@ -21,7 +21,7 @@ import { GuestForm } from './guest-form';
               <label for="code">Verification code</label>
               <input class="code" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
                 [formControl]="code" required aria-describedby="expiry" />
-              <small id="expiry">{{remaining() ? 'Code expires in ' + remaining() + 's' : 'Code expired. Request a new one.'}}</small>
+              <small id="expiry">{{remaining() ? 'Code expires in ' + remaining() + 's' : 'This code has expired. Request a new code.'}}</small>
             </div>
             <button matButton="filled" [disabled]="busy() || code.invalid || !remaining()">
               {{busy() ? 'Please wait…' : 'Verify and create account'}}
@@ -30,7 +30,7 @@ import { GuestForm } from './guest-form';
               (click)="resend()">{{cooldown() ? 'Resend code in ' + cooldown() + 's' : 'Resend code'}}</button>
             <button type="button" class="link" [disabled]="busy()" (click)="restart()">Start again</button>
           </form>
-          @if (expired()) { <p role="alert">Registration expired. Start again.</p> }
+          @if (expired()) { <p role="alert">Your sign-up time has ended. Please start again.</p> }
         } @else {
           <guest-form [partner]="partner" [busy]="busy()" (submitted)="register($event)" />
           <p class="mt-5 text-center">

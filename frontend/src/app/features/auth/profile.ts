@@ -19,11 +19,13 @@ import { GuestAccess } from '../../core/guest-access';
         <button matButton="filled" [disabled]="busy()" (click)="signOut()">Sign out</button>
       } @else if (profile(); as guest) {
         <h1>Your profile</h1>
-        <p class="lead">{{access.session()?.role | titlecase}} account</p>
+        @if(access.session()?.role==='GUEST'){
+          <p class="lead">Manage your contact details and sign-in settings.</p>
+        } @else {<p class="lead">{{access.session()?.role | titlecase}} account</p>}
         @if(!changing() && !editing()){
           <div class="overview">
             <strong>{{guest.verified?'Email verified':'Email verification pending'}}</strong>
-            <p>Keep your mobile number up to date. Use your account email for sign-in and password recovery.</p>
+            <p>{{access.session()?.role==='GUEST'?'Keep your phone number up to date so hotels can reach you about your stay.':'Use your account email for sign-in and password recovery.'}}</p>
           </div>
         }
         <div class="flex items-center justify-between border-t border-slate-200 pt-4 mb-4">
@@ -70,7 +72,7 @@ import { GuestAccess } from '../../core/guest-access';
         </dl>
         }
         @if (!editing()) {
-          <section class="border-t border-slate-200 py-4">
+          <section class="security">
             <h2 class="text-lg font-bold mb-2">Security</h2>
             <p class="text-sm text-slate-600">Use a unique password and keep email verification codes private.</p>
             @if (changing()) {
@@ -85,7 +87,7 @@ import { GuestAccess } from '../../core/guest-access';
         }
         @if (notice()) { <p class="my-3 text-emerald-800" role="status">{{notice()}}</p> }
         <button matButton="filled" [disabled]="busy()" (click)="signOut()">Sign out</button>
-      } @else if (!error()) { <p role="status">Loading profile…</p> }
+      } @else if (!error()) { <p class="guest-loading" role="status">Loading profile…</p> }
       @if (error()) {
         <p role="alert" class="error">{{error()}}</p>
         @if (!profile() && !access.restricted()) { <button class="link" (click)="load()">Try again</button> }
