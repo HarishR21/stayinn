@@ -58,7 +58,7 @@ test('TC-US09-01 Publish from Past stays and read as a visitor',async({page,play
     const url='/api/v1/hotels/'+hotel;
     const before=await (await visitor.get(url)).json();
     await page.goto('/my-trips?group=PAST');
-    await page.getByRole('link',{name:'View booking'}).click();
+    await page.getByRole('link',{name:'Write a review'}).click();
     const publish=page.getByRole('button',{name:'Publish review'});
     await expect(publish).toBeDisabled();
     await page.getByRole('radio',{name:'5'}).check();

@@ -1,3 +1,5 @@
+const stayDate=(day:string)=>new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(day));
+const amountLabel=(amount:string)=>Number(amount).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 import { expect as baseExpect, test, Browser, Page, APIRequestContext } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
@@ -130,7 +132,7 @@ test('TC-US06-01 Admin manages offers and Guest previews without a hold',async({
   await click('Confirm');
   await expect(row.getByText('Active',{exact:true})).toBeVisible();
   await guest.getByLabel('Check-out',{exact:true}).fill(date(1));
-  await expect(summary).toContainText(date(1));
+  await expect(summary).toContainText(stayDate(date(1)));
   await button('Continue to review').click();
   await expect(summary).toContainText('Room 2 · Suite');
   await input.fill(code);
@@ -167,7 +169,7 @@ test('TC-US06-02 Book, reload and cancel desk and zero-due stays',async({browser
     if(free) await expect(guest.getByText('Amount due ₹0.00')).toBeVisible();
     await guest.getByRole('link',{name:'My Trips',exact:true}).click();
     await expect(guest.locator('article').filter({hasText:reference})).toBeVisible();
-    await guest.getByRole('link',{name:'View booking'}).click();
+    await guest.getByRole('link',{name:'Manage booking'}).click();
     if(!free){
       await button('Change dates').click();
       const move=guest.getByRole('dialog');
@@ -179,9 +181,9 @@ test('TC-US06-02 Book, reload and cancel desk and zero-due stays',async({browser
       await expect(button('Confirm date change')).toBeDisabled();
       await move.getByLabel('I accept').check();
       await button('Confirm date change').click();
-      await expect(guest.getByText(/Dates changed\./)).toBeVisible();
+      await expect(guest.getByText(/Your dates have been updated\./)).toBeVisible();
       await guest.reload();
-      await expect(guest.getByText('Check-in '+date(1),{exact:false})).toBeVisible();
+      await expect(guest.getByText('Check-in '+stayDate(date(1)),{exact:false})).toBeVisible();
       await expect(button('Change dates')).toHaveCount(0);
     }
     await button('Cancel booking').click();
@@ -193,7 +195,7 @@ test('TC-US06-02 Book, reload and cancel desk and zero-due stays',async({browser
     await button('Confirm cancellation').click();
     await expect(guest.getByRole('heading',{name:'Booking cancelled'})).toBeVisible();
     await guest.getByRole('link',{name:/← My Trips/}).click();
-    await expect(guest.locator('article').filter({hasText:reference})).toContainText('CANCELLED');
+    await expect(guest.locator('article').filter({hasText:reference})).toContainText('Cancelled');
     for(const width of [360,768,1440]){
       await guest.setViewportSize({width,height:850});
       await expect.poll(()=>guest.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -205,7 +207,7 @@ test('TC-US06-02 Book, reload and cancel desk and zero-due stays',async({browser
   await expect(button('Remove Suite for room 1')).toBeVisible();
   await button('Select Suite for room 2').click();
   await guest.getByLabel('Check-out',{exact:true}).fill(date(4));
-  await expect(summary).toContainText(date(4));
+  await expect(summary).toContainText(stayDate(date(4)));
   await button('Continue to review').click();
   await expect(button('Continue to checkout')).toBeVisible();
   await guest.getByLabel('Coupon code').fill(code);
@@ -230,7 +232,7 @@ test('TC-US07-01 reload an online hold and cancel at zero charge',async({browser
   const checkout=guest.getByRole('dialog');
   await checkout.getByLabel('Pay online').check();
   await checkout.getByLabel('I accept').check();
-  await button('Hold rooms for 10 minutes').click();
+  await button('Continue to payment').click();
   await expect(guest.getByRole('timer')).toBeVisible();
   const reference=await guest.locator('main strong').filter({hasText:/STY-/}).first().innerText();
   await guest.reload();
@@ -275,7 +277,7 @@ test('TC-US07-01 TC-US07-02 capture a test payment and refund a paid cancellatio
   const checkout=guest.getByRole('dialog');
   await checkout.getByLabel('Pay online').check();
   await checkout.getByLabel('I accept').check();
-  await button('Hold rooms for 10 minutes').click();
+  await button('Continue to payment').click();
   await expect(guest.getByRole('timer')).toBeVisible();
   const path=new URL(guest.url()).pathname;
   const pending=guest.waitForResponse(r=>r.url().endsWith('/payment-attempts'));
@@ -303,7 +305,7 @@ test('TC-US07-01 TC-US07-02 capture a test payment and refund a paid cancellatio
       expect((await verified).status()).toBe(200);
     }
     await expect(guest.getByRole('heading',{name:'Booking confirmed'})).toBeVisible({timeout:45000});
-    await expect(guest.getByText(/CAPTURED/)).toBeVisible();
+    await expect(guest.getByText(/Paid/)).toBeVisible();
     const entry=(await (await guest.request.get('/api/v1/bookings/'+path.split('/').pop()+'/payments')).json())[0];
     paid=entry.amount;
     expect(entry.applied).toBe(true);
@@ -314,9 +316,9 @@ test('TC-US07-01 TC-US07-02 capture a test payment and refund a paid cancellatio
       await button('Cancel booking').click();
       const cancel=guest.getByRole('dialog');
       if(confirmed){
-        await expect(cancel).toContainText('Refund ₹'+paid);
-        await expect(cancel.getByRole('list',{name:'Refund allocation'})).toContainText('₹'+paid);
-        await expect(cancel).toContainText('Already refunded or committed ₹0.00');
+        await expect(cancel).toContainText('Refund ₹'+amountLabel(paid));
+        await expect(cancel.getByRole('list',{name:'Refund allocation'})).toContainText('₹'+amountLabel(paid));
+        await expect(cancel).toContainText('Refunded or being processed ₹0.00');
         await guest.setViewportSize({width:360,height:740});
         await expect.poll(()=>cancel.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
         // Exercise the stale-response UI once. PostgreSQL tests cross the real policy cutoff.
@@ -325,7 +327,7 @@ test('TC-US07-01 TC-US07-02 capture a test payment and refund a paid cancellatio
         await cancel.getByLabel('I accept').check();
         await button('Confirm cancellation').click();
         await expect(cancel.getByRole('alert')).toContainText('review');
-        await button('Refresh preview').click();
+        await button('Check charges again').click();
         await expect(cancel.getByLabel('I accept')).not.toBeChecked();
         await expect(button('Confirm cancellation')).toBeDisabled();
       }
@@ -348,11 +350,11 @@ test('TC-US07-01 TC-US07-02 capture a test payment and refund a paid cancellatio
       entries[0].refunds[0].amount===paid && entries[0].refunds[0].status;
   },{timeout:360000,intervals:[1000,2000,5000,10000]}).toBe('PROCESSED');
   await guest.reload();
-  await expect(guest.getByText(/Refund .*PROCESSED/)).toBeVisible();
+  await expect(guest.getByText(/Refund .*Completed/)).toBeVisible();
   await expect(guest.locator('.payment')).toHaveCount(1);
   await expect(guest.locator('.portion')).toHaveCount(1);
-  await expect(guest.locator('.settlement dd')).toHaveText(['₹'+paid,'₹'+paid,'₹'+paid]);
-  await expect(guest.getByText('Retained charge ₹0.00')).toBeVisible();
+  await expect(guest.locator('.settlement dd')).toHaveText(['₹'+amountLabel(paid),'₹'+amountLabel(paid),'₹'+amountLabel(paid)]);
+  await expect(guest.getByText('Charge for this stay ₹0.00')).toBeVisible();
   await admin.close();
   await guest.close();
   expect(await (await request.get(availability)).json()).toEqual(before);
@@ -386,7 +388,7 @@ test('TC-US07-03 resume a move and settle both test receipts',async({browser,req
   const dialog=guest.getByRole('dialog');
   await dialog.getByLabel('Pay online').check();
   await dialog.getByLabel('I accept').check();
-  await button('Hold rooms for 10 minutes').click();
+  await button('Continue to payment').click();
   await expect(guest.getByRole('timer')).toBeVisible();
   const path=new URL(guest.url()).pathname;
   const api='/api/v1/bookings/'+path.split('/').pop();
@@ -406,13 +408,13 @@ test('TC-US07-03 resume a move and settle both test receipts',async({browser,req
   await dialog.getByLabel('New check-in').fill(date(4));
   await button('Review change').click();
   await dialog.getByLabel('I accept').check();
-  await button('Hold dates for payment').click();
+  await button('Continue to payment').click();
   await expect(guest.getByText('Your original dates are still confirmed.')).toBeVisible();
   await guest.reload();
-  await expect(guest.getByText('Check-in '+date(0),{exact:false})).toBeVisible();
-  await expect(guest.getByText('Proposed stay '+date(4),{exact:false})).toBeVisible();
+  await expect(guest.getByText('Check-in '+stayDate(date(0)),{exact:false})).toBeVisible();
+  await expect(guest.getByText('Proposed stay '+stayDate(date(4)),{exact:false})).toBeVisible();
   const topUp=await pay();
-  await expect(guest.getByText(/Dates changed\./)).toBeVisible();
+  await expect(guest.getByText(/Your dates have been updated\./)).toBeVisible();
   const trip=await (await guest.request.get(api)).json();
   expect(trip.checkIn).toBe(date(4));
   expect(Math.round(Number(trip.totalPrice)*100)).toBe(original+topUp);

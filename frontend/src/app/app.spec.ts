@@ -64,7 +64,7 @@ describe('StayInn', () => {
     expect(root.querySelector('.place button[aria-label="Bengaluru"]')).toBeTruthy();
     expect(root.querySelector('.place button[aria-label="Coimbatore"]')).toBeNull();
     const link=root.querySelector<HTMLAnchorElement>('.listing')!;
-    expect(link.textContent).toContain('₹4032.00');
+    expect(link.textContent).toContain('₹4,032.00');
     expect(new URL(link.href).searchParams.get('checkIn')).toBe(query.request.params.get('checkIn'));
     expect(new URL(link.href).searchParams.get('room')).toBe('2,0');
   });

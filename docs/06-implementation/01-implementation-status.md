@@ -410,3 +410,5 @@ GU-11 - Group security settings and explain verification and recovery in plain l
 GU-12 - Link stay updates directly to bookings and clarify price and cancellation errors.
 
 GU-13 - Adapt trip facts and checkout fields to small screens and distinguish hotel links for screen readers.
+
+GU-14 - Exercise deadlines, monetary precision, responsive trips and public cover access before combined verification.

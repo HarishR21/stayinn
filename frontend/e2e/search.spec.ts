@@ -31,7 +31,7 @@ test('AC-SRC-07 shared page two restores room order, filters and live totals',as
   price='12999.99';
   await page.goBack();
   await expect(page.locator('article')).toHaveCount(1);
-  await expect(page.locator('article')).toContainText(price);
+  await expect(page.locator('article')).toContainText('₹12,999.99');
   await page.reload();
   await expect(page.locator('article')).toContainText('Hotel 11');
   await expect(page.getByRole('button',{name:'Next'})).toBeDisabled();

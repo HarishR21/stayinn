@@ -361,3 +361,8 @@ Short chronological log so each new Codex conversation knows where the previous 
 - c642c99 connects the workspace. 049d208, 72207bf and 7ee5faf address optional occupancy, dashboard test coverage and inbox timing. 1a98deb and 6bf2105 update the real hotel journey. See ERR-054 through ERR-057.
 - Verification complete through 6bf2105. Maven 204, Angular 149, regular Chromium 19 and isolated Chromium six passed across runs. Three opt-in payment journeys skipped. See 01-implementation-status.md. Local services healthy, isolated stack stopped with volumes preserved.
 - Harish R reviews the shared workspace on enhance before merging. No push or merge. Preserve the local image checklist and fixtures. No staff roles or deployment changes. US01-02 stays after UI review. Keep EP-03/04 image boundaries and EP-05 burst checks for release testing.
+
+### SES-055 - 2026-12-31 - Guest experience · Harish R
+
+- Continue ui/enhance-guest-dashboard from d46ab90. GU-01 through GU-14 implement DEC-281. See frontend/src/app/features/guest-display.ts, booking, search, stay and frontend/e2e/guest-experience.spec.ts. The Trip response adds an optional published cover. Regenerate the client from the Maven contract during combined verification.
+- Preserve the deferred release checks, US01-02 after UI review and existing local image fixtures. No push or merge.

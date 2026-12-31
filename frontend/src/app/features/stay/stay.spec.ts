@@ -124,7 +124,7 @@ describe('Stay details and quote',()=>{
     stay.update(null);
     expect(old.observed).toBe(false);
     stay.update(request);
-    expect(stay.quoteError()).toContain('incomplete');
+    expect(stay.quoteError()).toContain('full price');
     stay.update(request);
     expect(stay.quoteError()).toContain('Sold out');
     expect(stay.quote()).toBeNull();
@@ -225,7 +225,7 @@ describe('Stay details and quote',()=>{
     stay.apply('SAVE');
     stay.apply('NEXT');
     expect(pending.observed).toBe(false);
-    expect(stay.couponError()).toContain('incomplete');
+    expect(stay.couponError()).toContain('savings');
     const changed={...quote,totalPrice:'5500.00'};
     api.preview.mockReturnValueOnce(of({code:'SAVE',original:changed,quote,discount:'1.00'}));
     api.quote.mockReturnValueOnce(of(changed));

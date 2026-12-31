@@ -2591,6 +2591,12 @@ class HotelTests {
         assertEquals(4,count("select count(distinct room_id) from room_commitment where booking_id=?",id));
         assertEquals(120,count("select sum(sold) from nightly_inventory where type_id=?",unit));
         var saved=trips.detail(buyer,id);
+        var cover=db.sql("select id from property_image where hotel_id=? and type_id is null order by position limit 1")
+            .param(property).query(UUID.class).single();
+        assertEquals(cover,saved.cover());
+        assertEquals(cover,trips.list(buyer,"UPCOMING","",0).items().getFirst().cover());
+        db.sql("update hotel set status='SUSPENDED' where id=?").param(property).update();
+        assertNull(trips.detail(buyer,id).cover());
         db.sql("update room_type set base_price=999 where id=?").param(unit).update();
         assertEquals(saved.quote(),trips.detail(buyer,id).quote());
     }
