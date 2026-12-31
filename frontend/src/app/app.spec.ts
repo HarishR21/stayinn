@@ -77,7 +77,12 @@ describe('StayInn', () => {
       await TestBed.inject(Router).navigateByUrl(path);
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('h1').textContent).toContain(title);
-      expect(fixture.nativeElement.querySelector('a[href="/swagger-ui.html"]')).toBeNull();
+      for (const [href, label] of [['/swagger-ui.html', 'Swagger UI'], ['/v3/api-docs', 'OpenAPI Specification']]) {
+        const link: HTMLAnchorElement = fixture.nativeElement.querySelector(`footer a[href="${href}"]`);
+        expect(link.textContent).toBe(label);
+        expect(link.target).toBe('_blank');
+        expect(link.relList.contains('noopener')).toBe(true);
+      }
       expect(fixture.nativeElement.querySelector('footer a[href="/about#booking-help"]')?.textContent).toContain('Booking FAQs');
     });
   }

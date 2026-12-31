@@ -389,3 +389,8 @@ Short chronological log so each new Codex conversation knows where the previous 
 - Implemented US11-03 on feature/ep11-seeder-and-release-verification from 3398e7a. DEC-286 allows local automatic seeding ahead of US01-02. See compose.yaml, infrastructure/demo.yml, scripts/seeder/README.md and backend/src/main/resources/demo.
 - The demo on https://localhost:8445 uses separate volumes and ignored settings. The existing stack on 8443 was preserved. Rebuild skipped existing business data. See the status log for test scope and ERR-065 for startup fixes.
 - Next discuss pending US01-02 and OQ-02. Leave Jenkins, deployment, release loading, EP-03/04 image boundaries and EP-05 search burst checks deferred. Harish R handles branch integration.
+
+### SES-060 - 2026-12-31 - Public footer - Harish R
+
+- On feature/ep11-seeder-and-release-verification after 8124d70, linked /swagger-ui.html and /v3/api-docs in the public footer. See AC-OPS-01 checks in 01-implementation-status.md. Only the demo frontend was rebuilt on 8445.
+- US01-02 and OQ-02 remain next per SES-059.

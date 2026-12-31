@@ -447,3 +447,7 @@ Branch feature/ep11-seeder-and-release-verification from 3398e7a under DEC-286. 
 - node --env-file=.env frontend/e2e/demo.mjs passed all eight logins, three-city search, listings, cover retrieval, inbox, trips, cross-Guest and cross-Partner access checks. No cancellation on this persistent demo. The later Suite and early departure examples apply only to fresh loads.
 - Maven passed 12 tests in StayPricingTests, SettlementTests, DiscountTests, RazorpayTests and DepartureAmountsTests. AC-AUT-05 demo logins and local AC-OPS-03 covered. Full regression, hosted checks, real gateway checkout and release performance testing remain outside this run.
 - Fresh PostgreSQL Testcontainers run at the 5e3448a source passed DemoSeedTests.demoCancellationSettlesOnceWithoutGateway. Verified early refunds, sold-out and last-room nights, cancellation twice with one processed local refund and no gateway calls. US11-03 done locally. EP-11 remains open.
+
+### 2026-12-31 - Public API documentation links (AC-OPS-01)
+
+Added Developer resources to frontend/src/app/app.html. All five app.spec.ts tests and the demo frontend build passed. Signed-out Chromium opened Swagger UI and OpenAPI Specification in separate tabs on 8445. No horizontal overflow at 360, 768, 810 or 1440px.
