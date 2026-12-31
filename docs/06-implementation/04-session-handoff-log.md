@@ -398,3 +398,9 @@ Short chronological log so each new Codex conversation knows where the previous 
 ### SES-060 - 2026-12-31 - Harish R
 
 DEC-287 keeps HTTPS. README.md covers Windows and Linux seeded setup. Root .env replaces the external pointer and infrastructure/certs contains ignored TLS material. See scripts/New-LocalSettings.ps1, compose.yaml, infrastructure/compose.yml and infrastructure/demo.yml. TC-US11-03 checks are in implementation status. No Nginx, database or Cloudflare dashboard changes in the final configuration. Harish R handles integration. US01-02, hosting controls and US11-01/02 remain pending, including EP-03/04 image boundaries and EP-05 search burst verification.
+
+### SES-061 - 2026-12-31 - Harish R
+
+Created feature/us01-02-jenkins-pipeline from e84ae5f at Harish R's request. US01-02-T01 implementation 9f90c13. DEC-288 and DEC-289 cover manual branch selection, CUSTOM checks, two private targets and seed/reset. See infrastructure/Jenkinsfile.dev, ci.groovy, pipeline.ps1, images.ps1, browser.ps1, target.ps1, deploy.ps1 and [the operator guide](../../infrastructure/jenkins.md).
+
+Standalone Groovy plans, PowerShell syntax and synthetic helpers, and both Compose renders passed. No application or live Jenkins run. Harish R will configure the job and run TC-US01-01 and TC-US01-02. Record OQ-02, AC-OPS-02 and AC-NFR-03 evidence before completion. No publication, DNS change or merge. Load checks pending for US11-01.

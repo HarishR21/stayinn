@@ -1,6 +1,6 @@
 # Project working agreement
 
-Approved 2026-12-29 | Version 1.6 | Planning baseline approved
+Approved 2026-12-29 | Version 1.7 | Planning baseline approved
 
 ## Requirements and decisions
 
@@ -28,7 +28,7 @@ Harish R creates one branch per epic from `development` and handles the merges. 
 
 Under DEC-224, Harish R may merge the verified US01-01 scaffold into `development` while EP-01 remains open. After EP-10, Harish R creates a fresh branch from updated `development` for US01-02. Verify and merge that story before EP-11. All other epics retain the normal merge rule.
 
-Run locally through Docker Compose independently of Jenkins. The [deployment contract](../03-architecture/06-deployment-and-operations.md) permits a manual Jenkins run from any branch. The manual start approves the exact selected revision and target conditional on passing all checks. No automatic trigger or second prompt. Keep full release seed preparation and recovery work until after feature completion.
+Run locally through Docker Compose independently of Jenkins. The [deployment contract](../03-architecture/06-deployment-and-operations.md) permits a manual Jenkins run from any branch. Under DEC-288 the manual start selects a branch tip or explicit SHA and a target. Standard deployment requires all checks. CUSTOM may omit checks for private portfolio experiments on either Jenkins target. No automatic trigger or second prompt. Keep full release seed preparation and recovery work until after feature completion.
 
 ## US11-03 Automated demo seeding
 
@@ -44,3 +44,4 @@ DEC-286 supersedes DEC-224 only for local US11-03 on feature/ep11-seeder-and-rel
 | 1.4 | 2026-12-29 | Harish R | Record user-managed epic branches and merges with separate story commits. |
 | 1.5 | 2026-12-29 | Harish R | Allow the EP-01 scaffold merge and defer deployment verification under DEC-224. |
 | 1.6 | 2026-12-31 | Harish R | Apply DEC-286 to local demo seeding. |
+| 1.7 | 2026-12-31 | Harish R | Allow DEC-288 private manual experiments and keep release verification separate. |

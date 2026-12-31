@@ -387,7 +387,7 @@ try {
 
 This stops the verification stack and preserves its named volumes.
 
-The smoke script checks local HTTPS only. The Jenkins scaffold covers build verification. US01-02 adds controlled deployment. See the [API catalog](docs/04-modules-and-api/02-api-specification.md), [error conventions](docs/04-modules-and-api/03-api-standards-and-error-handling.md) and [QA strategy](docs/05-delivery/02-testing-and-qa-strategy.md).
+The smoke script checks local HTTPS only. The [manual Jenkins job](infrastructure/jenkins.md) supports six modes and private deployment. Execution and rollback remain unverified. See the [API catalog](docs/04-modules-and-api/02-api-specification.md), [error conventions](docs/04-modules-and-api/03-api-standards-and-error-handling.md) and [QA strategy](docs/05-delivery/02-testing-and-qa-strategy.md).
 
 Landing image from [Unsplash](https://images.unsplash.com/photo-1571896349842-33c89424de2d). The supplied StayInn artwork is in docs/templates.
 

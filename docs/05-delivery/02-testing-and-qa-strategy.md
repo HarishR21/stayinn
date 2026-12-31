@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | DEL-002 |
 | Status | Approved |
-| Version | 1.0 |
+| Version | 1.1 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-29 |
+| Last Updated | 2026-12-31 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
 | Related Docs | [Decision register](../06-implementation/02-decisions-and-flows-log.md), [Traceability](../02-requirements/07-requirements-traceability-matrix.md), [acceptance criteria](../02-requirements/06-acceptance-criteria.md), [targets](../02-requirements/04-non-functional-requirements.md) |
 
@@ -18,8 +18,8 @@ Each TC-US case in the [epics](05-product-backlog.md) expands into the linked ac
 |---|---|---|
 | Every story | JUnit Jupiter and Mockito for policies, Vitest for UI behavior and validation, MockMvc for requests and denials. Run affected persistence and integration tests, regenerate the client for contract changes and walk the completed flow in Compose. | Test names, actual outcome, affected rules, revision and local run details |
 | Database or workflow change | PostgreSQL Testcontainers with Flyway on empty and populated schemas. Verify constraints, transaction rollback, restart, time zones and idempotent replays. | Committed rows, counts, totals, audit and outbox effects |
-| Manual Jenkins run on any branch | Run all [pipeline stages](../03-architecture/06-deployment-and-operations.md#pipeline-stages) including scans, client drift, coverage, isolated browser checks and deployment smoke checks if gates pass. | SHA, reports, image digests, target, deployment and smoke outcome |
-| Before release | Full Playwright journeys for every role, cross-browser and accessibility checks, isolated k6 load, dependency outages and recovery. Verify final seed data and externally accessible routes. | Browser and tool versions, results, measured budgets, open defects and release decision |
+| Standard DEPLOY on any branch (CUSTOM excluded per DEC-288) | Run all [pipeline stages](../03-architecture/06-deployment-and-operations.md#pipeline-stages) including scans, client drift, coverage, isolated browser checks and deployment smoke checks if gates pass. | SHA, reports, image digests, target, deployment and smoke outcome |
+| Before release | Full Playwright journeys for every role, cross-browser and accessibility checks, isolated k6 load (pending US11-01 outside Jenkins), dependency outages and recovery. Verify final seed data and externally accessible routes. | Browser and tool versions, results, measured budgets, open defects and release decision |
 
 ## Mandatory automated examples
 
@@ -46,3 +46,4 @@ Record pass, failure, blocked or unrun status per check with evidence. A failure
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 15 verification cadence, compulsory race tests and release checks. |
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
+| 1.1 | 2026-12-31 | Harish R | Separate standard DEPLOY from CUSTOM and defer load execution. |

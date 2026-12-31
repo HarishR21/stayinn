@@ -293,3 +293,7 @@ The additional TC-US11-03 test caught later simulated sales using the last Suite
 ### ERR-066 - Tunnel origin protocol mismatch
 
 2026-12-31 - Harish R - TC-US11-03. During the HTTP experiment local checks succeeded but the public endpoint returned 502. Restoring the original HTTPS listener and required certificate pair restored public 200 responses. Match the demo tunnel origin to https://127.0.0.1:8445. Check connector trust separately from current-user certificate trust.
+
+### ERR-067 - Local helper execution policy
+
+2026-12-31 - Harish R - US01-02. Local PowerShell denied direct execution of scripts/Measure-BackendCoverage.ps1. The isolated synthetic check evaluated the reviewed script text with a disposable CSV. No machine policy changes. Confirm the Jenkins service account can run the reviewed PowerShell files before rollout. This check provides no Jenkins runtime evidence.

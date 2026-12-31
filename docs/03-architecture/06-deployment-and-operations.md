@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | ARC-006 |
 | Status | Approved |
-| Version | 1.1 |
+| Version | 1.2 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-31 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -69,7 +69,9 @@ Jenkins is the only CI system. Follow the NexusBank Jenkinsfile.dev structure wi
 
 ### Manual trigger and revision approval
 
-Under DEC-214 and DEC-215 an authorized operator may manually start the full pipeline for **any branch**. Display and bind the selected branch, exact commit SHA and target at start. This action approves deployment of that revision to that target if every required check passes. There is no second approval prompt, branch-name allowlist, automatic push build or SCM poll. A changed revision or target needs a new manual run. Never silently follow a moving branch head.
+DEC-288 and DEC-289 apply to the [private Jenkins job](../../infrastructure/jenkins.md). HOSTED currently means localhost 8447. ISOLATED uses 8446. Reuse the existing PostgreSQL server with independent roles and databases, MinIO volumes and Mailpit. No public routing. CUSTOM can deploy despite omitted checks and configured tolerances. Reset switches to new storage after backup. The following full verification contract applies to standard DEPLOY.
+
+Under DEC-214 and DEC-215 an authorized operator may manually start the full pipeline for **any branch**. Bind the target and either an explicit reachable SHA or the first fetched branch tip. Record the exact SHA before any build. This action approves deployment of that revision to that target if every required check passes. There is no second approval prompt, branch-name allowlist, automatic push build or SCM poll. A changed revision or target needs a new manual run. Never silently follow a moving branch head.
 
 Run the pipeline definition and privileged helpers from reviewed Jenkins configuration. Check out the selected application revision separately. Keep test and build steps isolated from deployment credentials. Only controlled publication and deployment steps may bind their respective credentials. Check the selected revision and scanned artifact identities again before promotion. Any failed, aborted or unstable prerequisite blocks promotion regardless of branch.
 
@@ -80,7 +82,7 @@ Run the pipeline definition and privileged helpers from reviewed Jenkins configu
 3. **Contract check.** After both branches succeed, regenerate the client in a clean comparison directory. Fail on drift, including missing or additional files. Compile against the generated client.
 4. **Dependency scan.** Run Trivy on dependency manifests with Maven resolution available. Exclude generated output. Keep scan cache and locks scoped to StayInn. Archive findings separately from build logs.
 5. **Build images.** Build one image from frontend/ and one from backend/ with the same IMAGE_TAG. Do not embed environment files, registry credentials or production secrets.
-6. **Image scan and tests.** Resolve both local image IDs and scan the exact images with Trivy. Exercise the scanned pair in an isolated Compose project with test fixtures, disposable volumes and a distinct loopback port. Run Playwright against the application and verify Swagger. Run k6 separately against an isolated load environment.
+6. **Image scan and tests.** Resolve both local image IDs and scan the exact images with Trivy. Exercise the scanned pair in an isolated Compose project with test fixtures, disposable volumes and a distinct loopback port. Run Playwright against the application and verify Swagger. Defer isolated k6 to US11-01. It is pending outside this job.
 7. **Push images.** Allow the verified pair from any manually selected branch. Recheck each image ID against its scanned ID before publishing. Use Jenkins credentials with an isolated Docker login directory, bounded retries and logout in cleanup. Archive the commit, paired tags, image digests and scan outcomes. Confirm registry namespace and credential IDs during the scaffold. A failed or unstable verification cannot promote an image.
 8. **Deployment and smoke test.** Recheck the approval captured at manual start against the exact revision and target. Acquire the StayInn environment lock and invoke infrastructure/deploy.ps1. Deploy the same verified pair without further input.
 
@@ -104,3 +106,4 @@ Reference: [Jenkins pipeline and credentials](https://www.jenkins.io/doc/book/pi
 | 0.2 | 2026-12-29 | Harish R | Round 15 manual start on any branch approves the pinned deployment. Document independent local Compose startup and final seed timing. |
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
 | 1.1 | 2026-12-31 | Harish R | Record DEC-287 and local configuration boundaries. |
+| 1.2 | 2026-12-31 | Harish R | Record private deployment, configurable experiments and pending release load tests. |

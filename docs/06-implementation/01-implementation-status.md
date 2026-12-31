@@ -22,12 +22,12 @@ Updated 2026-12-31 | Planning baseline v1.0 approved | Application delivery due 
 | Final planning review | 43 planning documents approved at v1.0 | DEC-219, DEC-220 and SES-018. Harish R manages branch creation and merges. |
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
-| Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
+| Implementation scaffold | Local stack verified | US01-02 code present. Rollout and rollback unverified. |
 | Business modules, portals, seed and hosting | EP-02 through EP-10 and local demo available | Verified deployment, release data and hosting pending. |
 
 ## Implementation queue
 
-**Next** Discuss US01-02 and OQ-02 before deployment work. See DEC-286 and SES-059.
+**Next** Harish R runs TC-US01-01 and TC-US01-02. See DEC-288, DEC-289 and SES-061.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -59,7 +59,7 @@ Updated 2026-12-31 | Planning baseline v1.0 approved | Application delivery due 
 | US10-01 | Done | API-NTF-01 to 03, AC-NTF-01 to 04 and TC-US10-01 verified locally. See SES-049. |
 | US10-02 | Done | API-JOB-01, AC-JOB-01 to 03 and AC-NFR-06/07 verified locally. See SES-050. |
 | US11-03 | Local demo | TC-US11-03 evidence below. Hosted AC-OPS-03 remains open. |
-| US01-02 | Pending | Resume from updated development. OQ-02 and TC-US01-02 remain open. |
+| US01-02 | In progress | Manual Jenkins implementation on feature/us01-02-jenkins-pipeline. Script checks passed at 9f90c13. Harish R will run Jenkins. OQ-02 and TC-US01-02 open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
 **Schedule risk RSK-01** is high. Three unverified stories remain against the 31 December evening deadline, including US01-02. Report any forecast miss immediately. Complete each outcome before moving on.
@@ -72,7 +72,7 @@ Branch `feature/ep01-foundation-and-local-runtime`. Tasks T01–T08 through 23d8
 - **AC-NFR-04 / AC-NFR-06** — backend/mvnw.cmd -B -ntp verify passed five BackendApplicationTests with PostgreSQL Testcontainers. migrationRerunPreservesJdbcSession verified a populated rerun. validationAndServerErrorsAreSafe, csrfRequired and unknownApiReturnsJson covered 400, 500, 403 and 404. Correlation IDs appeared in ECS logs and matched response headers and bodies. Internal metrics returned 200 and the proxy denied access. Monetary snapshots, hotel deadlines, job history and business audits await the owning features.
 - **API-DOC-01 / API-DOC-02** — exportContract produced OpenAPI 3.1. npm run api:generate and api:check passed with OpenAPI Generator 7.17.0. No domain operations yet. Verify OQ-03 as operations arrive. Frontend build and two app.spec.ts tests passed. Playwright e2e/scaffold.spec.ts passed four Chromium tests including keyboard focus, 360/768/1440 widths, /about reload, Swagger, JSON errors and blocked metrics. Reviewed desktop and mobile renders. Full accessibility and cross-browser coverage remain release checks.
 - **OQ-01** — Java 25, Boot 4.2.1, springdoc 3.2.1, Angular 22.3.4, Material 22.3.5 and Node 24 verified for this scope. See image digests in both Dockerfiles and infrastructure/compose.yml. Use the isolated Bitnami legacy MinIO 2025.5.24 build only for development. Hosted storage and external integration tests remain pending.
-- **OQ-02** — infrastructure/deploy.ps1 -SmokeOnly passed all four routes. No Jenkins, registry, rollout, tunnel, DNS or rollback exercise. Discuss the trusted pipeline source, agent, access, target, retention and scan settings before editing US01-02.
+- **OQ-02** — infrastructure/deploy.ps1 -SmokeOnly passed all four routes. No Jenkins, registry, rollout, tunnel, DNS or rollback exercise. Confirm agent, plugins, storage, credentials and live execution using [the Jenkins guide](../../infrastructure/jenkins.md). Load tests pending for US11-01.
 
 ## Checks during implementation
 
@@ -457,3 +457,11 @@ Added Developer resources to frontend/src/app/app.html. All five app.spec.ts tes
 From 8124d70 on feature/ep11-seeder-and-release-verification, DEC-287 retains the original Nginx configuration. Verified Windows setup migration, unchanged existing settings, fresh certificate generation and rejection of a partial pair. Executed the README Bash setup twice in an isolated Linux container. OpenSSL verified localhost and checksums stayed stable. No separate native Linux Compose run.
 
 On Windows, Compose validation, frontend rebuild, nginx -t, four deploy.ps1 smoke paths on HTTPS 8445 and all eight demo.mjs logins passed. All five services healthy. Existing volumes preserved and demo seed skipped. Public HTTPS returned 200 for /, /api/v1/cities and /v3/api-docs. Origin certificate validation by the connector remains unverified. Full release testing remains pending.
+
+### US01-02 - Manual pipeline - In progress
+
+Harish R · 2026-12-31 · feature/us01-02-jenkins-pipeline from e84ae5f · implementation 9f90c13. See [the operator guide](../../infrastructure/jenkins.md), DEC-288 and DEC-289.
+
+PowerShell parser accepted infrastructure/*.ps1 and scripts/Measure-BackendCoverage.ps1. Synthetic JUnit redaction, runner failure, Java preflight, limit and 90/91 percent coverage boundary checks passed. Local script execution policy blocked direct invocation, so the coverage fixture used the same source in memory. Groovy 4.0.29 ran infrastructure/plan-test.groovy for six modes, invalid plans and failure limits with simulated Jenkins steps. Docker Compose config rendered the test and hosted variants with placeholders. No containers started.
+
+Pending TC-US01-01, TC-US01-02, AC-OPS-02 and AC-NFR-03. No Jenkins execution, application suites, live scans, Docker Hub publication, data changes or rollout. Load checks remain pending under US11-01.

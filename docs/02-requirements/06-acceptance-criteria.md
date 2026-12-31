@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | REQ-006 |
 | Status | Approved |
-| Version | 1.1 |
+| Version | 1.2 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-30 |
+| Last Updated | 2026-12-31 |
 | Source Reference | [Master sections 02 A-H, 03 and 04](../requirements/hotel-booking-platform.md) |
 | Related Docs | [SRS](01-srs.md), [rules](02-business-rules.md), [journeys](05-use-cases-and-user-journeys.md) |
 
@@ -152,7 +152,7 @@ Use [REQ-004](04-non-functional-requirements.md) for target values. Record measu
 | AC-INV-02 | FR-INV-02 | Display today through day 29. Block and release a dated interval, recompute counts and reject a competing block that invalidates a commitment. Show affected dates and references only to its owner. |
 | AC-INV-03 | FR-INV-03 | Require confirmation to replace overrides. Removal restores the base price for new quotes. Existing booked nights retain their original amounts. |
 | AC-OPS-01 | NFR-DAT-01, NFR-API-01 | Start the local stack without Jenkins, load the app and both documentation routes, restart and confirm migration state and persistent data survive. |
-| AC-OPS-02 | NFR-SEC-02, NFR-OBS-01 | A manual run from any branch deploys only the selected passing revision. Branch movement cannot substitute code. A failed scan stops promotion and a failed smoke test starts compatible recovery. |
+| AC-OPS-02 | NFR-SEC-02, NFR-OBS-01 | Standard manual DEPLOY from any branch deploys only the selected passing revision. CUSTOM portfolio deployments do not satisfy this criterion. Branch movement cannot substitute code. A failed scan stops promotion and a failed smoke test starts compatible recovery. |
 | AC-OPS-03 | FR-AUT-14, NFR-AVL-01 | Verify all master seed counts and date coverage against the hosted build, public app and API documentation over HTTPS and repeated startup without duplication. |
 
 ## Revision history
@@ -170,3 +170,4 @@ Use [REQ-004](04-non-functional-requirements.md) for target values. Record measu
 | 0.9 | 2026-12-29 | Harish R | Round 15. Add acceptance IDs for identity, listings, inventory and deployment. |
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
 | 1.1 | 2026-12-30 | Harish R | Verify owner photo changes and restricted access. |
+| 1.2 | 2026-12-31 | Harish R | Clarify AC-OPS-02 under DEC-288. |

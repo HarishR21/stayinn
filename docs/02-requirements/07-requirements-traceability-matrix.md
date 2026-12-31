@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.25 |
+| Version | 1.26 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-31 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -52,7 +52,7 @@ Read each row from the [master](../requirements/hotel-booking-platform.md) to th
 | Story | API operations | Acceptance criteria | Planned case |
 |---|---|---|---|
 | US01-01 | API-DOC-01, API-DOC-02 | AC-NFR-04, AC-NFR-06, AC-OPS-01 | [TC-US01-01](../05-delivery/epics/01-foundation-and-local-runtime.md#us01-01-project-scaffold) |
-| US01-02 | API-DOC-01, API-DOC-02 | AC-OPS-02, AC-NFR-03 | [TC-US01-02](../05-delivery/epics/01-foundation-and-local-runtime.md#us01-02-verified-deployment) |
+| US01-02 | API-DOC-01, API-DOC-02, DEC-288, DEC-289 | AC-OPS-02 (standard DEPLOY), AC-NFR-03 | [TC-US01-02](../05-delivery/epics/01-foundation-and-local-runtime.md#us01-02-verified-deployment) |
 | US02-01 | API-AUT-01, API-AUT-02, API-AUT-03, API-AUT-04, API-AUT-08, API-AUT-09, API-USR-01 | AC-AUT-01, AC-NFR-03 | [TC-US02-01](../05-delivery/epics/02-identity-and-sessions.md#us02-01-guest-registration) |
 | US02-02 | API-AUT-01, API-AUT-05, API-AUT-06, API-AUT-07, API-AUT-08, API-AUT-09 | AC-AUT-02, AC-NFR-03, AC-NFR-07 | [TC-US02-02](../05-delivery/epics/02-identity-and-sessions.md#us02-02-secure-sign-in) |
 | US02-03 | API-USR-01, API-USR-02, API-USR-03, API-AUT-10, API-AUT-11 | AC-AUT-03 | [TC-US02-03](../05-delivery/epics/02-identity-and-sessions.md#us02-03-account-recovery) |
@@ -223,3 +223,4 @@ As an operator I can start a populated local demo with docker compose up --build
 | 1.23 | 2026-12-31 | Harish R | Trace seven schedules, recovery, private execution, observability and retention. |
 | 1.24 | 2026-12-31 | Harish R | Trace workspace navigation, occupancy and administrator directory controls. |
 | 1.25 | 2026-12-31 | Harish R | Apply DEC-286 to local demo seeding. |
+| 1.26 | 2026-12-31 | Harish R | Trace manual modes to the verified deployment case. |

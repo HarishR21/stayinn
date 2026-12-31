@@ -365,3 +365,11 @@ DEC-286 supersedes DEC-224 only for local US11-03 on feature/ep11-seeder-and-rel
 ### DEC-287 - 2026-12-31 - Harish R
 
 Keep HTTPS for the demo and other local stacks. Use the ignored project root .env and require the pair in infrastructure/certs. Mount both files read-only. Setup can generate missing credentials and a new pair when both files are absent. A partial pair must be corrected. Keep the public origin configurable and leave Cloudflare trust settings with the operator.
+
+### DEC-288 - 2026-12-31 - Harish R
+
+Partially supersedes DEC-214 and DEC-215 for private portfolio use. Manual VERIFY, BUILD, PUBLISH, DEPLOY, ROLLBACK and CUSTOM. Pin the first fetched branch tip or an explicit reachable SHA. CUSTOM may skip checks, adjust limits and deploy on either local target including HOSTED. Only a passing full DEPLOY counts for AC-OPS-02. Load testing remains pending under US11-01.
+
+### DEC-289 - 2026-12-31 - Harish R
+
+Separate loopback deployment alongside the demo. Reuse PostgreSQL with separate databases, local MinIO, Mailpit, existing localhost TLS and optional Razorpay test settings. Allow reset and reseed on both Jenkins targets with previous data retained. No public route. Publish harishr21/stayinn-frontend and harishr21/stayinn-backend with SHA and build tags, then stable after successful standard deployment. Anonymous public reads and existing dockerhub-credentials for writes.
