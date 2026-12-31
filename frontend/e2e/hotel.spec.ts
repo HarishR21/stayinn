@@ -676,12 +676,12 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
     const start=new Date((await guest.getByLabel('Check-in').inputValue())+'T00:00:00Z');
     start.setUTCDate(start.getUTCDate()+7+(8-start.getUTCDay())%7);
     await guest.getByLabel('Check-in').fill(start.toISOString().slice(0,10));
-    await guest.locator('summary').click();
+    await guest.locator('stay-search summary').click();
     await button(guest,'Add room').click();
     const secondRoom=guest.getByRole('group',{name:'Room 2',exact:true});
     await secondRoom.getByLabel('Adults').fill('0');
     await secondRoom.getByLabel('Children').fill('1');
-    await expect(guest.locator('summary')).toContainText('2 rooms · 3 guests');
+    await expect(guest.locator('stay-search summary')).toContainText('2 rooms · 3 guests');
     await button(guest,'Search hotels').click();
     const card=guest.locator('article');
     await expect(card).toContainText('Standard');

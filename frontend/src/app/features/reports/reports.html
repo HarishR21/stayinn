@@ -23,6 +23,8 @@
   @let f=r.amounts!;
   @let rows=r.details!;
   <div class="period"><strong>{{period()}}</strong><span>Updated {{r.asOf | date:'medium':'UTC'}} UTC</span></div>
+  <h2>Performance overview</h2>
+  <p>Occupancy and room rates use room-nights. Cancellations and no-shows use arrival dates.</p>
   <dl>
     <div><dt>Occupancy</dt><dd>{{percent(m.occupancy)}}</dd><small>{{m.occupied}} of {{m.available}} room-nights</small></div>
     <div><dt>Average daily rate</dt><dd>{{money(m.adr)}}</dd><small>Per occupied room-night</small></div>

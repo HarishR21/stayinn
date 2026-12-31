@@ -48,7 +48,7 @@
           <button class="link" [disabled]="(data.page!+1)*data.size! >= data.totalElements!" (click)="load(data.page!+1,false)">Next</button>
         </div>
       </div>
-    } @else { <p role="status">No matching accounts.</p> }
+    } @else { <div class="empty-list"><p role="status">No matching accounts.</p><p>Check the spelling of the name or email, then broaden the role and status filters.</p></div> }
   }
 </section>
 <dialog #dialog aria-labelledby="dialog-title" (cancel)="!busy()">

@@ -1,27 +1,29 @@
-<a class="skip" href="#content">Skip to content</a>
-<header class="flex items-center justify-between">
-  <a routerLink="/" aria-label="StayInn home"><img src="/stayinn.png" alt="StayInn" /></a>
-  <nav class="flex gap-6" aria-label="Main">
-    <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{exact: true}">Home</a>
-    <a routerLink="/about" routerLinkActive="active" ariaCurrentWhenActive="page">About</a>
+<a class="skip" href="#content" (click)="$event.preventDefault(); content.focus()">Skip to content</a>
+<ng-template #links>
+  <strong>{{portal()}} workspace</strong>
+  @for (item of tools(); track item[0]) {
+    <a [routerLink]="item[0]" routerLinkActive="current" ariaCurrentWhenActive="page"
+       [routerLinkActiveOptions]="{exact:item[0]==='/partner/hotels'}" (click)="drawer.close()">{{item[1]}}</a>
+  }
+  <a routerLink="/notifications" routerLinkActive="current" ariaCurrentWhenActive="page" (click)="drawer.close()">Inbox</a>
+</ng-template>
+<header>
+  <dialog #drawer aria-label="Workspace menu">
+    <button class="toggle" autofocus (click)="drawer.close()">Close menu</button>
+    @if(portal()){ <nav class="tools" aria-label="Workspace"><ng-container [ngTemplateOutlet]="links" /></nav> }
+  </dialog>
+  <a #logo routerLink="/" aria-label="StayInn home"><img src="/stayinn.png" alt="StayInn" /></a>
+  <nav aria-label="Main">
+    <a class="explore" routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{exact:true}">Explore stays</a>
     @if (access.signedIn()) {
-      @if (access.session()?.role==='ADMIN') {
-        <a routerLink="/admin/hotel-submissions" routerLinkActive="active" ariaCurrentWhenActive="page">Hotel submissions</a>
-        <a routerLink="/admin/reports" routerLinkActive="active" ariaCurrentWhenActive="page">Reports</a>
-        @if(access.session()?.manualJobs){
-          <a routerLink="/admin/jobs" routerLinkActive="active" ariaCurrentWhenActive="page">Scheduled jobs</a>
-        }
-        <a routerLink="/admin/coupons" routerLinkActive="active" ariaCurrentWhenActive="page">Coupons</a>
-        <a routerLink="/admin/catalogs" routerLinkActive="active" ariaCurrentWhenActive="page">Catalogs</a>
-        <a routerLink="/admin/partner-applications" routerLinkActive="active" ariaCurrentWhenActive="page">Applications</a>
-        <a routerLink="/admin/accounts" routerLinkActive="active" ariaCurrentWhenActive="page">Accounts</a>
+      @if (portal()) {
+        <button class="desktop toggle" aria-controls="tools" [attr.aria-expanded]="!collapsed()"
+          (click)="collapsed.set(!collapsed())">{{collapsed()?'Show':'Hide'}} menu</button>
+        <button class="mobile toggle" aria-haspopup="dialog" (click)="drawer.showModal()">Menu</button>
       }
       @if (access.restricted()) {
-        <a routerLink="/partner/application" routerLinkActive="active" ariaCurrentWhenActive="page">Application</a>
+        <a routerLink="/partner/application">Application</a>
       } @else {
-        @if (access.session()?.role==='PARTNER') {
-          <a routerLink="/partner/hotels" routerLinkActive="active" ariaCurrentWhenActive="page">My hotels</a>
-        }
         @if (access.session()?.role==='GUEST') {
           <a routerLink="/my-trips" routerLinkActive="active" ariaCurrentWhenActive="page">My Trips</a>
         }
@@ -29,8 +31,9 @@
         <app-notification-bell />
       }
     } @else {
-      <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Sign in</a>
-      <a routerLink="/register" routerLinkActive="active" ariaCurrentWhenActive="page">Register</a>
+      <a class="host" routerLink="/register/partner">List your property</a>
+      <a routerLink="/login">Sign in</a>
+      <a class="join" routerLink="/register">Register</a>
     }
   </nav>
 </header>
@@ -48,8 +51,34 @@
     <button class="underline" (click)="errors.message.set('')">Dismiss</button>
   </div>
 }
-<main id="content" tabindex="-1"><router-outlet /></main>
-<footer class="flex flex-wrap justify-between gap-4">
-  <span>© StayInn</span>
-  <a href="/swagger-ui.html">API documentation <span aria-hidden="true">↗</span></a>
+<div class="workspace" [class.operations]="portal()">
+  @if (portal()) {
+    <nav id="tools" class="desktop tools" aria-label="Workspace" [hidden]="collapsed()">
+      <ng-container [ngTemplateOutlet]="links" />
+    </nav>
+  }
+  <main #content id="content" tabindex="-1"><router-outlet (activate)="pageChanged(logo)" /></main>
+</div>
+<footer>
+  <div><strong>StayInn</strong><p>Find your place. Feel at home.</p><small>© StayInn</small></div>
+  <div>
+    <strong>Explore</strong>
+    <a routerLink="/">Search for hotels</a>
+    <a routerLink="/about">About</a>
+  </div>
+  @if(!access.signedIn()){
+    <div><strong>Your stay</strong>
+      <a routerLink="/login">Access your bookings</a>
+      <a routerLink="/register">Join StayInn</a>
+    </div>
+  } @else if(!access.restricted()){
+    <div><strong>Your account</strong>
+      <a routerLink="/profile">Account settings</a>
+      <a routerLink="/notifications">Recent updates</a>
+    </div>
+  }
+  <div><strong>Resources</strong>
+    @if(!access.signedIn()){ <a routerLink="/register/partner">Become a partner</a> }
+    <a href="/swagger-ui.html">API documentation <span aria-hidden="true">↗</span></a>
+  </div>
 </footer>

@@ -11,7 +11,7 @@ import { GuestForm } from './guest-form';
   imports: [RouterLink, GuestForm, MatButton, ReactiveFormsModule],
   template: `
     <section class="registration">
-      <div class="courtyard" aria-hidden="true"></div>
+      <div class="courtyard" aria-hidden="true"><strong>{{partner?'Open your doors to new guests.':'Your next trip starts here.'}}</strong></div>
       <div class="panel">
         @if (challenge(); as pending) {
           <h1 tabindex="-1">Check your email</h1>

@@ -1,13 +1,17 @@
 <button matButton="filled" (click)="open()">Continue to checkout</button>
 <dialog #checkout aria-labelledby="checkout-title" (cancel)="busy()?$event.preventDefault():null">
+  <p class="step">Step 2 of 3 · Guest details and review</p>
   <h2 id="checkout-title">Review and book</h2>
+  <div class="itinerary">
   <p>{{stay().checkIn}} → {{stay().checkOut}} · {{nights()}} night(s)</p>
   @for(room of quote().rooms; track $index; let i=$index){
     <p>Room {{i+1}} · {{room.name}} · {{stay().rooms[i].adults}} adults · {{stay().rooms[i].children}} children</p>
   }
+  </div>
   @if(profile(); as guest){
     <form [formGroup]="form" (ngSubmit)="submit()">
       <fieldset [disabled]="busy()||stale()">
+        <legend>Guest details</legend>
         <label>Primary guest<input formControlName="primaryName" maxlength="100" required></label>
         <label>Account email<input [value]="guest.email" readonly></label>
         <label>Mobile number (+91)<input formControlName="mobile" maxlength="10" inputmode="numeric" required></label>
@@ -21,13 +25,14 @@
         <label><input type="checkbox" formControlName="online">Pay online with Razorpay (test mode)</label>
       }
       <div class="balance">
+        <strong>Payment summary</strong>
         <h3>{{free()?'Nothing to pay':nights()>3||form.controls.online.value?'Pay online':'Pay at Hotel'}} · ₹{{quote().totalPrice}}</h3>
         @if(!free() && (nights()>3||form.controls.online.value)){
           <p>Complete online payment within 10 minutes to confirm. Test mode uses no real money.</p>
         }
         <p>Includes ₹{{quote().gst}} GST @if(coupon()){ · {{coupon()}} applied }</p>
       </div>
-      <p>Cancel more than 24 hours before local noon on arrival for no charge. Later cancellations and no-shows cost the first night for every room. Cancellation closes at check-in or 23:59 on arrival, whichever comes first.</p>
+      <p class="policy">Cancel more than 24 hours before local noon on arrival for no charge. Later cancellations and no-shows cost the first night for every room. Cancellation closes at check-in or 23:59 on arrival, whichever comes first.</p>
       <label><input type="checkbox" formControlName="consent">I accept the cancellation policy and this total.</label>
       @if(!stale()){<button matButton="filled" [disabled]="busy()">{{!free()&&(nights()>3||form.controls.online.value)?'Hold rooms for 10 minutes':'Confirm booking'}}</button>}
     </form>

@@ -6,15 +6,15 @@ for (const width of [360, 768, 1440]) {
   test('TC-US01-01 navigation at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
-    await expect(page.getByRole('heading')).toContainText('Find your place');
-    await expect(page.getByRole('img')).toHaveJSProperty('complete', true);
+    await expect(page.getByRole('heading', {level:1})).toContainText('Find your place');
+    await expect(page.getByRole('img', {name:'StayInn'})).toHaveJSProperty('complete', true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.keyboard.press('Tab');
     await expect(page.getByText('Skip to content')).toBeFocused();
     await page.getByRole('link', { name: 'About', exact: true }).click();
     await expect(page).toHaveURL(/\/about$/);
     await page.reload();
-    await expect(page.getByRole('heading')).toContainText('From check-in');
+    await expect(page.getByRole('heading',{level:1})).toContainText('From check-in');
   });
 }
 

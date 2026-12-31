@@ -34,6 +34,24 @@ describe('Stay details and quote',()=>{
     return {api,session};
   }
 
+  it('uses a neutral fallback for missing photos and recovers on the next photo',()=>{
+    const f=TestBed.createComponent(Gallery);
+    f.componentRef.setInput('label','Example');
+    f.componentRef.setInput('images',[]);
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Photo unavailable');
+    f.componentRef.setInput('images',[{id:'one'},{id:'two'}]);
+    f.detectChanges();
+    const img=f.nativeElement.querySelector('.photo img');
+    img.dispatchEvent(new Event('error'));
+    f.detectChanges();
+    expect(img.hidden).toBe(true);
+    f.componentInstance.move(1);
+    f.detectChanges();
+    expect(img.hidden).toBe(false);
+    expect(img.getAttribute('src')).toContain('/two');
+  });
+
   it('pages public reviews and renders feedback as plain text',()=>{
     const {api}=setup();
     const rating={firstName:'Mira',stayMonth:'December 2026',rating:4};

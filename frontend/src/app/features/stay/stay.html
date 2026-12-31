@@ -11,20 +11,32 @@
   <div class="layout">
     <div>
       <stay-gallery [images]="covers()" [label]="data.profile?.name??'Hotel'"/>
-      <section>
+      <nav aria-label="Hotel sections">
+        <button (click)="overview.focus()">Overview</button>
+        <button (click)="policies.focus()">Policies</button>
+        <button (click)="rooms.focus()">Rooms</button>
+        <button (click)="reviews.focus()">Reviews</button>
+      </nav>
+      <section #overview tabindex="-1">
         <h2>About this hotel</h2>
         <p>{{data.profile?.description}}</p>
-        @if(data.amenities?.length){ <p><strong>Amenities</strong> · {{data.amenities?.join(' · ')}}</p> }
+        @if(data.amenities?.length){ <h3 class="mt-5">Amenities</h3>
+          <ul class="amenities">@for(name of data.amenities; track $index){<li><span aria-hidden="true">✓</span> {{name}}</li>}</ul> }
       </section>
-      <section>
+      <section #policies tabindex="-1">
         <h2>Stay policies</h2>
-        <p>Check-in {{data.checkInTime}} · Check-out {{data.checkOutTime}} · {{data.profile?.zone}}</p>
+        <div class="times">
+          <div>Check-in<strong>{{data.checkInTime}}</strong></div>
+          <div>Check-out<strong>{{data.checkOutTime}}</strong></div>
+          <div>Hotel time zone<strong>{{data.profile?.zone}}</strong></div>
+        </div>
         <p>{{data.cancellation}}</p>
       </section>
-      <section><stay-picker #picker [hotel]="data" [initial]="initial" (selection)="update($event)"/></section>
-      <stay-reviews [id]="id"/>
+      <section #rooms tabindex="-1"><stay-picker #picker [hotel]="data" [initial]="initial" (selection)="update($event)"/></section>
+      <section #reviews tabindex="-1"><stay-reviews [id]="id"/></section>
     </div>
     <aside #summary class="box" id="summary" tabindex="-1" aria-live="polite">
+      <p class="step">{{reviewing() && guest()?"Step 2 of 3 · Review":"Step 1 of 3 · Rooms"}}</p>
       <h2>{{reviewing() && guest()?'Review your stay':'Your stay'}}</h2>
       @if(loading()){ <p role="status">Checking the latest total…</p> }
       @else if(quoteError()){

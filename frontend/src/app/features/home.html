@@ -1,0 +1,67 @@
+<section class="welcome">
+  <p>Hotels across India</p>
+  <h1>Find your place.<br />Feel at home.</h1>
+  <span>Compare rooms and prices with GST included.</span>
+</section>
+<stay-search #search />
+<section class="guide">
+  <h2>Where will you go next?</h2>
+  <div class="cards">
+    @for(place of destinations; track place.name) {
+      <div class="place">
+        <img [src]="place.photo" alt="" width="1600" height="1200" />
+        <div><p>{{place.idea}}</p><h3>{{place.name}}</h3></div>
+        @if(match(place); as city) {
+          <button [attr.aria-label]="place.name" (click)="search.select(city); search.submit()">
+            <span aria-hidden="true">↗</span>
+          </button>
+        }
+      </div>
+    }
+  </div>
+  @if(shortcuts()?.length) {
+    <div class="destinations">
+      <strong>More cities</strong>
+      @for(city of shortcuts(); track city.id) {
+        <button (click)="search.select(city); search.submit()">{{city.name}} <span aria-hidden="true">↗</span></button>
+      }
+    </div>
+  }
+</section>
+@if(featured(); as stays) {
+  <section class="guide">
+    <h2>Featured stays in {{stays.city.name}}</h2>
+    <p>{{stays.query.checkIn | date:'d MMM'}} – {{stays.query.checkOut | date:'d MMM y'}} · 1 room · 2 adults · 1 night</p>
+    <div class="cards">
+      @for(hotel of stays.hotels; track hotel.hotelId) {
+        <a class="listing" [routerLink]="['/hotels',hotel.hotelId]" [queryParams]="stays.query">
+          @if(hotel.cover) {
+            <img [src]="'/api/v1/images/'+hotel.cover" alt="" loading="lazy" (error)="photo.hidden=true" #photo />
+          }
+          <h3>{{hotel.name}}</h3>
+          <p>{{hotel.reviewCount ? hotel.rating+' / 5 · '+hotel.reviewCount+(hotel.reviewCount===1?' review':' reviews') : 'New'}}</p>
+          <strong>₹{{hotel.totalPrice}}</strong> including GST
+        </a>
+      }
+    </div>
+  </section>
+}
+<section class="guide">
+  <h2>Plan a stay that suits you</h2>
+  <div class="cards">
+    @for(item of ideas; track item.title) {
+      <article>
+        <img [src]="item.photo" loading="lazy" alt="" />
+        <h3>{{item.title}}</h3>
+        <p>{{item.copy}}</p>
+      </article>
+    }
+  </div>
+</section>
+<booking-guide />
+@if(!access.signedIn()) {
+  <section class="partner">
+    <div><h2>Welcome guests to your hotel</h2><p>List your property, set room rates and manage bookings in one place.</p></div>
+    <a routerLink="/register/partner">Get started <span aria-hidden="true">→</span></a>
+  </section>
+}

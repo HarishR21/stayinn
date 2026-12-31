@@ -1,6 +1,6 @@
 <section class="directory">
   <h1>Partner applications</h1>
-  <p class="lead">Review business details and decide who can submit hotels.</p>
+  <p class="lead">Review the business details and application history. Approval lets the Partner submit hotels for separate review.</p>
   <form class="filters" [formGroup]="filters" (ngSubmit)="load()">
     <label>Search applications<input formControlName="search" placeholder="Business, name or email" maxlength="254" /></label>
     <label>Status<select formControlName="status">
@@ -49,7 +49,7 @@
           }
         </tbody>
       </table>
-    } @else { <p role="status">No matching applications.</p> }
+    } @else { <div class="empty-list"><p role="status">No matching applications.</p><p>Clear the search or choose another status to see earlier decisions.</p></div> }
     <div class="flex flex-wrap gap-3 items-center mt-5">
       <span>{{data.totalElements}} applications · Page {{data.page!+1}}</span>
       <button class="link" [disabled]="!data.page" (click)="load(data.page!-1,false)">Previous</button>

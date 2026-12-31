@@ -53,7 +53,7 @@ type Job=typeof jobs[number][0];
     h1{font:800 clamp(2rem,4vw,3rem)/1.25 'Plus Jakarta Sans Variable',sans-serif;letter-spacing:-.04em}
     h2{font-weight:700;font-size:1.08rem}
     section{margin-top:1.8rem;border-top:1px solid #d6e3f3}
-    article{display:grid;grid-template-columns:1fr 2fr auto;align-items:center;gap:1rem;padding:1.35rem .5rem;border-bottom:1px solid #d6e3f3}
+    article{display:grid;grid-template-columns:1fr 2fr auto;align-items:center;gap:1rem;padding:1.2rem;border:1px solid var(--line);border-radius:1rem;margin-block:.75rem;background:white}
     p,span,small{color:#415877} p{line-height:1.55}
     button{background:#005cc5;color:white;border-radius:2rem;font-weight:650;padding:.75rem 1.25rem;cursor:pointer}
     button:disabled{background:#50688b;cursor:wait}

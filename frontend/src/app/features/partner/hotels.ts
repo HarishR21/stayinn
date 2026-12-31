@@ -30,6 +30,7 @@ import { GuestAccess } from '../../core/guest-access';
       @if (busy()) { <p role="status">Loading hotels…</p> }
       @else if (error()) { <p role="alert" class="error">{{error()}} <button class="link" (click)="load()">Retry</button></p> }
       @else if (data(); as page) {
+        @if(page.totalElements){ <p class="lead">{{page.totalElements}} {{page.totalElements===1?'property':'properties'}} · {{applied.status ? (applied.status.replace('_',' ') | titlecase) : 'All statuses'}}</p> }
         <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
           @for (row of page.items; track row.id) {
             <article class="card">
@@ -56,7 +57,18 @@ import { GuestAccess } from '../../core/guest-access';
         @if (!page.totalElements) {
           <div class="rounded-3xl border border-slate-200 bg-slate-50 text-center px-6 py-16">
             <h2>{{admin || applied.search || applied.status ? 'No matching hotels' : 'No hotels yet'}}</h2>
-            <a class="link" routerLink="/profile">View your profile</a>
+            @if(!admin && !applied.search && !applied.status) {
+              <p class="lead">Start with one property. You can add more hotels after your first submission.</p>
+              <ol class="setup">
+                <li><strong>1. Property details</strong>Prepare the hotel address, description and cover photo.</li>
+                <li><strong>2. Rooms and rates</strong>Gather room photos, capacity, amenities and nightly prices.</li>
+                <li><strong>3. Review</strong>Submit the listing and track its approval here.</li>
+              </ol>
+              <a class="link" routerLink="/partner/hotels/new">Start your first listing →</a>
+              <a class="link" routerLink="/profile">View your profile</a>
+            } @else {
+              <p class="lead">Try a shorter hotel name or select all statuses.</p>
+            }
           </div>
         } @else {
           <div class="actions mt-5">

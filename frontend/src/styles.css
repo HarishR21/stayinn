@@ -28,3 +28,30 @@ a:focus-visible { outline: 3px solid #036ee4; outline-offset: 4px; box-shadow: 0
 @media (max-width: 760px) {
   .hero { background-image: linear-gradient(#041a3dc9, #041a3dbf), url('/resort.jpg'); }
 }
+
+:root {
+  --ink: #09224e;
+  --action: #0059be;
+  --accent: #036ee4;
+  --muted: #485e79;
+  --line: #d9e3ef;
+  --wash: #f3f7fc;
+  --shadow: 0 8px 28px #112e5912, 0 2px 6px #112e5908;
+  --heading: 'Plus Jakarta Sans Variable', sans-serif;
+  --mat-sys-label-large-font: 'Inter Variable', sans-serif;
+  --mat-sys-body-large-font: 'Inter Variable', sans-serif;
+}
+body { color:var(--ink); }
+:where(button:not(:disabled), summary, select) { cursor:pointer; }
+:where(button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline:3px solid var(--accent);
+  outline-offset:3px;
+  box-shadow:0 0 0 3px white;
+}
+:where(button, input, textarea, select, summary, a) { scroll-margin-block:5rem; }
+:where(h1,h2,h3) { text-wrap:balance; overflow-wrap:anywhere; }
+:where(dialog) { box-shadow:0 20px 72px #09224e33; }
+:where(input,select,textarea) { accent-color:var(--action); }
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { transition-duration:0s !important; animation-duration:0s !important; }
+}

@@ -79,7 +79,7 @@ test('TC-US03-01 Partner correction, independent approval and fresh sign-in',asy
   await page.reload();
   await expect(page.getByText('Lake View Hospitality')).toBeVisible();
   await button(admin,'Apply filters').click();
-  await admin.getByText('Application history').click();
+  await admin.locator('summary').filter({hasText:'Application history'}).click();
   await expect(admin.getByText('Provide the full business name')).toBeVisible();
   await button(admin,'Approve').click();
   await button(admin,'Confirm approval').click();

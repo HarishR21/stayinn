@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
@@ -10,12 +10,12 @@ import { Discovery, Party, dayAfter, defaults } from './discovery';
 @Component({
   selector:'stay-search',
   imports:[FormsModule,MatAutocompleteModule],
-  styleUrl:'search.css',
+  styleUrls:['search.css','bar.css'],
   template:`
-    <form class="box" (ngSubmit)="submit()">
+    <form class="box" (ngSubmit)="party.open=false; submit()">
       <div class="fields">
         <label>Destination
-          <input name="destination" placeholder="City or state" [matAutocomplete]="options"
+          <input #destination name="destination" placeholder="City or state" [matAutocomplete]="options"
             [ngModel]="text" (ngModelChange)="lookup($event)" autocomplete="off"/>
           <mat-autocomplete #options="matAutocomplete" [displayWith]="label"
             (optionSelected)="select($event.option.value)">
@@ -28,10 +28,10 @@ import { Discovery, Party, dayAfter, defaults } from './discovery';
         <label>Check-in<input name="arrival" type="date" [min]="dates.checkIn" [max]="lastArrival"
           [ngModel]="arrival" (ngModelChange)="changeDate($event)"/></label>
         <label>Check-out<input name="departure" type="date" [min]="next()" [max]="latest()" [(ngModel)]="departure"/></label>
-        <button class="primary" type="submit">Search hotels</button>
-      </div>
-      <details>
-        <summary>{{rooms.length}} {{rooms.length===1?'room':'rooms'}} · {{guests()}} guests</summary>
+      <details #party (keydown.escape)="party.open=false; toggle.focus()"
+        (focusout)="leave(party,$event)">
+        <summary #toggle><span>Rooms &amp; guests</span>{{rooms.length}} {{rooms.length===1?'room':'rooms'}} · {{guests()}} {{guests()===1?'guest':'guests'}}</summary>
+        <div class="popover">
         @for(room of rooms; track $index; let i=$index) {
           <fieldset class="party">
             <legend>Room {{i+1}}</legend>
@@ -45,12 +45,25 @@ import { Discovery, Party, dayAfter, defaults } from './discovery';
         @if(rooms.length<4) {
           <button type="button" (click)="rooms.push({adults:1,children:0})">Add room</button>
         }
+        <button class="primary" type="button" (click)="party.open=false; toggle.focus()">Done</button>
+        </div>
       </details>
+      <button class="primary" type="submit">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2" fill="none"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        Search hotels
+      </button>
+      </div>
       @if(error()){ <p role="alert">{{error()}}</p> }
     </form>
   `
 })
 export class SearchBox {
+  private destination = viewChild.required<ElementRef<HTMLInputElement>>('destination');
+  focusDestination() {
+    const input = this.destination().nativeElement;
+    input.focus();
+    input.select();
+  }
   private router=inject(Router);
   private route=inject(ActivatedRoute);
   private service=inject(Discovery);
@@ -90,6 +103,10 @@ export class SearchBox {
       this.text='';
       if(this.cityId) this.queries.next({text:'',restore:this.cityId});
     });
+  }
+
+  leave(panel:HTMLDetailsElement,event:FocusEvent) {
+    if(event.relatedTarget instanceof Node && !panel.closest("form")?.contains(event.relatedTarget)) panel.open=false;
   }
 
   lookup(value:string|City) {

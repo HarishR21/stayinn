@@ -337,3 +337,15 @@ Short chronological log so each new Codex conversation knows where the previous 
 - On feature/ep10-inbox-and-scheduled-work from bb6950f, both stories have six commits each. Last tested application and test revision 0c75970. T06 records the combined checks. See V26, backend jobs/, API-JOB-01, frontend features/jobs, DEC-275 and ERR-048/049.
 - TC-US10-02 and combined EP-10 passed locally. Backend 203/203, Angular 132/132, client drift, production build, four HTTPS checks, eight regular Chromium cases and two isolated journeys passed. See 01-implementation-status.md for coverage and runtime evidence. Local services healthy. Preserve stopped catalog volumes, external settings and untracked frontend/public/test/.
 - Harish R merges EP-10 into development and creates a fresh branch from updated development for US01-02 under DEC-224. Verify the branch and discuss deployment before edits. Repeat TC-US01-01 alongside TC-US01-02. Keep manual job controls off the public deployment and check hosted SMTP. EP-03/04 real-image boundaries and EP-05 burst checks remain for release testing. Complete and merge US01-02 before EP-11.
+
+### SES-051 - 2026-12-31 - UI enhancement first pass · Harish R
+
+- Created enhance locally at development 83441df after both EP-10 merges. DEC-276 covers sequencing. b0388f0 sets the baseline, 705e11f covers discovery, 93d7f57 covers booking and accounts, 58d077c covers operations. This round records UI-10 regression coverage and ERR-050.
+- Angular 135/135, local Compose production frontend, four HTTPS smoke checks, 15 regular and six isolated Chromium cases passed. See 01-implementation-status.md. No new backend features, generated images or release verification. Preserve the untracked stayinn-image-list.md and frontend/public/test/. Local catalog was empty so city shortcuts only appeared with catalog data. Use existing editorial images until the requested photography arrives.
+- Harish R reviews the guest flow and both workspaces on enhance before merge. No push or merge performed. Keep US01-02 after UI work under DEC-224 and before EP-11. EP-03/04 real-image boundaries and EP-05 burst verification stay deferred to release testing.
+
+### SES-052 - 2026-12-31 - UI content and photography - Harish R
+
+- On enhance from c971129, 4f496b6 adds destination photos, live stay examples, About and FAQs. 4365639 updates search, rooms, accounts, trips, inbox and operational guidance. See DEC-277 and ERR-051.
+- Angular passed 136/136 with 94.62% line coverage. Production frontend, four HTTPS routes, 17 regular and six isolated Chromium checks passed. Three gated payment journeys were skipped. Local services healthy, isolated catalog stopped with volumes retained.
+- Harish R reviews the second pass before merge. Keep the local image checklist, collages and room fixtures untracked. Replace the four temporary JPEGs with approved final photos before publication. US01-02 stays after UI work and before EP-11. Keep EP-03/04 image boundaries and EP-05 burst checks for release testing.

@@ -1,4 +1,4 @@
-.registration { max-width: 72rem; margin: 1rem auto; display:grid; grid-template-columns: 1fr 1fr; border:1px solid #dce4ef; border-radius:1.5rem; overflow:hidden; }
+.registration { box-shadow:var(--shadow); max-width: 66rem; margin: 1rem auto; display:grid; grid-template-columns: 45% 55%; border:1px solid #dce4ef; border-radius:1.5rem; overflow:hidden; }
 .courtyard { background: url('/sunlit-boutique.png') 56% center / cover; min-height: 38rem; }
 .panel { min-width:0; align-self:center; padding:clamp(2rem,4vw,4rem); }
 .code { display:block; font: 600 1.5rem monospace; letter-spacing:.85em; width: 9em; padding:.5em .25em;
@@ -6,7 +6,9 @@
 .code:focus-visible { outline:2px solid #036ee4; }
 [role] { margin-top:1rem; }
 @media(max-width: 850px) {
-  .registration { display:block; max-width:32rem; border:0; }
+  .registration { display:block; max-width:32rem; border:0; box-shadow:none; }
   .courtyard { display:none; background:none; }
   .panel { padding:1rem .5rem; }
 }
+.courtyard { position:relative; }
+.courtyard strong { position:absolute; inset:auto 0 0; color:white; font:750 2.25rem/1.2 var(--heading); padding:7rem 2.5rem 3rem; background:linear-gradient(transparent,#041a3dec); }

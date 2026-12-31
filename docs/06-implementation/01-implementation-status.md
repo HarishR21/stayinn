@@ -27,7 +27,7 @@ Updated 2026-12-31 | Planning baseline v1.0 approved | Application delivery due 
 
 ## Implementation queue
 
-**Next** Harish R merges feature/ep10-inbox-and-scheduled-work into development and creates a fresh branch from the result for US01-02 Verified deployment. See SES-050.
+**Next** Harish R reviews the second UI pass on enhance before merge. See DEC-277 and SES-052. Keep US01-02 after enhancement.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -58,7 +58,7 @@ Updated 2026-12-31 | Planning baseline v1.0 approved | Application delivery due 
 | US09-03 | Done | V25, API-RPT-01 to 04, Admin dashboard and combined EP-09 verification passed. See SES-048. |
 | US10-01 | Done | API-NTF-01 to 03, AC-NTF-01 to 04 and TC-US10-01 verified locally. See SES-049. |
 | US10-02 | Done | API-JOB-01, AC-JOB-01 to 03 and AC-NFR-06/07 verified locally. See SES-050. |
-| US01-02 | Next after EP-10 merge | Resume from updated development. OQ-02 and TC-US01-02 remain open. |
+| US01-02 | After UI enhancement | Resume from updated development. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
 **Schedule risk RSK-01** is high. Three unverified stories remain against the 31 December evening deadline, including US01-02. Report any forecast miss immediately. Complete each outcome before moving on.
@@ -339,3 +339,24 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - backend/mvnw.cmd -B -o -ntp clean verify "-Djacoco.append=false" passed 203/203, including 112 HotelTests. scripts/Measure-BackendCoverage.ps1 measured 3403/3520 overall (96.68%) and 3001/3078 business lines (97.50%). npm.cmd run api:generate and api:check passed. VITEST_MAX_WORKERS=1 npm.cmd test -- --watch=false --coverage passed 132/132 with 3214/3388 business lines (94.86%) and 100% lines in features/jobs.
 - Compose production build, five healthy local services and four HTTPS routes via infrastructure/deploy.ps1 -SmokeOnly passed. With STAYINN_RESTART_CHECK=1, npx.cmd playwright test e2e --workers=1 passed eight enabled cases with nine gated skips. TC-US10-02 in administration.spec.ts verified Guest exclusion, seven controls at 360/768/1440 px, keyboard execution and the returned run ID. Partner and registration journeys repeated TC-US10-01.
 - The isolated npx.cmd playwright test e2e/hotel.spec.ts e2e/reviews.spec.ts -g TC-US0[39]-0[13] --workers=1 passed 2/2 with hotel, commission, reports, review and review restart flags. Confirmed notification links, booking, commission, reports and review persistence. Stopped stayinn-catalog and preserved volumes. Deployment and hosted checks remain open.
+
+## UI enhancement · Harish R · 2026-12-31
+
+UI-01 baseline on enhance at 83441df. Chromium at 360, 768 and 1440 px covered home, login, registration, search, trips, hotels and accounts with synthetic sessions and empty responses. Admin header heights were 205, 151 and 98 px. Guest and Partner links wrapped at 360 px. Search placed occupancy after submit. The local public city catalog is empty. Hide shortcuts without destinations and avoid invented inventory. Keep stayinn-image-list.md and frontend/public/test/ untracked.
+
+UI-02/03 · Guest home and discovery. See frontend/src/app/features/home.ts, search/bar.css and search/results.ts. TC-US01-01 navigation and interface.spec.ts catalog shortcuts passed 6/6 in Chromium against Angular at 360/768/1440 px. Shortcut tests use fixtures.
+
+UI-04 through UI-07 · Hotel section navigation, photo fallbacks, room choice and summary, auth and profile layout, checkout and confirmation, trips, reviews and inbox. See features/stay, auth, booking and notifications. Angular passed 133/133 with 3228/3405 lines (94.80%) including stay.spec.ts missing photo recovery before the operations shell changes.
+
+UI-08/09 · Partner and Admin navigation, hotel controls, desk, availability, tables, filters, jobs and reports. See app.html, app.ts, app.css, features/ and interface.spec.ts. The sidebar collapses on desktop. Mobile uses a modal drawer. Chromium verified keyboard focus, role-specific links, hidden job controls and restricted Partner access. The final header has a 64 px minimum height. The production frontend and four HTTPS routes passed on stayinn-local.
+
+UI-10 · Frontend at 58d077c with updated coverage and test assertions. Angular passed 135/135 in 24 files. Line coverage was 3262/3444 (94.71%). Compose rebuilt the local frontend and infrastructure/deploy.ps1 -SmokeOnly passed all four routes. Home fit at 320/360/768/1024/1440 px. Chromium passed 15 enabled cases with nine opt-in skips, including seven interface.spec.ts cases. See ERR-050. No backend code or API changes.
+Isolated Chromium passed TC-US03-02/03, TC-US05-02, TC-US06-01/02 and TC-US09-01 on stayinn-catalog. Stopped all five isolated services with volumes preserved. The five regular services remained healthy. Three gated payment journeys, restarts, hosted checks and release-only checks were outside this run.
+
+## UI content and imagery · 2026-12-31 · Harish R
+
+Second pass on enhance from c971129, DEC-277. See frontend/src/app/features/home.html, home.ts, booking-guide.ts and about.ts. Four temporary JPEGs support the homepage and city cards. Additional city lookups resolve photographed destinations beyond page one. A single availability search uses the first active catalog city and default one-night stay for two adults. No results or a failed lookup hides featured listings. The FAQ and editorial sections stay available. The local sourcing checklist remains untracked.
+
+Guest and workspace content · features/search and stay expose amenity lists, capacity comparisons, policies and empty search recovery. Auth and My Trips explain next actions. Notifications group each page by local day. Partner onboarding retains profile access, queues explain review scope and reports distinguish room-nights from arrivals. Angular passed 136/136 (3344/3534 lines, 94.62%). Production frontend built and infrastructure/deploy.ps1 -SmokeOnly passed four HTTPS checks. The running frontend contains the four new JPEGs and excludes test fixtures and collages.
+
+At 4365639, npx.cmd playwright test e2e --workers=1 passed 17 enabled cases. The isolated catalog, coupons, hotel and reviews suites passed TC-US03-02/03, TC-US05-02, TC-US06-01/02 and TC-US09-01. Three gated online payment journeys were skipped. Stopped stayinn-catalog with volumes preserved and confirmed all five stayinn-local services healthy. See SES-052 and ERR-051.
