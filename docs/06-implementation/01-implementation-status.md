@@ -343,3 +343,5 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 ## UI enhancement · Harish R · 2026-12-31
 
 UI-01 baseline on enhance at 83441df. Chromium at 360, 768 and 1440 px covered home, login, registration, search, trips, hotels and accounts with synthetic sessions and empty responses. Admin header heights were 205, 151 and 98 px. Guest and Partner links wrapped at 360 px. Search placed occupancy after submit. The local public city catalog is empty. Hide shortcuts without destinations and avoid invented inventory. Keep stayinn-image-list.md and frontend/public/test/ untracked.
+
+UI-02/03 · Guest home and discovery. See frontend/src/app/features/home.ts, search/bar.css and search/results.ts. TC-US01-01 navigation and interface.spec.ts catalog shortcuts passed 6/6 in Chromium against Angular at 360/768/1440 px. Shortcut tests use fixtures.

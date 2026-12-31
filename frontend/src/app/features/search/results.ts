@@ -35,7 +35,10 @@ import { SearchBox } from './search-box';
             </select>
           </label>
         </div>
-        @if(error()) {
+        @if(loading()){
+          <div class="placeholder" aria-hidden="true"></div>
+          <div class="placeholder" aria-hidden="true"></div>
+        } @else if(error()) {
           <p role="alert">{{error()}}</p>
           <button (click)="service.refresh.next()">Retry search</button>
         } @else if(!loading() && !items().length) {
@@ -43,7 +46,12 @@ import { SearchBox } from './search-box';
         }
         @for(hotel of items(); track hotel.hotelId) {
           <article>
-            <img [src]="'/api/v1/images/'+hotel.cover" [alt]="hotel.name" loading="lazy"/>
+            <div class="cover">
+              @if(hotel.cover){
+                <img [src]="'/api/v1/images/'+hotel.cover" [alt]="hotel.name" loading="lazy" (error)="missing.hidden=false; photo.hidden=true" #photo/>
+              }
+              <span #missing [hidden]="!!hotel.cover">Photo unavailable</span>
+            </div>
             <div class="info">
               <span class="rating">{{hotel.reviewCount?hotel.rating+' / 5 · '+hotel.reviewCount+(hotel.reviewCount===1?' review':' reviews'):'New'}}</span>
               <h2>{{hotel.name}}</h2>
@@ -57,6 +65,7 @@ import { SearchBox } from './search-box';
             </div>
             <div class="price">
               <p>{{hotel.roomCount}} {{hotel.roomCount===1?'room':'rooms'}} · {{hotel.nights}} {{hotel.nights===1?'night':'nights'}}</p>
+              <small>Stay total</small>
               <strong>₹{{hotel.totalPrice}}</strong>
               <small>Includes ₹{{hotel.gst}} GST</small>
               <a class="primary rounded-xl p-3 text-center" [routerLink]="['/hotels',hotel.hotelId]"
