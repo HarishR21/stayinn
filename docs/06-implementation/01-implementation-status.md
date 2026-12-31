@@ -394,3 +394,5 @@ GU-03 - Use the signed-in guest profile and first upcoming booking with independ
 GU-04 - Emphasize full stay totals, ratings and photos with accessible mobile price actions.
 
 GU-05 - Show arrival times and a direct path to room selection alongside gallery and hotel details.
+
+GU-06 - Distinguish selected rooms and display price changes in guest language.

@@ -1,5 +1,5 @@
 <h2>Choose your rooms</h2>
-<p>Select a type for each room. Prices include GST for the full stay.</p>
+<p>Choose one option for each room. All prices include GST for your entire stay.</p>
 <div class="dates">
   <label>Check-in<input type="date" [min]="dates.checkIn" [max]="dayAfter(dates.last,-1)"
     [(ngModel)]="stay.checkIn" (ngModelChange)="check()"/></label>
@@ -32,15 +32,16 @@
           <stay-gallery [images]="photos(option)" [label]="option.name!" [compact]="true"/>
         }
         <div>
+          @if(chosen){<span class="badge">Selected for room {{row.room}}</span>}
           <h3>{{option.name}}</h3>
           <p>{{info?.description}}</p>
           <dl aria-label="Room capacity">
             <div><dt>Total guests</dt><dd>Up to {{info?.maxOccupancy}}</dd></div>
-            <div><dt>Adults max</dt><dd>{{info?.maxAdults}}</dd></div>
-            <div><dt>Children max</dt><dd>{{info?.maxChildren}}</dd></div>
+            <div><dt>Adults</dt><dd>Up to {{info?.maxAdults}}</dd></div>
+            <div><dt>Children</dt><dd>Up to {{info?.maxChildren}}</dd></div>
           </dl>
-          <p>{{option.amenities?.join(' · ')}}</p>
-          <div class="rate"><strong>₹{{option.totalPrice}}</strong> including ₹{{option.gst}} GST</div>
+          @if(option.amenities?.length){<ul class="amenities">@for(item of option.amenities;track $index){<li>{{item}}</li>}</ul>}
+          <div class="rate"><strong>{{option.totalPrice | rupees}}</strong> including {{option.gst | rupees}} GST</div>
           <night-breakdown [room]="option"/>
           <button [class.primary]="!chosen" [attr.aria-pressed]="chosen" [disabled]="loading()"
             (click)="choose(i,option.roomTypeId!)">{{chosen?'Remove':'Select'}} {{option.name}} for room {{row.room}}</button>
