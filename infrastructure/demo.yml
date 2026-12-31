@@ -1,0 +1,24 @@
+services:
+  minio:
+    profiles: !reset []
+  mailpit:
+    profiles: !reset []
+    ports: !override ["127.0.0.1:8027:8025"]
+  backend:
+    image: stayinn-backend:demo
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-https://localhost:8445}
+      TEST_ADMIN_PASSWORD: ""
+      STAYINN_DEMO_ENABLED: "true"
+      STAYINN_DEMO_PASSWORD: ${STAYINN_DEMO_PASSWORD:?Supply the demo password in the root .env}
+    volumes:
+      - ../scripts/seeder:/demo:ro
+      - ../frontend/public/test/room-valid.png:/demo-room.png:ro
+    healthcheck:
+      start_period: 420s
+  frontend:
+    image: stayinn-frontend:demo
+    ports: !override ["127.0.0.1:8445:443"]

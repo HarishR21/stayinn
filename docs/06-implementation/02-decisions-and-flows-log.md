@@ -357,3 +357,11 @@ See [REQ-004](../02-requirements/04-non-functional-requirements.md) for DEC-158 
 4. **UTC persistence**, hotel-local `timezone` for check-in, check-out, and no-show cut-offs.
 5. **Server-side rule enforcement** for all business & RBAC rules.
 6. **Immutable state-change audit trail** storing timestamp, from-state, to-state, actor type (`GUEST`/`PARTNER`/`ADMIN`/`SYSTEM`), actor ID, and reason/metadata.
+
+### DEC-286 - 2026-12-31 - Harish R
+
+DEC-286 supersedes DEC-224 only for local US11-03 on feature/ep11-seeder-and-release-verification. US01-02 remains mandatory before US11-01 and US11-02. Harish R manages integration. Only the root demo Compose stack seeds automatically on a fresh database. Hosted loading remains separate.
+
+### DEC-287 - 2026-12-31 - Harish R
+
+Keep HTTPS for the demo and other local stacks. Use the ignored project root .env and require the pair in infrastructure/certs. Mount both files read-only. Setup can generate missing credentials and a new pair when both files are absent. A partial pair must be corrected. Keep the public origin configurable and leave Cloudflare trust settings with the operator.

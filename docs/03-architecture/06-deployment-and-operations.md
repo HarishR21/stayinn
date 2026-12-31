@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | ARC-006 |
 | Status | Approved |
-| Version | 1.0 |
+| Version | 1.1 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-29 |
+| Last Updated | 2026-12-31 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
 | Related Docs | [Architecture decisions](../06-implementation/02-decisions-and-flows-log.md), [System diagram](02-system-architecture.md), [security](08-security-architecture.md), [NFRs](../02-requirements/04-non-functional-requirements.md) |
 
@@ -40,15 +40,15 @@ Use [Compose health dependencies](https://docs.docker.com/compose/how-tos/startu
 
 ### Local development without Jenkins
 
-From the repository root, plan for a developer to supply the external environment file and local HTTPS configuration, then run the following commands after the scaffold exists. Compose must build the two app images from the checkout and start all local dependencies. Run application code in the containers without a host Java or Angular process.
+Under DEC-287 run scripts/New-LocalSettings.ps1 from the repository root to initialize .env. The demo and separate development fixtures require infrastructure/certs/localhost.crt and localhost.key. Setup creates the pair if absent. Only the optional -TrustCertificate switch imports the certificate into the current user trust store. For the root Compose demo, the tunnel service URL is https://127.0.0.1:8445. The tunnel service needs its own trusted certificate chain. Compose must build the two app images from the checkout and start all local dependencies. Run application code in the containers without a host Java or Angular process.
 
 ```powershell
-docker compose --project-name stayinn-local --env-file "$env:STAYINN_ENV_FILE" -f infrastructure/compose.yml --profile development up --build --wait
-docker compose --project-name stayinn-local --env-file "$env:STAYINN_ENV_FILE" -f infrastructure/compose.yml --profile development ps
-docker compose --project-name stayinn-local --env-file "$env:STAYINN_ENV_FILE" -f infrastructure/compose.yml --profile development stop
+docker compose --project-name stayinn-local --env-file .env -f infrastructure/compose.yml --profile development up --build --wait
+docker compose --project-name stayinn-local --env-file .env -f infrastructure/compose.yml --profile development ps
+docker compose --project-name stayinn-local --env-file .env -f infrastructure/compose.yml --profile development stop
 ```
 
-Read the effective loopback URL from the local configuration. Use a different loopback port, Compose project, volumes and secrets from the hosted and CI stacks. Verify landing page, API documentation, session behavior when enabled and persisted data after restart. Local start requires no Jenkins run, image publication or tunnel. These are proposed scaffold commands, untested until US01-01.
+Read the effective loopback URL from the local configuration. Use a different loopback port, Compose project, volumes and secrets from the hosted and CI stacks. Verify landing page, API documentation, session behavior when enabled and persisted data after restart. Local start requires no Jenkins run, image publication or tunnel.
 
 ### Configuration boundary
 
@@ -65,7 +65,7 @@ Jenkins is the only CI system. Follow the NexusBank Jenkinsfile.dev structure wi
 | verify-backend.ps1 | Run Maven Wrapper verification for one backend, including PostgreSQL Testcontainers and coverage. |
 | deploy.ps1 | Validate environment and revision, select Compose files, verify existing images, deploy the approved pair, run smoke tests and attempt compatible rollback. |
 | compose.yml, compose.test.yml, compose.hosted.yml | Base services, isolated CI override and public-serving override, respectively. |
-| .env.example | Safe placeholders. Read actual environment files from an external configuration directory. |
+| .env.example | Safe placeholders for the local root .env. Keep CI and deployment secrets external. |
 
 ### Manual trigger and revision approval
 
@@ -103,3 +103,4 @@ Reference: [Jenkins pipeline and credentials](https://www.jenkins.io/doc/book/pi
 | 0.1 | 2026-12-29 | Harish R | Round 13 separate images, manual Jenkins delivery and tunnel routing. |
 | 0.2 | 2026-12-29 | Harish R | Round 15 manual start on any branch approves the pinned deployment. Document independent local Compose startup and final seed timing. |
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
+| 1.1 | 2026-12-31 | Harish R | Record DEC-287 and local configuration boundaries. |

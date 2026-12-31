@@ -27,7 +27,7 @@ dialog button { margin-left:1rem; }
 @media(max-width:380px) { header:has(.toggle.mobile) img { width:5.7rem; } .toggle { padding:0 .35rem; } }
 router-outlet { display:none; }
 footer { padding-block:2rem; background:var(--wash); font-size:.86rem; color:var(--muted); }
-footer { display:grid; grid-template-columns:2fr repeat(3,1fr); align-items:start; gap:1.5rem; border-top:1px solid var(--line); }
+footer { display:grid; grid-template-columns:1.5fr repeat(3,1fr) 1.25fr; align-items:start; gap:1.5rem; border-top:1px solid var(--line); }
 footer div { display:grid; gap:.3rem; font-weight:450; }
 footer strong { color:var(--ink); margin-bottom:.45rem; font-size:.96rem; }
 footer a { padding-block:.3rem; }
@@ -37,7 +37,8 @@ footer small { margin-top:.5rem; }
   header img { width:8rem; }
   .host,.explore { display:none; }
   main { margin-top:.75rem; }
-  footer { display:grid; grid-template-columns:1fr 1fr; }
+  footer { grid-template-columns:1fr 1fr; }
+  footer div:first-child { grid-column:1 / -1; }
 }
 @media(max-width:420px) {
   header,nav { font-size:.8rem; gap:.5rem; }

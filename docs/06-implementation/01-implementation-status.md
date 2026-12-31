@@ -23,11 +23,11 @@ Updated 2026-12-31 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | EP-02 through EP-10 verified locally | Deployment, seed and hosting pending. |
+| Business modules, portals, seed and hosting | EP-02 through EP-10 and local demo available | Verified deployment, release data and hosting pending. |
 
 ## Implementation queue
 
-**Next** Continue Partner UI review on enhance after the Add Hotel changes. See DEC-278 and SES-053. Keep US01-02 after enhancement.
+**Next** Discuss US01-02 and OQ-02 before deployment work. See DEC-286 and SES-059.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -58,7 +58,8 @@ Updated 2026-12-31 | Planning baseline v1.0 approved | Application delivery due 
 | US09-03 | Done | V25, API-RPT-01 to 04, Admin dashboard and combined EP-09 verification passed. See SES-048. |
 | US10-01 | Done | API-NTF-01 to 03, AC-NTF-01 to 04 and TC-US10-01 verified locally. See SES-049. |
 | US10-02 | Done | API-JOB-01, AC-JOB-01 to 03 and AC-NFR-06/07 verified locally. See SES-050. |
-| US01-02 | After UI enhancement | Resume from updated development. OQ-02 and TC-US01-02 remain open. |
+| US11-03 | Local demo | TC-US11-03 evidence below. Hosted AC-OPS-03 remains open. |
+| US01-02 | Pending | Resume from updated development. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
 **Schedule risk RSK-01** is high. Three unverified stories remain against the 31 December evening deadline, including US01-02. Report any forecast miss immediately. Complete each outcome before moving on.
@@ -436,3 +437,23 @@ Final isolated TC-US03-03 including TC-US04-01 through TC-US04-03 passed on bafe
 Use the shared workspace-controls.css for Front desk, Availability & rates and Room management. Align Refresh with the page heading, leave inventory navigation in the sidebar and show a single Open hotel action on Partner tiles. Keep correction access in Hotel details for rejected submissions. See frontend/e2e/hotel.spec.ts for the updated paths.
 
 The production frontend build passed and the local frontend is healthy. Both focused Playwright cases passed (workspace.spec.ts and room-wizard.spec.ts), including physical room actions and pagination at 360px and 1440px. A separate browser check with a simulated Partner reached Add hotel, Edit hotel and Explore stays. No full regression run for this layout change.
+
+### US11-03 - TC-US11-03 - 2026-12-31 - Harish R
+
+Branch feature/ep11-seeder-and-release-verification from 3398e7a under DEC-286. Planning e6f7393, photographs 77e7ba4, loader acc4d3d and Compose e63d869. No changes to Flyway, the master, REST contracts or the Angular client.
+
+- Root docker compose up --build -d applied V1 through V27 and populated the separate demo on 8445. PostgreSQL showed 15 hotels including 12 sellable, 360 rooms including 288 sellable, 60 images, 2,400 bookings, 600 reviews and 248 historical refunds. Arrivals spanned 31 October 2026 to 28 February 2027 on the 31 December load. All seven states were present before the four holds expired normally.
+- Rebuild logged a seed skip. The 2,400 booking references had the same aggregate fingerprint before and after. The original development project on 8443 remained separate.
+- node --env-file=.env frontend/e2e/demo.mjs passed all eight logins, three-city search, listings, cover retrieval, inbox, trips, cross-Guest and cross-Partner access checks. No cancellation on this persistent demo. The later Suite and early departure examples apply only to fresh loads.
+- Maven passed 12 tests in StayPricingTests, SettlementTests, DiscountTests, RazorpayTests and DepartureAmountsTests. AC-AUT-05 demo logins and local AC-OPS-03 covered. Full regression, hosted checks, real gateway checkout and release performance testing remain outside this run.
+- Fresh PostgreSQL Testcontainers run at the 5e3448a source passed DemoSeedTests.demoCancellationSettlesOnceWithoutGateway. Verified early refunds, sold-out and last-room nights, cancellation twice with one processed local refund and no gateway calls. US11-03 done locally. EP-11 remains open.
+
+### 2026-12-31 - Public API documentation links (AC-OPS-01)
+
+Added Developer resources to frontend/src/app/app.html. All five app.spec.ts tests and the demo frontend build passed. Signed-out Chromium opened Swagger UI and OpenAPI Specification in separate tabs on 8445. No horizontal overflow at 360, 768, 810 or 1440px.
+
+### US11-03 - local configuration - 2026-12-31 - Harish R
+
+From 8124d70 on feature/ep11-seeder-and-release-verification, DEC-287 retains the original Nginx configuration. Verified Windows setup migration, unchanged existing settings, fresh certificate generation and rejection of a partial pair. Executed the README Bash setup twice in an isolated Linux container. OpenSSL verified localhost and checksums stayed stable. No separate native Linux Compose run.
+
+On Windows, Compose validation, frontend rebuild, nginx -t, four deploy.ps1 smoke paths on HTTPS 8445 and all eight demo.mjs logins passed. All five services healthy. Existing volumes preserved and demo seed skipped. Public HTTPS returned 200 for /, /api/v1/cities and /v3/api-docs. Origin certificate validation by the connector remains unverified. Full release testing remains pending.

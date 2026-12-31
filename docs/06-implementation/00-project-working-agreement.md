@@ -1,6 +1,6 @@
 # Project working agreement
 
-Approved 2026-12-29 | Version 1.5 | Planning baseline approved
+Approved 2026-12-29 | Version 1.6 | Planning baseline approved
 
 ## Requirements and decisions
 
@@ -30,6 +30,10 @@ Under DEC-224, Harish R may merge the verified US01-01 scaffold into `developmen
 
 Run locally through Docker Compose independently of Jenkins. The [deployment contract](../03-architecture/06-deployment-and-operations.md) permits a manual Jenkins run from any branch. The manual start approves the exact selected revision and target conditional on passing all checks. No automatic trigger or second prompt. Keep full release seed preparation and recovery work until after feature completion.
 
+## US11-03 Automated demo seeding
+
+DEC-286 supersedes DEC-224 only for local US11-03 on feature/ep11-seeder-and-release-verification. US01-02 remains mandatory before US11-01 and US11-02. Harish R manages integration. Only the root demo Compose stack seeds automatically on a fresh database. Hosted loading remains separate.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -39,3 +43,4 @@ Run locally through Docker Compose independently of Jenkins. The [deployment con
 | 1.3 | 2026-12-29 | Harish R | Define complete story delivery, branches, tracking, local runs and manual deployment. |
 | 1.4 | 2026-12-29 | Harish R | Record user-managed epic branches and merges with separate story commits. |
 | 1.5 | 2026-12-29 | Harish R | Allow the EP-01 scaffold merge and defer deployment verification under DEC-224. |
+| 1.6 | 2026-12-31 | Harish R | Apply DEC-286 to local demo seeding. |

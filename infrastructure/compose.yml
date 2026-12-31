@@ -59,8 +59,18 @@ services:
     ports:
       - "127.0.0.1:${HTTPS_PORT:-8443}:443"
     volumes:
-      - "${TLS_DIR:?}/localhost.crt:/tls/localhost.crt:ro"
-      - "${TLS_DIR:?}/localhost.key:/tls/localhost.key:ro"
+      - type: bind
+        source: ./certs/localhost.crt
+        target: /tls/localhost.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./certs/localhost.key
+        target: /tls/localhost.key
+        read_only: true
+        bind:
+          create_host_path: false
     healthcheck:
       test: ["CMD-SHELL", "curl -fkSs https://127.0.0.1/ https://127.0.0.1/v3/api-docs > /dev/null"]
       interval: 10s

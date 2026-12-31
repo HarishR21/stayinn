@@ -23,6 +23,8 @@ public class Refunds {
     private final TransactionTemplate tx;
     private final RazorpayGateway gateway;
     private final Outbox outbox;
+    @org.springframework.beans.factory.annotation.Value("${stayinn.demo.enabled:false}")
+    private boolean demoEnabled;
 
     private Timestamp now() { return Timestamp.from(clock.instant()); }
 
@@ -38,6 +40,13 @@ public class Refunds {
             """).params(id,amount,reason,time,time,booking,payment,amount).update();
         if(rows!=1) throw new IllegalStateException("Missing source payment");
         notify(booking,id,amount,"INITIATED");
+        // A demo receipt is never a provider credential. Settle it within this transaction.
+        if(payment.equals("demo_pay_"+booking)) {
+            if(!demoEnabled) throw new IllegalStateException("Demo payment outside local demo");
+            db.sql("update payment_refund set status='PROCESSED',provider_id=?,updated_at=? where id=?")
+                .params("demo_rfnd_"+id,now(),id).update();
+            notify(booking,id,amount,"COMPLETED");
+        }
     }
 
     private void notify(UUID booking,UUID refund,BigDecimal amount,String state) {
@@ -70,6 +79,7 @@ public class Refunds {
     }
 
     private void send(Item item) {
+        if(item.paymentId.startsWith("demo_")) return;
         // Claim before HTTP. Reconcile first, then retry only a missing refund with the original key.
         boolean first=item.status.equals("REQUESTED");
         if(db.sql("""

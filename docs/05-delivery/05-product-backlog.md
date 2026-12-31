@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | DEL-005 |
 | Status | Approved |
-| Version | 1.1 |
+| Version | 1.2 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-29 |
+| Last Updated | 2026-12-31 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
 | Related Docs | [Decision register](../06-implementation/02-decisions-and-flows-log.md), [Roadmap](01-delivery-roadmap.md), [traceability](../02-requirements/07-requirements-traceability-matrix.md), [definition of done](06-definition-of-done.md) |
 
@@ -33,7 +33,7 @@ Each story includes its own schema changes, server rules and access checks, gene
 | [EP-09 Reviews and reports](epics/09-reviews-and-reports.md) | [US09-01 Verified reviews](epics/09-reviews-and-reports.md#us09-01-verified-reviews) · [US09-02 Hotel commission](epics/09-reviews-and-reports.md#us09-02-hotel-commission) · [US09-03 Platform reports](epics/09-reviews-and-reports.md#us09-03-platform-reports) |
 | [EP-10 Inbox and scheduled work](epics/10-inbox-and-scheduled-work.md) | [US10-01 Notification center](epics/10-inbox-and-scheduled-work.md#us10-01-notification-center) · [US10-02 Scheduled work controls](epics/10-inbox-and-scheduled-work.md#us10-02-scheduled-work-controls) |
 | [EP-01 resumed](epics/01-foundation-and-local-runtime.md) | [US01-02 Verified deployment](epics/01-foundation-and-local-runtime.md#us01-02-verified-deployment) |
-| [EP-11 Release verification and delivery](epics/11-release-verification-and-delivery.md) | [US11-01 Release rehearsal](epics/11-release-verification-and-delivery.md#us11-01-release-rehearsal) · [US11-02 Seed and publish](epics/11-release-verification-and-delivery.md#us11-02-seed-and-publish) |
+| [EP-11 Release verification and delivery](epics/11-release-verification-and-delivery.md) | [US11-03 Automated demo seeding](epics/11-release-verification-and-delivery.md#us11-03-automated-demo-seeding) / [US11-01 Release rehearsal](epics/11-release-verification-and-delivery.md#us11-01-release-rehearsal) · [US11-02 Seed and publish](epics/11-release-verification-and-delivery.md#us11-02-seed-and-publish) |
 
 ## Continuity checks
 
@@ -43,6 +43,10 @@ Each story includes its own schema changes, server rules and access checks, gene
 - Create the outbox, delivery worker and required messages with the first relevant event. Add subsequent producers with their stories. Include expiry and no-show rules with affected operations. EP-10 verifies the full matrix and completes inbox controls.
 - The previous working revision remains the recovery option if a story is incomplete. Keep failed work on the epic branch and record the exact blocker. The release still requires every mandatory outcome.
 
+## US11-03 Automated demo seeding
+
+DEC-286 supersedes DEC-224 only for local US11-03 on feature/ep11-seeder-and-release-verification. US01-02 remains mandatory before US11-01 and US11-02. Harish R manages integration. Only the root demo Compose stack seeds automatically on a fresh database. Hosted loading remains separate.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -50,3 +54,4 @@ Each story includes its own schema changes, server rules and access checks, gene
 | 0.1 | 2026-12-29 | Harish R | Round 15 ordered index for 30 stories across 11 epics. |
 | 1.0 | 2026-12-29 | Harish R | Approve the backlog and record epic branch ownership and merge timing. |
 | 1.1 | 2026-12-29 | Harish R | Schedule US01-02 after EP-10 and before release rehearsal under DEC-224. |
+| 1.2 | 2026-12-31 | Harish R | Apply DEC-286 to local demo seeding. |

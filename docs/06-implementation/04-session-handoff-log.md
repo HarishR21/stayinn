@@ -383,3 +383,18 @@ Short chronological log so each new Codex conversation knows where the previous 
 
 - Continued ui/enhance-admin-partner-workspaces from 0b7557d. Simplified My hotels and Hotel details, aligned Front desk and inventory controls and updated the sidebar paths in frontend/e2e/hotel.spec.ts. The owner confirmed the links work. No routing changes were needed.
 - See 01-implementation-status.md for the build, two focused browser tests and link checks. Review on local HTTPS port 8443. Harish R handles the merge. US01-02 remains deferred. Keep EP-03/04 real-image boundaries and EP-05 search bursts for release testing.
+
+### SES-059 - 2026-12-31 - Harish R
+
+- Implemented US11-03 on feature/ep11-seeder-and-release-verification from 3398e7a. DEC-286 allows local automatic seeding ahead of US01-02. See compose.yaml, infrastructure/demo.yml, scripts/seeder/README.md and backend/src/main/resources/demo.
+- The demo on https://localhost:8445 uses separate volumes and ignored settings. The existing stack on 8443 was preserved. Rebuild skipped existing business data. See the status log for test scope and ERR-065 for startup fixes.
+- Next discuss pending US01-02 and OQ-02. Leave Jenkins, deployment, release loading, EP-03/04 image boundaries and EP-05 search burst checks deferred. Harish R handles branch integration.
+
+### SES-060 - 2026-12-31 - Public footer - Harish R
+
+- On feature/ep11-seeder-and-release-verification after 8124d70, linked /swagger-ui.html and /v3/api-docs in the public footer. See AC-OPS-01 checks in 01-implementation-status.md. Only the demo frontend was rebuilt on 8445.
+- US01-02 and OQ-02 remain next per SES-059.
+
+### SES-060 - 2026-12-31 - Harish R
+
+DEC-287 keeps HTTPS. README.md covers Windows and Linux seeded setup. Root .env replaces the external pointer and infrastructure/certs contains ignored TLS material. See scripts/New-LocalSettings.ps1, compose.yaml, infrastructure/compose.yml and infrastructure/demo.yml. TC-US11-03 checks are in implementation status. No Nginx, database or Cloudflare dashboard changes in the final configuration. Harish R handles integration. US01-02, hosting controls and US11-01/02 remain pending, including EP-03/04 image boundaries and EP-05 search burst verification.

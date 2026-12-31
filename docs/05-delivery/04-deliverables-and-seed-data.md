@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | DEL-004 |
 | Status | Approved |
-| Version | 1.0 |
+| Version | 1.1 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-29 |
+| Last Updated | 2026-12-31 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
 | Related Docs | [Decision register](../06-implementation/02-decisions-and-flows-log.md), [Operations](../03-architecture/06-deployment-and-operations.md), [verification](02-testing-and-qa-strategy.md), [open choices](../01-product/05-assumptions-and-open-questions.md) |
 
@@ -40,9 +40,14 @@ Use a deliberate, repeatable load operation with stable record identities and va
 
 This checklist tracks the application and source. Harish R manages assessment material separately.
 
+## US11-03 Automated demo seeding
+
+DEC-286 supersedes DEC-224 only for local US11-03 on feature/ep11-seeder-and-release-verification. US01-02 remains mandatory before US11-01 and US11-02. Harish R manages integration. Only the root demo Compose stack seeds automatically on a fresh database. Hosted loading remains separate.
+
 ## Revision history
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 15 final-stage data constraints and application handover. |
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
+| 1.1 | 2026-12-31 | Harish R | Apply DEC-286 to local demo seeding. |

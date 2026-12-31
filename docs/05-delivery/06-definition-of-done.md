@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | DEL-006 |
 | Status | Approved |
-| Version | 1.1 |
+| Version | 1.2 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-29 |
+| Last Updated | 2026-12-31 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
 | Related Docs | [Decision register](../06-implementation/02-decisions-and-flows-log.md), [Working agreement](../06-implementation/00-project-working-agreement.md), [backlog](05-product-backlog.md), [QA](02-testing-and-qa-strategy.md) |
 
@@ -35,6 +35,10 @@ Under DEC-224, Harish R may merge the verified US01-01 scaffold into `developmen
 
 Require all mandatory stories and checks, the full [release checklist](04-deliverables-and-seed-data.md), the three coverage measures, browser and load evidence, post-feature recovery verification and a successful manual pipeline for the selected revision. Record the externally verified application and documentation URLs. Record remaining limitations honestly. Track monthly availability after launch.
 
+## US11-03 Automated demo seeding
+
+DEC-286 supersedes DEC-224 only for local US11-03 on feature/ep11-seeder-and-release-verification. US01-02 remains mandatory before US11-01 and US11-02. Harish R manages integration. Only the root demo Compose stack seeds automatically on a fresh database. Hosted loading remains separate.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -42,3 +46,4 @@ Require all mandatory stories and checks, the full [release checklist](04-delive
 | 0.1 | 2026-12-29 | Harish R | Round 15 story and release acceptance gates. |
 | 1.0 | 2026-12-29 | Harish R | Approve completion criteria and distinguish story commits from the epic merge. |
 | 1.1 | 2026-12-29 | Harish R | Distinguish the early scaffold merge from EP-01 completion. |
+| 1.2 | 2026-12-31 | Harish R | Apply DEC-286 to local demo seeding. |
