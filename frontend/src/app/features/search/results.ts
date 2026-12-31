@@ -1,3 +1,4 @@
+import { Rupees } from '../guest-display';
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -8,11 +9,11 @@ import { FilterPanel } from './filters';
 import { SearchBox } from './search-box';
 
 @Component({
-  imports:[SearchBox,FilterPanel,RouterLink],
+  imports:[Rupees,SearchBox,FilterPanel,RouterLink],
   styleUrls:['search.css','results.css'],
   template:`
     <stay-search #search/>
-    @if(catalogError()) { <p role="alert">Amenities unavailable. <button (click)="loadAmenities()">Retry amenities</button></p> }
+    @if(catalogError()) { <p role="alert">Amenities unavailable. <button (click)="loadAmenities()">Try again</button></p> }
     <dialog #drawer (close)="opened.set(false)" aria-label="Search filters">
       <button (click)="drawer.close()">Close</button>
       @if(opened()){
@@ -36,11 +37,11 @@ import { SearchBox } from './search-box';
           </label>
         </div>
         @if(loading()){
-          <div class="placeholder" aria-hidden="true"></div>
+          <div class="guest-loading" aria-hidden="true"></div>
           <div class="placeholder" aria-hidden="true"></div>
         } @else if(error()) {
           <p role="alert">{{error()}}</p>
-          <button (click)="service.refresh.next()">Retry search</button>
+          <button (click)="service.refresh.next()">Search again</button>
         } @else if(!loading() && !items().length) {
           <div class="box empty">
             <h2>No matching stays</h2>
@@ -61,7 +62,7 @@ import { SearchBox } from './search-box';
               <span #missing [hidden]="!!hotel.cover">Photo unavailable</span>
             </div>
             <div class="info">
-              <span class="rating">{{hotel.reviewCount?hotel.rating+' / 5 · '+hotel.reviewCount+(hotel.reviewCount===1?' review':' reviews'):'New'}}</span>
+              <span class="rating"><span aria-hidden="true">{{hotel.reviewCount?"★ ":""}}</span>{{hotel.reviewCount?hotel.rating+' / 5 · '+hotel.reviewCount+(hotel.reviewCount===1?' review':' reviews'):'New'}}</span>
               <h2>{{hotel.name}}</h2>
               <p>{{hotel.address}}, {{hotel.city}}</p>
               @if(hotel.amenities?.length){
@@ -77,9 +78,9 @@ import { SearchBox } from './search-box';
             </div>
             <div class="price">
               <p>{{hotel.roomCount}} {{hotel.roomCount===1?'room':'rooms'}} · {{hotel.nights}} {{hotel.nights===1?'night':'nights'}}</p>
-              <small>Full stay before coupons</small>
-              <strong>₹{{hotel.totalPrice}}</strong>
-              <small>Includes ₹{{hotel.gst}} GST</small>
+              <small>Total for your stay</small>
+              <strong>{{hotel.totalPrice | rupees}}</strong>
+              <small>Includes {{hotel.gst | rupees}} GST</small>
               <a class="primary rounded-xl p-3 text-center" [routerLink]="['/hotels',hotel.hotelId]"
                 queryParamsHandling="preserve">View details</a>
             </div>

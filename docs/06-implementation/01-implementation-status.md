@@ -390,3 +390,5 @@ GU-01 · Link to the booking FAQs and keep the developer documentation route ava
 GU-02 - Group decimal prices without rounding and expose the public hotel cover on owned bookings.
 
 GU-03 - Use the signed-in guest profile and first upcoming booking with independent fallbacks.
+
+GU-04 - Emphasize full stay totals, ratings and photos with accessible mobile price actions.
