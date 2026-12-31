@@ -11,7 +11,7 @@ import { SearchBox } from './search-box';
   imports:[SearchBox,FilterPanel,RouterLink],
   styleUrls:['search.css','results.css'],
   template:`
-    <stay-search/>
+    <stay-search #search/>
     @if(catalogError()) { <p role="alert">Amenities unavailable. <button (click)="loadAmenities()">Retry amenities</button></p> }
     <dialog #drawer (close)="opened.set(false)" aria-label="Search filters">
       <button (click)="drawer.close()">Close</button>
@@ -42,7 +42,15 @@ import { SearchBox } from './search-box';
           <p role="alert">{{error()}}</p>
           <button (click)="service.refresh.next()">Retry search</button>
         } @else if(!loading() && !items().length) {
-          <div class="box">No matching stays. Try changing the dates or number of rooms.</div>
+          <div class="box empty">
+            <h2>No matching stays</h2>
+            <p>Try another date or destination. For a group, check how many guests are in each room.</p>
+            @if(applied()){
+              <button (click)="apply({minPrice:'',maxPrice:'',minRating:'',amenityIds:[]})">Remove all filters</button>
+            } @else {
+              <button (click)="search.focusDestination()">Change destination</button>
+            }
+          </div>
         }
         @for(hotel of items(); track hotel.hotelId) {
           <article>
@@ -56,7 +64,11 @@ import { SearchBox } from './search-box';
               <span class="rating">{{hotel.reviewCount?hotel.rating+' / 5 · '+hotel.reviewCount+(hotel.reviewCount===1?' review':' reviews'):'New'}}</span>
               <h2>{{hotel.name}}</h2>
               <p>{{hotel.address}}, {{hotel.city}}</p>
-              <p class="features">{{hotel.amenities?.join(' · ')}}</p>
+              @if(hotel.amenities?.length){
+                <ul class="features" aria-label="Hotel amenities">
+                  @for(name of hotel.amenities;track $index){<li><span aria-hidden="true">✓</span> {{name}}</li>}
+                </ul>
+              }
               <h3>Recommended rooms</h3>
               @for(room of hotel.recommendation; track $index) {
                 <p>Room {{$index+1}} · {{room.name}}</p>
@@ -65,7 +77,7 @@ import { SearchBox } from './search-box';
             </div>
             <div class="price">
               <p>{{hotel.roomCount}} {{hotel.roomCount===1?'room':'rooms'}} · {{hotel.nights}} {{hotel.nights===1?'night':'nights'}}</p>
-              <small>Stay total</small>
+              <small>Full stay before coupons</small>
               <strong>₹{{hotel.totalPrice}}</strong>
               <small>Includes ₹{{hotel.gst}} GST</small>
               <a class="primary rounded-xl p-3 text-center" [routerLink]="['/hotels',hotel.hotelId]"

@@ -34,9 +34,13 @@
         <div>
           <h3>{{option.name}}</h3>
           <p>{{info?.description}}</p>
-          <p>Up to {{info?.maxOccupancy}} guests · {{info?.maxAdults}} adults max · {{info?.maxChildren}} children max</p>
+          <dl aria-label="Room capacity">
+            <div><dt>Total guests</dt><dd>Up to {{info?.maxOccupancy}}</dd></div>
+            <div><dt>Adults max</dt><dd>{{info?.maxAdults}}</dd></div>
+            <div><dt>Children max</dt><dd>{{info?.maxChildren}}</dd></div>
+          </dl>
           <p>{{option.amenities?.join(' · ')}}</p>
-          <strong>₹{{option.totalPrice}} including ₹{{option.gst}} GST</strong>
+          <div class="rate"><strong>₹{{option.totalPrice}}</strong> including ₹{{option.gst}} GST</div>
           <night-breakdown [room]="option"/>
           <button [class.primary]="!chosen" [attr.aria-pressed]="chosen" [disabled]="loading()"
             (click)="choose(i,option.roomTypeId!)">{{chosen?'Remove':'Select'}} {{option.name}} for room {{row.room}}</button>

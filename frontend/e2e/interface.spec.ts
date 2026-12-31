@@ -22,6 +22,8 @@ for (const width of [360, 768, 1440]) {
     expect(new URL(page.url()).searchParams.getAll('room')).toEqual(['2,0','1,0']);
     await expect(page.getByPlaceholder('City or state')).toHaveValue('Chennai, Tamil Nadu');
     await expect(page.getByText(/No matching stays/)).toBeVisible();
+    await page.getByRole('button',{name:'Change destination'}).click();
+    await expect(page.getByPlaceholder('City or state')).toBeFocused();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
@@ -100,4 +102,35 @@ test('Hotel sections, gallery and room choices work with a keyboard', async ({pa
     await page.setViewportSize({width,height:850});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
+});
+
+test('Editorial destinations and FAQs remain useful with no catalog',async ({page})=>{
+  await page.route('**/api/v1/cities**',route=>route.fulfill({json:{items:[],totalElements:0}}));
+  await page.goto('/');
+  await expect(page.locator('.place')).toHaveCount(3);
+  await expect(page.locator('.place button, .listing')).toHaveCount(0);
+  for(const image of await page.locator('.place img').all()){
+    await expect.poll(()=>image.evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
+  }
+  await page.getByText('Can I pay at the hotel?').press('Enter');
+  await expect(page.getByText(/Longer stays require online payment/)).toBeVisible();
+  await page.getByRole('link',{name:'About',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'For hotel owners'})).toBeVisible();
+  await expect(page.getByRole('link',{name:/Start a partner application/})).toHaveAttribute('href','/register/partner');
+  for(const width of [320,768,1440]){
+    await page.setViewportSize({width,height:850});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});
+
+test('Inbox groups by delivery day and keeps the original message order', async ({page})=>{
+  const items=['2026-12-29','2026-12-29','2026-12-28'].map((day,i)=>({
+    id:String(i),subject:'Update '+i,body:'Notice',deliveredAt:day+'T12:00:00Z',destination:'/my-trips'
+  }));
+  await page.route('**/api/v1/**',route=>route.fulfill({json:route.request().url().endsWith('/sessions/current')
+    ? {role:'GUEST',status:'ACTIVE',idleMinutes:30,expiresAt:new Date(Date.now()+3600000).toISOString()}
+    : {items,totalElements:3,page:0,unreadCount:3}}));
+  await page.goto('/notifications');
+  await expect(page.locator('main .day')).toHaveCount(2);
+  await expect(page.locator('main article h2')).toHaveText(['Update 0','Update 1','Update 2']);
 });

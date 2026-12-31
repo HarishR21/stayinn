@@ -39,3 +39,10 @@ fieldset label:has(input[type=radio]) { border-radius:.6rem; padding:.6rem; bord
 fieldset label:has(input:checked) { color:var(--action); background:var(--wash); border-color:var(--action); }
 @media(max-width:600px) { .trip .badge { float:none; } nav button { flex:auto; font-size:.875rem; } }
 .step { color:var(--action); font-weight:700; font-size:.86rem; }
+.facts { display:flex; gap:1rem; flex-wrap:wrap; border-block:1px solid var(--line); padding:1rem 0; margin:1rem 0; }
+.facts div { flex:auto; }
+.facts dt { font-size:.85rem; color:var(--muted); }
+.facts dd { font-weight:700; font-variant-numeric:tabular-nums; }
+.empty { background:white; box-shadow:var(--shadow); overflow:hidden; padding:0 1rem 2rem; }
+.empty::before { content:''; display:block; height:10rem; background:url('/home-stay.jpg') center 55% / cover; margin:0 -1rem 1.75rem; }
+.empty p { margin:.8rem auto; color:var(--muted); max-width:45ch; }

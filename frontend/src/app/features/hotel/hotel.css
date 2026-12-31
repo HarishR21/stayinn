@@ -20,3 +20,6 @@ input[type=checkbox] { display:inline-block; width:1.15rem; height:1.15rem; marg
 details.panel { padding:.65rem; }
 nav.actions { background:white; padding:1rem; border-radius:1rem; }
 @media(max-width:520px) { nav.actions a { flex:1 1 100%; } }
+.setup { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:1rem; margin:1rem 0; text-align:left; }
+.setup li { background:white; padding:1.2rem; border-radius:1rem; color:var(--muted); }
+.setup strong { display:block; color:var(--ink); margin-bottom:.5rem; }

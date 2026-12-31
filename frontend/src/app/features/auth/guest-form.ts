@@ -8,7 +8,7 @@ import { RegistrationInput } from '../../api';
   imports: [ReactiveFormsModule, MatButton],
   template: `
     <h1>{{partner() ? 'Register as a Partner' : 'Create your account'}}</h1>
-    <p class="lead">Enter your details to get started.</p>
+    <p class="lead">{{partner() ? 'Verify your email and submit your business for approval. You can add hotels once approved.' : 'Book rooms, manage your trips and share reviews after checkout.'}}</p>
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       @if (partner()) {
         <div>

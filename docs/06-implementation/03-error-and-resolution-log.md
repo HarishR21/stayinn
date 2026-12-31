@@ -228,3 +228,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-050 - Catalog shortcuts and homepage test assumptions
 
 2026-12-31 · Harish R · The public city endpoint returned 400 for size 6. Request an allowed size of 10 and display at most six shortcuts. app.spec.ts covers request size and failure, and interface.spec.ts checks selection. Additional homepage headings also exposed a strict locator race in registration.spec.ts. Target the level-one title in scaffold, registration and reviews. The regular Chromium rerun passed all 15 enabled tests.
+
+### ERR-051 - Navigation and selectors after adding page content
+
+2026-12-31 · Harish R · partner.spec.ts unit coverage caught the missing profile shortcut on the empty portfolio. Keep it alongside first-listing guidance. The browser Partner test matched new explanatory text instead of the disclosure, so target the history summary. Scope hotel occupancy to stay-search now that FAQs use summaries too. After sign-out the longer homepage put Sign in beyond the keyboard test’s traversal. app.ts returns focus to the logo on later home activations. registration.spec.ts verifies focus without increasing the tab limit. Angular 136/136 and Chromium 17/17 enabled passed.

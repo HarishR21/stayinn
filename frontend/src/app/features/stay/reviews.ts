@@ -7,13 +7,14 @@ import { StayService } from './stay-service';
   styleUrls:['../search/search.css','stay.css'],
   template:`
     <h2>Guest reviews</h2>
+    <p>Guests can share a review after checking out. Ratings are out of five.</p>
     @if(error()){
       <p role="alert">Could not load reviews.</p>
       <button (click)="load(page)">Retry reviews</button>
     } @else if(data(); as reviews) {
       @for(review of reviews.items; track $index) {
         <article>
-          <strong>{{review.firstName}} · {{review.rating}} / 5</strong>
+          <strong><span aria-hidden="true" class="text-amber-700">★ </span>{{review.firstName}} · {{review.rating}} / 5</strong>
           <p>{{review.stayMonth}}</p>
           @if(review.text){<p class="feedback">{{review.text}}</p>}
         </article>

@@ -25,3 +25,5 @@ h2 { font-size:1.45rem; font-weight:750; }
 tbody tr:hover { background:#f8fbff; }
 .filters label { margin:0; }
 @media(max-width:500px) { form.filters { grid-template-columns:minmax(0,1fr); } }
+.empty-list { background:white; padding:2rem; border:1px solid var(--line); border-radius:1rem; color:var(--muted); }
+.empty-list [role=status] { font-weight:700; margin-bottom:.5rem; color:var(--ink); }

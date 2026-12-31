@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
@@ -15,7 +15,7 @@ import { Discovery, Party, dayAfter, defaults } from './discovery';
     <form class="box" (ngSubmit)="party.open=false; submit()">
       <div class="fields">
         <label>Destination
-          <input name="destination" placeholder="City or state" [matAutocomplete]="options"
+          <input #destination name="destination" placeholder="City or state" [matAutocomplete]="options"
             [ngModel]="text" (ngModelChange)="lookup($event)" autocomplete="off"/>
           <mat-autocomplete #options="matAutocomplete" [displayWith]="label"
             (optionSelected)="select($event.option.value)">
@@ -58,6 +58,12 @@ import { Discovery, Party, dayAfter, defaults } from './discovery';
   `
 })
 export class SearchBox {
+  private destination = viewChild.required<ElementRef<HTMLInputElement>>('destination');
+  focusDestination() {
+    const input = this.destination().nativeElement;
+    input.focus();
+    input.select();
+  }
   private router=inject(Router);
   private route=inject(ActivatedRoute);
   private service=inject(Discovery);

@@ -8,9 +8,9 @@ import { GalleryImage } from '../../api';
     button { cursor:pointer; border-radius:.8rem; overflow:hidden; }
     button:focus-visible { outline:3px solid #036ee4; outline-offset:2px; }
     img { object-fit:cover; width:100%; height:100%; }
-    .photo { width:100%; display:block; height:clamp(14rem,35vw,32rem); position:relative; }
+    .photo { width:100%; display:block; height:clamp(16rem,40vw,37rem); position:relative; }
     .photo span { position:absolute; bottom:1rem; right:1rem; color:white; background:#09224ee0; padding:.5rem 1rem; border-radius:2rem; }
-    .compact { height:13rem; }
+    .compact { height:15rem; }
     .photo { background:var(--wash); }
     .fallback { background:var(--wash); color:var(--muted); border-radius:1rem; padding:4rem 1rem; text-align:center; }
     .rail button { width:6rem; height:4.5rem; flex-shrink:0; }

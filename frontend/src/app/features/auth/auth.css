@@ -22,3 +22,5 @@ input[readonly] { color:var(--muted); }
 .account dl { padding:1.25rem; border-radius:1rem; background:var(--wash); }
 .account dt { color:var(--muted); }
 .account dd { font-weight:600; }
+.overview { border-left:3px solid var(--accent); padding:.25rem 1rem; margin-bottom:1.5rem; font-size:.92rem; }
+.overview p { color:var(--muted); margin-top:.35rem; }

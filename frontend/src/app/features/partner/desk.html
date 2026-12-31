@@ -60,7 +60,7 @@
           <button matButton="outlined" (click)="open(row,dialog)">Record payment</button>
         }
       </article>
-    } @empty { <p role="status">No stays match this queue.</p> }
+    } @empty { <div class="notice"><p role="status">No stays match this queue.</p><p>Clear the guest search or select a different queue to see other bookings.</p></div> }
     @if (page || view.counts![queue]>10) {
       <div class="actions">
         <button matButton="outlined" [disabled]="!page" (click)="load(queue,page-1)">Previous</button>

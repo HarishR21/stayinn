@@ -45,3 +45,12 @@ aside h2 { margin-bottom:1rem; }
 .choice strong { font-size:1.1rem; }
 .feedback { padding:.9rem; background:var(--wash); border-radius:.8rem; }
 @media(max-width:600px) { nav { gap:.7rem; font-size:.85rem; } header .badge { float:none; margin:0 0 .6rem; } }
+.amenities,.times { display:flex; gap:.6rem; margin:1rem 0; flex-wrap:wrap; }
+.amenities li,.times div { padding:.6rem .9rem; background:var(--wash); border-radius:.7rem; overflow-wrap:anywhere; }
+.amenities span { color:var(--action); }
+.times div { flex:auto; font-size:.9rem; color:var(--muted); }
+.times strong { display:block; font-size:1.05rem; color:var(--ink); }
+.choice dl { display:flex; gap:1rem; flex-wrap:wrap; margin:1rem 0; }
+.choice dt { color:var(--muted); font-size:.82rem; }
+.choice dd { font-weight:700; }
+.choice .rate { border-top:1px solid var(--line); padding-top:.75rem; }

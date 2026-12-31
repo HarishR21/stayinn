@@ -20,6 +20,12 @@ import { GuestAccess } from '../../core/guest-access';
       } @else if (profile(); as guest) {
         <h1>Your profile</h1>
         <p class="lead">{{access.session()?.role | titlecase}} account</p>
+        @if(!changing() && !editing()){
+          <div class="overview">
+            <strong>{{guest.verified?'Email verified':'Email verification pending'}}</strong>
+            <p>Keep your mobile number up to date. Use your account email for sign-in and password recovery.</p>
+          </div>
+        }
         <div class="flex items-center justify-between border-t border-slate-200 pt-4 mb-4">
           <h2 class="text-lg font-bold">Personal information</h2>
           @if (!editing() && !changing()) {
@@ -66,6 +72,7 @@ import { GuestAccess } from '../../core/guest-access';
         @if (!editing()) {
           <section class="border-t border-slate-200 py-4">
             <h2 class="text-lg font-bold mb-2">Security</h2>
+            <p class="text-sm text-slate-600">Use a unique password and keep email verification codes private.</p>
             @if (changing()) {
               <password-form [busy]="busy()" (saved)="change($event)" (cancelled)="toggleChange(false)" />
             } @else {

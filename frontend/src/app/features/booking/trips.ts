@@ -23,11 +23,19 @@ import { BookingsService, TripPage } from '../../api';
           <span class="badge">{{trip.state?.replaceAll('_',' ')}}</span>
           <h2>{{trip.hotelName}}</h2>
           <p>{{trip.checkIn}} → {{trip.checkOut}} · {{trip.quote?.rooms?.length}} {{trip.quote?.rooms?.length===1?'room':'rooms'}}</p>
-          <p>{{trip.bookingReference}} · ₹{{trip.amountDue}} due</p>
+          <dl class="facts">
+            <div><dt>Booking reference</dt><dd>{{trip.bookingReference}}</dd></div>
+            <div><dt>Stay total</dt><dd>₹{{trip.totalPrice}}</dd></div>
+            <div><dt>Amount due</dt><dd>₹{{trip.amountDue}}</dd></div>
+          </dl>
           <a [routerLink]="['/my-trips',trip.bookingId]">View booking</a>
         </article>
       } @empty {
-        <div class="empty"><p>No stays in this group.</p><a routerLink="/">Find a stay →</a></div>
+        <div class="empty">
+          <h2>No stays in this group.</h2>
+          <p>{{tips[group()]}}</p>
+          <a routerLink="/">Find a stay →</a>
+        </div>
       }
       @if(page.totalElements!>10){
         <button [disabled]="!page.page" (click)="load(group(),page.page!-1)">Previous</button>
@@ -39,6 +47,13 @@ import { BookingsService, TripPage } from '../../api';
 export default class Trips {
   readonly tabs=[['PENDING','Pending Payment'],['UPCOMING','Upcoming'],['ACTIVE','Active Stay'],
     ['PAST','Past'],['OTHERS','Cancelled & Others']];
+  readonly tips:Record<string,string>={
+    UPCOMING:'Planning a break? Compare a city weekend with a night by the coast. Your confirmed stays will appear here.',
+    ACTIVE:'Once the hotel checks you in, open this tab to find your current stay.',
+    PENDING:'Bookings awaiting online payment appear here until the payment deadline.',
+    PAST:'Completed stays appear here after checkout. Open a booking to share a review.',
+    OTHERS:'Check this tab for cancelled stays, expired holds and missed arrivals.',
+  };
   private api=inject(BookingsService);
   readonly data=signal<TripPage|null>(null);
   readonly group=signal('UPCOMING');
