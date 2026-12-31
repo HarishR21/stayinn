@@ -241,6 +241,22 @@ Occupancy uses historical active room counts less maintenance blocks. A sale alo
 
 For TC-US09-03 add `STAYINN_REPORT_TEST=1` to the isolated TC-US09-02 run. Both stays belong to a new hotel, independent of TC-US09-01's copied checkout. The test filters the dashboard, checks its charts and tables at three widths and exercises Guest and Partner denial.
 
+## Scheduled work
+
+In the local development stack, sign in as an active Admin and open **Scheduled jobs**. Choose **Run sweep** for one job. The same worker and eligibility checks apply on startup, on schedule and on request. The page shows the latest requested result, run ID, elapsed time and counts. Use the private database for history. An Admin request records the caller separately from SYSTEM booking transitions.
+
+The backend requires a single active profile of `development` or `demo` and `STAYINN_JOBS_MANUAL=true` for manual runs. The local Compose file sets both. Keep the development stack private. Production omits API-JOB-01 and its OpenAPI operation even with the flag set. The generated Angular client uses the demo export so it can type the private operation.
+
+Both hold sweeps run every 30 seconds. No-shows and payment/refund reconciliation run every five minutes. New refund requests can be submitted every five seconds. Delivery runs every ten seconds. Cleanup runs hourly. Inventory checks for local date changes each minute and advances each hotel daily. Startup also repairs missing inventory. Worker locks and due times govern recovery independently of the run log.
+
+Operators can check the internal Actuator metric `stayinn.job.duration` on port 8081 and inspect the following query in the private PostgreSQL database. Startup and hourly cleanup flag unfinished runs at least an hour old as INTERRUPTED. A late completion updates that status.
+
+```sql
+select id, job_name, origin, requested_by, started_at, finished_at, duration_ms,
+       outcome, processed, skipped, failed
+from scheduled_job_run order by started_at desc limit 50;
+```
+
 ## Isolated browser checks
 
 Run TC-US03-02 and TC-US03-03 separately after the regular suite, from the project root with the same TLS and external settings. This second stack keeps catalog fixtures in separate named volumes. The optional restart check affects only the catalog backend.
@@ -311,7 +327,8 @@ Harish R creates one branch per epic from `development`. Commit each verified st
 | Local | Room types, occupancy limits, room galleries, individual numbers, transfers and active counts |
 | Local | Partner availability calendar, nightly overrides, maintenance scheduling, release history and daily inventory preparation |
 | Local | Guest discovery and quotes, bookings, payments, changes and cancellation, front desk, reviews, commission, reports and notification center |
-| Pending | Scheduled work controls, verified Jenkins deployment, final seed data and public hosting |
+| Local | Seven scheduled sweeps, startup recovery, job history and private Admin controls |
+| Pending | Verified Jenkins deployment, final seed data and public hosting |
 
 The delivery target is **31 December 2026 evening, India time**. The [risk register](docs/05-delivery/03-risk-register.md) flags the schedule. Hosting and hosted storage still need verification. The [final dataset](docs/05-delivery/04-deliverables-and-seed-data.md) will cover Chennai, Coimbatore and Bengaluru. Use isolated fixtures for development until then.
 

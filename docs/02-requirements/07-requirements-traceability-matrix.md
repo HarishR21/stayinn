@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.22 |
+| Version | 1.23 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-31 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -168,6 +168,14 @@ BR-RPT-01 through 03 and BR-COM-01 through 03 link [V25](../../backend/src/main/
 
 BR-NTF-01 to 03 and FR-NTF-01 to 03 link the [delivery worker and inbox](../../backend/src/main/java/com/stayinn/notification/) to API-NTF-01 to 03 and the [Angular notification center](../../frontend/src/app/features/notifications/). For AC-NTF-01 see [NotificationChecks](../../backend/src/test/java/com/stayinn/NotificationChecks.java), HotelTests and PartnerTests. AC-NTF-02/03 use bookingNotificationRollbackAndMailRecovery, concurrentWorkersDeliverOncePerRecipientAndChannel and independentChannelsAndRetryDeadlines. AC-NTF-04 uses inboxPagingOwnershipAndReadIsolation, pollingDoesNotExtendAdminIdleTime, notifications.spec.ts and TC-US10-01 in [registration](../../frontend/e2e/registration.spec.ts), [Partner review](../../frontend/e2e/partner.spec.ts) and [hotel booking](../../frontend/e2e/hotel.spec.ts). See [execution evidence](../06-implementation/01-implementation-status.md).
 
+### US10-02 Scheduled work controls
+
+BR-JOB-01/02 and FR-JOB-01/02 connect [Schedules, Sweeps, JobRuns and JobController](../../backend/src/main/java/com/stayinn/jobs/) to [V26](../../backend/src/main/resources/db/migration/V26__scheduled_job_runs.sql), API-JOB-01 and [private Admin controls](../../frontend/src/app/features/jobs/). [SchedulesTests](../../backend/src/test/java/com/stayinn/jobs/SchedulesTests.java) checks seven schedules, startup and profile restrictions.
+
+- AC-JOB-01/02 use [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) onlineExpiryAndCancelReleaseOnlyOnce, moveExpiryAndLateCapture, missedArrivalRaceAtCutoffAndDebt, missedArrivalTwoRoomDeskAfterMidnight, concurrentBlocksReleasesAndDailyPreparation, onlineExpiryRacesCaptureAndRecovery and onlineRefundRejectionAndRetry. RecoveryTests.expiresAtFifteenMinutesAndCleansUp checks expiry before deletion.
+- AC-JOB-03 uses manualJobAuthorizationAndDeadlines, AdministrationTests.productionOmitsManualRunsEvenWithFlag, jobs.spec.ts and [TC-US10-02](../../frontend/e2e/administration.spec.ts).
+- AC-NFR-06/07 use [BackendApplicationTests](../../backend/src/test/java/com/stayinn/BackendApplicationTests.java) validationAndServerErrorsAreSafe, everyWorkerReportsDurationAndResult and failedRunSurvivesAndRetryHasIndependentHistory, plus PartnerTests.abandonedDeliveryAndCleanupPreserveInboxAndAudit. See [runtime checks](../06-implementation/01-implementation-status.md).
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -196,3 +204,4 @@ BR-NTF-01 to 03 and FR-NTF-01 to 03 link the [delivery worker and inbox](../../b
 | 1.20 | 2026-12-30 | Harish R | Trace commission controls, audit, Partner deliveries and settlement snapshots. |
 | 1.21 | 2026-12-31 | Harish R | Trace platform reporting, historical metrics and city reconciliation. |
 | 1.22 | 2026-12-31 | Harish R | Trace notification producers, delivery failures, inbox operations and authorized navigation. |
+| 1.23 | 2026-12-31 | Harish R | Trace seven schedules, recovery, private execution, observability and retention. |

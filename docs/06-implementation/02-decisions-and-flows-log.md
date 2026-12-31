@@ -281,6 +281,7 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | DEC-272 | 2026-12-30 | Missed arrivals | Keep classification and retry with SYSTEM. Include settled stays in a separate hotel-scoped No-shows queue. Allow collection of outstanding retained desk charges only. | No manual classification or reversal. Separate no-show refunds from earlier date-change refunds. |
 | DEC-273 | 2026-12-30 | Payment polling | Every five minutes claim up to 100 due orders with row locks and skip locked. Stop polling a FAILED order after 24 hours only on fresh, exclusively failed matching provider results. Keep signed verification available. | Bound provider work and retry uncertain outcomes. A capture after retirement requires signed verification. |
 | DEC-274 | 2026-12-31 | Notification center | Show recent messages in the shared bell and ten per page at /notifications. Poll every 30 seconds without extending idle sessions. Keep restricted Partners on their application page. | DEC-153 and BR-NTF-03. Recheck current permissions on linked resources. |
+| DEC-275 | 2026-12-31 | Scheduled work | Share eligibility and run history across automatic and private Admin sweeps. Restore 30-second date change expiry. Keep prompt first refund submission separate from five-minute reconciliation. | DEC-154/155 and DEC-273. Admin requests preserve SYSTEM booking attribution. |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 
