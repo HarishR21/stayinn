@@ -182,6 +182,16 @@ BR-JOB-01/02 and FR-JOB-01/02 connect [Schedules, Sweeps, JobRuns and JobControl
 - DEC-284 extends US08-01. API-DSK-04 and API-DSK-07 use [Arrivals](../../backend/src/main/java/com/stayinn/booking/Arrivals.java) and [DeskQueries](../../backend/src/main/java/com/stayinn/frontdesk/DeskQueries.java). See HotelTests.deskAccessSearchAndReceipt, [room board tests](../../frontend/src/app/features/partner/occupancy.spec.ts) and TC-US08-01.
 - DEC-285 links API-USR-04 and the existing review, notification and report APIs to AdministrationTests.filteringOwnershipAndDecisionAudit, [dashboard tests](../../frontend/src/app/features/admin-dashboard.spec.ts) and [TC-US02-04](../../frontend/e2e/administration.spec.ts).
 
+## US11-03 Automated demo seeding
+
+DEC-286 supersedes DEC-224 only for local US11-03 on feature/ep11-seeder-and-release-verification. US01-02 remains mandatory before US11-01 and US11-02. Harish R manages integration. Only the root demo Compose stack seeds automatically on a fresh database. Hosted loading remains separate.
+
+As an operator I can start a populated local demo with docker compose up --build -d after external settings setup.
+
+- TC-US11-03 covers master 04 seed data, FR-AUT-14, AC-AUT-05 and local portions of AC-OPS-03. Check eight demo logins, search and images, desk operations, trips, cancellation, simulated refunds, reviews, inbox and report totals.
+- Require three cities, twelve searchable hotels plus three moderation cases, three room types each, two approved Partners, one Admin, 150 Guests, three coupons and 2,400 stays across seven states spanning two calendar months each way from load time.
+- Verify inventory continuity, money, histories, no external side effects, rollback and restart preservation. Leave image boundary and burst testing to US11-01.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -212,3 +222,4 @@ BR-JOB-01/02 and FR-JOB-01/02 connect [Schedules, Sweeps, JobRuns and JobControl
 | 1.22 | 2026-12-31 | Harish R | Trace notification producers, delivery failures, inbox operations and authorized navigation. |
 | 1.23 | 2026-12-31 | Harish R | Trace seven schedules, recovery, private execution, observability and retention. |
 | 1.24 | 2026-12-31 | Harish R | Trace workspace navigation, occupancy and administrator directory controls. |
+| 1.2 | 2026-12-31 | Harish R | Apply DEC-286 to local demo seeding. |

@@ -436,3 +436,5 @@ Final isolated TC-US03-03 including TC-US04-01 through TC-US04-03 passed on bafe
 Use the shared workspace-controls.css for Front desk, Availability & rates and Room management. Align Refresh with the page heading, leave inventory navigation in the sidebar and show a single Open hotel action on Partner tiles. Keep correction access in Hotel details for rejected submissions. See frontend/e2e/hotel.spec.ts for the updated paths.
 
 The production frontend build passed and the local frontend is healthy. Both focused Playwright cases passed (workspace.spec.ts and room-wizard.spec.ts), including physical room actions and pagination at 360px and 1440px. A separate browser check with a simulated Partner reached Add hotel, Edit hotel and Explore stays. No full regression run for this layout change.
+
+### US11-03 in progress from 3398e7a under DEC-286

@@ -40,9 +40,14 @@ Use a deliberate, repeatable load operation with stable record identities and va
 
 This checklist tracks the application and source. Harish R manages assessment material separately.
 
+## US11-03 Automated demo seeding
+
+DEC-286 supersedes DEC-224 only for local US11-03 on feature/ep11-seeder-and-release-verification. US01-02 remains mandatory before US11-01 and US11-02. Harish R manages integration. Only the root demo Compose stack seeds automatically on a fresh database. Hosted loading remains separate.
+
 ## Revision history
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 15 final-stage data constraints and application handover. |
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
+| 1.2 | 2026-12-31 | Harish R | Apply DEC-286 to local demo seeding. |

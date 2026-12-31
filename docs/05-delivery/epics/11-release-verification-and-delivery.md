@@ -40,6 +40,16 @@ As an Operator, I can release the verified application with the final dataset.
 - **Acceptance criteria** — AC-OPS-03, AC-AUT-05, AC-NFR-08.
 - **TC-US11-02** — Verify repeat startup, required accounts and booking span. Check external HTTPS, documentation and all role journeys. Confirm private endpoints remain inaccessible and record the deployed revision.
 
+## US11-03 Automated demo seeding
+
+DEC-286 supersedes DEC-224 only for local US11-03 on feature/ep11-seeder-and-release-verification. US01-02 remains mandatory before US11-01 and US11-02. Harish R manages integration. Only the root demo Compose stack seeds automatically on a fresh database. Hosted loading remains separate.
+
+As an operator I can start a populated local demo with docker compose up --build -d after external settings setup.
+
+- TC-US11-03 covers master 04 seed data, FR-AUT-14, AC-AUT-05 and local portions of AC-OPS-03. Check eight demo logins, search and images, desk operations, trips, cancellation, simulated refunds, reviews, inbox and report totals.
+- Require three cities, twelve searchable hotels plus three moderation cases, three room types each, two approved Partners, one Admin, 150 Guests, three coupons and 2,400 stays across seven states spanning two calendar months each way from load time.
+- Verify inventory continuity, money, histories, no external side effects, rollback and restart preservation. Leave image boundary and burst testing to US11-01.
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -47,3 +57,4 @@ As an Operator, I can release the verified application with the final dataset.
 | 0.1 | 2026-12-29 | Harish R | Round 15 story objectives, tasks, acceptance and verification. |
 | 1.0 | 2026-12-29 | Harish R | Approve the epic and use a shared branch for all its stories under DEC-220. |
 | 1.1 | 2026-12-29 | Harish R | Require verified deployment before release rehearsal. |
+| 1.2 | 2026-12-31 | Harish R | Apply DEC-286 to local demo seeding. |
