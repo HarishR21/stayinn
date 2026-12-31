@@ -1,12 +1,12 @@
 <section class="directory">
-  <a class="link" [routerLink]="['/partner/hotels',hotel]">Hotel details</a>
-  <div class="actions">
+  <div class="page-heading">
     <h1>Front desk</h1>
-    @if(!board()){<button matButton="outlined" [disabled]="busy()" (click)="load(queue,page)">Refresh</button>}
+    <button class="refresh" [disabled]="board()?occupancy()?.busy():busy()"
+      (click)="board()?occupancy()?.load():load(queue,page)">Refresh</button>
   </div>
-  <div class="actions" role="group" aria-label="Front desk view">
-    <button class="link" [attr.aria-pressed]="!board()" (click)="board.set(false);load(queue,page)">Bookings</button>
-    <button class="link" [attr.aria-pressed]="board()" (click)="board.set(true)">Room occupancy</button>
+  <div class="inventory-tabs" role="group" aria-label="Front desk view">
+    <button [attr.aria-pressed]="!board()" (click)="board.set(false);load(queue,page)">Bookings</button>
+    <button [attr.aria-pressed]="board()" (click)="board.set(true)">Room occupancy</button>
   </div>
   @if(board()){
     <room-occupancy [hotel]="hotel" (booking)="viewBooking($event)" />
@@ -15,7 +15,6 @@
   @if (error()) { <p class="error" role="alert">{{error()}}</p> }
   @else if (busy() && !active()) { <p role="status">Loading front desk…</p> }
   @else if (data(); as view) {
-    <h2>{{view.hotel?.name}}</h2>
     <p class="lead">Updated {{local(view)}} · {{view.hotel?.zone}} · Check-in 12:00 to before 23:59</p>
     <div role="group" class="queues" aria-label="Front desk queues">
       @for (q of queues; track q[0]) {

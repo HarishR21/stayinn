@@ -15,11 +15,11 @@ export function inventoryToday(calendar:AvailabilityCalendar){
 
 @Component({
   imports:[RouterLink],
-  styleUrl:'./dashboard.css',
+  styleUrls:['./dashboard.css','../hotel/workspace-controls.css'],
   template:`
-    <div class="heading">
+    <div class="heading page-heading">
       <h1>Hotel overview</h1>
-      <button class="primary" (click)="refresh.next()">Refresh</button>
+      <button class="refresh" (click)="refresh.next()">Refresh</button>
     </div>
     @if(view();as data){
       @if(data.error){

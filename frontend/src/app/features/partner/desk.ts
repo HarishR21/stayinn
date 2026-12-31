@@ -1,6 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { firstValueFrom } from 'rxjs';
@@ -16,8 +16,8 @@ const queues = [
 type Queue = typeof queues[number][0];
 
 @Component({
-  imports:[RouterLink,FormsModule,MatButton,Departure,Occupancy],
-  styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css','./desk.css'],
+  imports:[FormsModule,MatButton,Departure,Occupancy],
+  styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css','../hotel/workspace-controls.css','./desk.css'],
   templateUrl:'./desk.html',
 })
 export default class Desk {
@@ -41,6 +41,7 @@ export default class Desk {
   reference='';
   received=false;
 
+  readonly occupancy=viewChild(Occupancy);
   board=signal(false);
   names:Record<string,string>={};
   people(r:RoomChoice){

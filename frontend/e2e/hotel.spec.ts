@@ -306,7 +306,7 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
         await guest.close();
         return;
       }
-      await page.getByRole('main').getByRole('link',{name:'Front desk',exact:true}).click();
+      await page.getByRole('navigation',{name:'Workspace'}).getByRole('link',{name:'Front desk',exact:true}).click();
       await expect(page.getByText('Arrival Guest',{exact:true})).toBeVisible();
       await fits(page);
       if(missed) {
@@ -518,8 +518,8 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
     await expect(page).toHaveURL('/partner/dashboard');
     await page.getByRole('link',{name:'Manage hotels'}).click();
     await expect(page).toHaveURL('/partner/hotels');
-    await page.locator('article').filter({hasText:name}).getByText('View details').click();
-    await page.getByRole('link',{name:'Manage rooms'}).click();
+    await page.locator('article').filter({hasText:name}).getByText('Open hotel').click();
+    await page.getByRole('link',{name:'Rooms & room types',exact:true}).click();
     const types=page.locator('room-types article');
     const click=(label:string)=>button(page,label).click();
     for (const type of ['Deluxe','Standard']) {
@@ -592,7 +592,7 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
     await expect(types.filter({hasText:'Standard'})).toContainText('0 active rooms');
   });
   await test.step('TC-US04-02 Calendar, maintenance conflicts and early release',async()=>{
-    await page.getByRole('main').getByRole('link',{name:'Availability',exact:true}).click();
+    await page.getByRole('link',{name:'Availability & rates',exact:true}).click();
     const grid=page.locator('availability-grid');
     const suite=grid.getByRole('row').filter({hasText:'Suite'});
     const nights=suite.getByRole('button');
@@ -696,7 +696,7 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
     }
   });
   await test.step('TC-US05-01 Compare a mixed stay, restore filters and refresh availability',async()=>{
-    await page.getByRole('link',{name:'Manage rooms'}).click();
+    await page.getByRole('link',{name:'Rooms & room types',exact:true}).click();
     await button(page,'Physical rooms').click();
     await fill('Search room number','d-007');
     await button(page,'Edit room D-007').click();

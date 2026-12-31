@@ -10,19 +10,15 @@ import { NightlyRates } from './rates';
 
 @Component({
   imports:[RouterLink,CalendarGrid,MaintenancePanel,NightlyRates],
-  styles: `.inventory-tabs{display:flex;gap:.3rem;flex-wrap:wrap;padding:.3rem;background:#e5edf8;border-radius:.85rem;width:fit-content;margin:1.2rem 0}
-    .inventory-tabs a{font-weight:650;font-size:.9rem;padding:.7rem .85rem;border-radius:.65rem}
-    .inventory-tabs [aria-current]{background:white;color:var(--action);box-shadow:0 2px 5px #112b5014}
-    .block-row{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;padding:.75rem 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+  styles: `    .block-row{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;padding:.75rem 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
     .block-row button{margin-left:auto}`,
-  styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css'],
+  styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css','../hotel/workspace-controls.css'],
   template:`
     <section class="directory">
-      <div class="actions">
-        <a class="link" [routerLink]="['/partner/hotels',id]">Back to hotel</a>
-        <a class="link" [routerLink]="['/partner/hotels',id,'rooms']">Manage rooms</a>
+      <div class="page-heading">
+        <h1>Availability & rates</h1>
+        <button class="refresh" aria-label="Refresh availability" [disabled]="busy() || writing || savingRate" (click)="load()">Refresh</button>
       </div>
-      <h1>Availability & rates</h1>
       <nav class="inventory-tabs" aria-label="Inventory">
         @for(tab of tabs;track tab[0]){
           <a [routerLink]="['/partner/hotels',id,tab[0]]" [queryParams]="{type:selected()?.type?.id,night:selected()?.night?.date}"
@@ -70,7 +66,6 @@ import { NightlyRates } from './rates';
           }
         } @else { <p>No room types to display.</p> }
       }
-      <button class="link" [disabled]="busy() || writing || savingRate" (click)="load()">Refresh availability</button>
     </section>`
 })
 export default class AvailabilityPage {

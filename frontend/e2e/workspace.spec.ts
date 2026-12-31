@@ -25,6 +25,8 @@ test('Shared Partner switches context, queues and hotel-only notifications',asyn
     }
     if(path==='hotel-submissions')return reply({items:hotels,page:0,size:10,totalElements:2});
     const hotel=hotels.find(h=>h.id===path.split('/')[1]);
+    if(path.endsWith('/room-types')) return reply({version:1,items:[{id:'s',name:'Suite',active:true,count:1}]});
+    if(path.endsWith('/rooms')) return reply({version:1,items:[{id:'a',number:'101',typeId:'s',active:true}]});
     if(path.endsWith('occupancy'))return reply([
       {roomId:'a',number:'101',typeName:'Suite',status:'OCCUPIED',bookingId:'one',contact:'Anu',occupants:'Priya',reference:'STY-1',due:'0.00'},
       {roomId:'b',number:'102',typeName:'Suite',status:'VACANT'},
@@ -50,7 +52,10 @@ test('Shared Partner switches context, queues and hotel-only notifications',asyn
   await expect(link('Overview')).toHaveAttribute('aria-current','page');
   await main.getByRole('link',{name:/Departures 0/}).click();
   await expect(page.getByRole('button',{name:/Departures 0/})).toHaveAttribute('aria-pressed','true');
+  await expect(main.getByRole('link',{name:'Hotel details'})).toHaveCount(0);
+  await expect(main.getByRole('heading',{name:'Lake View'})).toHaveCount(0);
   await main.getByRole('button',{name:'Room occupancy'}).click();
+  await main.getByRole('button',{name:'Refresh',exact:true}).click();
   await main.getByLabel('Find a room or guest').fill('Priya');
   await expect(main.getByText('1 of 3 rooms')).toBeVisible();
   await main.getByRole('button',{name:/101.*Priya/}).click();
@@ -62,7 +67,29 @@ test('Shared Partner switches context, queues and hotel-only notifications',asyn
   await expect(page.getByRole('dialog')).toContainText('Individual occupants not recorded');
   await page.getByRole('button',{name:/View booking/}).click();
   await expect(main.getByLabel('Booking reference or guest name')).toHaveValue('STY-2');
+  await link('Rooms & room types').click();
+  const heading=main.locator('.section-heading');
+  await expect(heading.getByRole('button',{name:'Add room type'})).toBeVisible();
+  await main.getByRole('button',{name:'Physical rooms'}).click();
+  await expect(heading.getByRole('button',{name:'Add room',exact:true})).toBeVisible();
+  await main.getByLabel('Rows per page').selectOption({label:'25'});
+  for(const width of [1440,360]){
+    await page.setViewportSize({width,height:850});
+    expect(await heading.evaluate(el=>{
+      const title=el.querySelector('h2')!.getBoundingClientRect();
+      const button=el.querySelector('button')!.getBoundingClientRect();
+      return button.top<title.bottom && button.bottom>title.top && Math.abs(button.right-el.getBoundingClientRect().right)<2;
+    })).toBe(true);
+    expect(await main.getByLabel('Rows per page').evaluate(select=>{
+      const label=select.closest('label')!.getBoundingClientRect();
+      const field=select.getBoundingClientRect();
+      return field.left>label.left && Math.abs(field.top+field.bottom-label.top-label.bottom)<2;
+    })).toBe(true);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize({width:1440,height:850});
   await link('Availability & rates').click();
+  await expect(main.locator('.page-heading').getByRole('button',{name:'Refresh availability'})).toBeVisible();
   await expect(page.locator('availability-grid')).toBeVisible();
   await expect(page.locator('nightly-rates')).toHaveCount(0);
   await main.getByRole('link',{name:'Pricing'}).click();

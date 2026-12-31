@@ -18,27 +18,22 @@ import { Commission } from './commission';
   styleUrls:['../auth/auth.css','../auth/accounts.css','./hotel.css'],
   template:`
     <section class="directory">
-      <a class="link" [routerLink]="directory?'/admin/hotels':admin?'/admin/hotel-submissions':'/partner/hotels'">{{directory?'Hotels':admin?'Hotel submissions':'My hotels'}}</a>
+      @if(admin){<a class="link" [routerLink]="directory?'/admin/hotels':'/admin/hotel-submissions'">{{directory?'Hotels':'Hotel submissions'}}</a>}
       @if (error()) { <p class="error" role="alert">{{error()}} <button class="link" (click)="load()">Refresh</button></p> }
       @if (data(); as detail) {
         @let row=detail.hotel!;
         <div class="actions">
           <h1>{{row.name}}</h1>
           <span class="badge" [class.active]="row.status==='APPROVED'">{{row.status?.replace('_',' ') | titlecase}}</span>
+          @if (!admin && (row.status==='APPROVED' || row.status==='SUSPENDED')) {
+            <a matButton="filled" [routerLink]="['/partner/hotels',id,'edit']">Edit hotel</a>
+          }
         </div>
         <p class="lead">{{row.businessName}} · {{row.roomCount}} rooms · Submitted {{row.submittedAt | date:'medium'}}</p>
         @if(!admin && row.status==='PENDING_APPROVAL'){<p class="panel">Your listing is under review. You’ll receive a notification when a decision is made.</p>}
         @if(!admin && row.status==='SUSPENDED'){<p class="panel">New sales are paused. You can manage current stays and maintenance.</p>}
         @if (row.reason) { <p class="error">{{row.reason}}</p> }
         @if (admin) { <hotel-commission [hotelId]="id"/> }
-        @if (!admin && (row.status==='APPROVED' || row.status==='SUSPENDED')) {
-          <nav class="actions" aria-label="Manage this hotel">
-          <a matButton="outlined" [routerLink]="['/partner/hotels',id,'edit']">Edit hotel</a>
-          <a matButton="filled" [routerLink]="['/partner/hotels',id,'rooms']">Manage rooms</a>
-          <a matButton="outlined" [routerLink]="['/partner/hotels',id,'availability']">Availability</a>
-          <a matButton="filled" [routerLink]="['/partner/hotels',id,'front-desk']">Front desk</a>
-          </nav>
-        }
         @if (!admin && row.status==='REJECTED') {
           <a class="link" [routerLink]="['/partner/hotels',id,'correct']">Correct listing</a>
         }

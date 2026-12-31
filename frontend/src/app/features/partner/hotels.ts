@@ -43,16 +43,16 @@ import { GuestAccess } from '../../core/guest-access';
                 <p>{{row.city}}, {{row.state}}</p>
                 @if (admin) { <p>{{row.businessName}}</p> }
                 <p class="mt-3">{{row.typeCount}} room types · {{row.roomCount}} rooms</p>
-                <small>Submitted {{row.submittedAt | date:'mediumDate'}}</small>
-                @if (row.decidedAt) { <small>Reviewed {{row.decidedAt | date:'mediumDate'}}</small> }
+                @if(admin){
+                  <small>Submitted {{row.submittedAt | date:'mediumDate'}}</small>
+                  @if (row.decidedAt) { <small>Reviewed {{row.decidedAt | date:'mediumDate'}}</small> }
+                }
                 @if (row.reason) { <p class="error mt-2">{{row.reason}}</p> }
                 <div class="actions mt-3">
-                  @if(!admin && operational(row)){
-                    <a matButton="filled" [routerLink]="[base,row.id,'overview']">Open hotel</a>
-                  }
-                  <a [routerLink]="[base,row.id]" class="link">{{directory?'Manage hotel':admin?'Review hotel':'View details'}}</a>
-                  @if (!admin && row.status==='REJECTED') {
-                    <a [routerLink]="[base,row.id,'correct']" class="link">Correct listing</a>
+                  @if(admin){
+                    <a [routerLink]="[base,row.id]" class="link">{{directory?'Manage hotel':'Review hotel'}}</a>
+                  } @else {
+                    <a matButton="filled" [routerLink]="operational(row)?[base,row.id,'overview']:[base,row.id]">Open hotel</a>
                   }
                 </div>
               </div>

@@ -1,0 +1,15 @@
+.inventory-tabs{display:flex;gap:.3rem;flex-wrap:wrap;padding:.3rem;background:#e5edf8;border-radius:.85rem;width:fit-content;margin:1.2rem 0}
+.inventory-tabs :is(a,button){cursor:pointer;font-weight:650;font-size:.9rem;padding:.7rem .85rem;border-radius:.65rem}
+.inventory-tabs :is([aria-current],[aria-pressed=true]){background:white;color:var(--action);box-shadow:0 2px 5px #112b5014}
+
+.inventory-tabs button:disabled{cursor:default}
+.page-heading{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+.page-heading .refresh{padding:.65rem 1rem;border-radius:.75rem;border:1px solid #b7c9df;background:white;color:var(--action);font-weight:650;cursor:pointer}
+.refresh:disabled{opacity:.6;cursor:default}
+.refresh:enabled:hover{background:#edf5ff}
+@media(max-width:540px){
+  .inventory-tabs{gap:.1rem;padding:.22rem}
+  .inventory-tabs :is(a,button){padding:.65rem .45rem;font-size:.81rem}
+  .page-heading h1{font-size:1.4rem}
+  .page-heading .refresh{font-size:.83rem;padding:.6rem}
+}

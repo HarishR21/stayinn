@@ -378,3 +378,8 @@ Short chronological log so each new Codex conversation knows where the previous 
 
 - Branch ui/enhance-admin-partner-workspaces from ba4b26d through bafef29. See DEC-283 to DEC-285, ERR-063/064, README.md, API-001 and REQ-007. Updated frontend/src/app, backend/src/main and V27__room_occupants.sql. Keep the migration with the new frontend.
 - Verification in 01-implementation-status.md covers backend results across runs, 158 Angular tests, 20 regular browser cases and isolated catalog, two-room desk and hotel inventory journeys. The final inventory rerun passed. Keep the regular site running on 8443. Review and merge remain with Harish R. US01-02 and the release-only real-image boundaries and search burst checks remain deferred.
+
+### SES-058 - 2026-12-31 - Partner workspace layout · Harish R
+
+- Continued ui/enhance-admin-partner-workspaces from 0b7557d. Simplified My hotels and Hotel details, aligned Front desk and inventory controls and updated the sidebar paths in frontend/e2e/hotel.spec.ts. The owner confirmed the links work. No routing changes were needed.
+- See 01-implementation-status.md for the build, two focused browser tests and link checks. Review on local HTTPS port 8443. Harish R handles the merge. US01-02 remains deferred. Keep EP-03/04 real-image boundaries and EP-05 search bursts for release testing.
