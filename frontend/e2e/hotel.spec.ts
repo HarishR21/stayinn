@@ -240,6 +240,44 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
               where h.id=:'hotel' and e.event_type='COMMISSION_CHANGED';
           `});
         expect(facts.trim().split(/\r?\n/)).toEqual([date(14)+'|12.75|t|t',date(21)+'|15.00|t|t','1']);
+        if(process.env.STAYINN_REPORT_TEST==='1') await test.step('TC-US09-03 Filter platform reports for both arrivals',async()=>{
+          const errors:string[]=[];
+          admin.on('pageerror',error=>errors.push(error.message));
+          await admin.getByRole('link',{name:'Reports',exact:true}).click();
+          await expect(admin.getByRole('heading',{name:'Platform reports'})).toBeVisible();
+          const filters=admin.getByRole('form',{name:'Report filters'});
+          await filters.getByLabel('From',{exact:true}).fill(date(14));
+          await filters.getByLabel('Through',{exact:true}).fill(date(21));
+          await filters.getByRole('combobox',{name:'City'}).selectOption(cities.items[0].id);
+          await filters.getByRole('combobox',{name:'Hotel'}).selectOption(hotel);
+          await button(admin,'Apply filters').click();
+          await expect(admin.locator('.period')).toContainText(name);
+          await expect(admin.locator('dl')).toContainText('0 of 40 room-nights');
+          await expect(admin.locator('dl')).toContainText('0 of 2 confirmed');
+          await expect(admin.locator('dl')).toContainText('N/A');
+          await expect(admin.locator('table tbody').nth(0).locator('tr')).toHaveCount(8);
+          await expect(admin.locator('table tbody').nth(1).locator('tr')).toHaveCount(2);
+          await expect(admin.locator('table tbody').nth(2)).toContainText(city);
+          await expect(admin.locator('report-chart canvas')).toHaveCount(4);
+          await fits(admin);
+          const series=admin.locator('report-chart').first().getByRole('button',{name,exact:true});
+          await series.focus();
+          await series.press('Enter');
+          await expect(series).toHaveAttribute('aria-pressed','false');
+          await series.press('Space');
+          await expect(series).toHaveAttribute('aria-pressed','true');
+          await filters.getByLabel('Through',{exact:true}).fill(date(14));
+          await button(admin,'Apply filters').click();
+          await expect(admin.locator('dl')).toContainText('0 of 1 confirmed');
+          await expect(admin.locator('table tbody').nth(0).locator('tr')).toHaveCount(1);
+          await expect(admin.locator('table tbody').nth(1)).toContainText(date(14));
+          for(const client of [page,guest]){
+            await client.goto('/admin/reports');
+            await expect(client).toHaveURL(/\/profile$/);
+            expect((await client.request.get('/api/v1/reports/summary?start='+date(14)+'&end='+date(22))).status()).toBe(403);
+          }
+          expect(errors).toEqual([]);
+        });
         await guest.close();
         return;
       }
