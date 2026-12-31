@@ -40,13 +40,18 @@ export class NotificationsService extends BaseService {
     /**
      * API-NTF-03 Mark all your messages read and return remaining unread count
      * @endpoint post /api/v1/notifications/mark-all-read
+     * @param hotelId
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public markAllRead(observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ReadResult>;
-    public markAllRead(observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ReadResult>>;
-    public markAllRead(observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ReadResult>>;
-    public markAllRead(observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public markAllRead(hotelId?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ReadResult>;
+    public markAllRead(hotelId?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ReadResult>>;
+    public markAllRead(hotelId?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ReadResult>>;
+    public markAllRead(hotelId?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+
+        let localVarQueryParameters = new HttpParams({encoder: this.encoder});
+        localVarQueryParameters = this.addToHttpParams(localVarQueryParameters,
+          <any>hotelId, 'hotelId');
 
         let localVarHeaders = this.defaultHeaders;
 
@@ -78,6 +83,7 @@ export class NotificationsService extends BaseService {
         return this.httpClient.request<ReadResult>('post', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
+                params: localVarQueryParameters,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,
@@ -93,16 +99,21 @@ export class NotificationsService extends BaseService {
      * Repeated reads retain the first timestamp. Unknown or unowned messages return 404.
      * @endpoint post /api/v1/notifications/{notificationId}/mark-read
      * @param notificationId
+     * @param hotelId
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public markRead(notificationId: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ReadResult>;
-    public markRead(notificationId: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ReadResult>>;
-    public markRead(notificationId: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ReadResult>>;
-    public markRead(notificationId: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public markRead(notificationId: string, hotelId?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ReadResult>;
+    public markRead(notificationId: string, hotelId?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ReadResult>>;
+    public markRead(notificationId: string, hotelId?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ReadResult>>;
+    public markRead(notificationId: string, hotelId?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (notificationId === null || notificationId === undefined) {
             throw new Error('Required parameter notificationId was null or undefined when calling markRead.');
         }
+
+        let localVarQueryParameters = new HttpParams({encoder: this.encoder});
+        localVarQueryParameters = this.addToHttpParams(localVarQueryParameters,
+          <any>hotelId, 'hotelId');
 
         let localVarHeaders = this.defaultHeaders;
 
@@ -134,6 +145,7 @@ export class NotificationsService extends BaseService {
         return this.httpClient.request<ReadResult>('post', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
+                params: localVarQueryParameters,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,
@@ -146,18 +158,19 @@ export class NotificationsService extends BaseService {
 
     /**
      * API-NTF-01 List your notifications and total unread count
-     * Poll every 30 seconds. Zero-based pages of 10, 25 or 50. Only deliveredAt,desc is supported. Invalid parameters return 400.
+     * Optional hotelId scopes the list, counts and read actions to an owned Partner hotel. Poll every 30 seconds. Zero-based pages of 10, 25 or 50. Only deliveredAt,desc is supported. Invalid parameters return 400.
      * @endpoint get /api/v1/notifications
      * @param page
      * @param size
      * @param sort
+     * @param hotelId
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public notifications(page?: number, size?: number, sort?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<InboxPage>;
-    public notifications(page?: number, size?: number, sort?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<InboxPage>>;
-    public notifications(page?: number, size?: number, sort?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<InboxPage>>;
-    public notifications(page?: number, size?: number, sort?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public notifications(page?: number, size?: number, sort?: string, hotelId?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<InboxPage>;
+    public notifications(page?: number, size?: number, sort?: string, hotelId?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<InboxPage>>;
+    public notifications(page?: number, size?: number, sort?: string, hotelId?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<InboxPage>>;
+    public notifications(page?: number, size?: number, sort?: string, hotelId?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
 
         let localVarQueryParameters = new HttpParams({encoder: this.encoder});
         localVarQueryParameters = this.addToHttpParams(localVarQueryParameters,
@@ -166,6 +179,8 @@ export class NotificationsService extends BaseService {
           <any>size, 'size');
         localVarQueryParameters = this.addToHttpParams(localVarQueryParameters,
           <any>sort, 'sort');
+        localVarQueryParameters = this.addToHttpParams(localVarQueryParameters,
+          <any>hotelId, 'hotelId');
 
         let localVarHeaders = this.defaultHeaders;
 

@@ -2243,6 +2243,38 @@ class HotelTests {
 
     @Autowired javax.sql.DataSource dataSource;
 
+    @Autowired com.stayinn.notification.Outbox outbox;
+
+    @Test void partnerInboxScopesPagesAndReadActionsToOwnedHotels() throws Exception {
+        UUID first=create(), second=create();
+        bookingTx.executeWithoutResult(tx->{
+            outbox.enqueue("PARTNER_APPROVED",owner,"Approved","Account",List.of(owner));
+            for(int i=0;i<10;i++) outbox.enqueue("COMMISSION_CHANGED",first,"Updated","Rate",List.of(owner));
+        });
+        var worker=new com.stayinn.notification.DeliveryWorker(db,mock(org.springframework.mail.MailSender.class),clock,dataSource);
+        while(worker.deliverOne()) { }
+        String url=root+"notifications", filter="?hotelId="+first;
+        var page=mvc.perform(get(url+filter+"&page=1").cookie(partner)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalElements").value(11)).andExpect(jsonPath("$.unreadCount").value(11))
+            .andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].hotelName").value("Seaview"))
+            .andReturn().getResponse();
+        String message=json.readTree(page.getContentAsString()).path("items").get(0).path("id").asString();
+        var other=login(UUID.randomUUID(),"PARTNER","ACTIVE");
+        mvc.perform(get(url+filter).cookie(other)).andExpect(status().isNotFound());
+        mvc.perform(get(url+filter).cookie(reviewer)).andExpect(status().isForbidden());
+        String all=url+"/mark-all-read", one=url+"/"+message+"/mark-read";
+        mvc.perform(post(all+filter).cookie(other).with(csrf())).andExpect(status().isNotFound());
+        mvc.perform(post(all+"?hotelId=").cookie(partner).with(csrf())).andExpect(status().isBadRequest());
+        mvc.perform(post(one+"?hotelId="+second).cookie(partner).with(csrf())).andExpect(status().isNotFound());
+        mvc.perform(post(one+filter).cookie(partner).with(csrf())).andExpect(jsonPath("$.unreadCount").value(10));
+        mvc.perform(get(url).cookie(partner)).andExpect(jsonPath("$.unreadCount").value(12));
+        mvc.perform(post(all+filter).cookie(partner).with(csrf())).andExpect(jsonPath("$.unreadCount").value(0));
+        mvc.perform(get(url).cookie(partner)).andExpect(jsonPath("$.unreadCount").value(2));
+        mvc.perform(get(url+"?hotelId="+second).cookie(partner)).andExpect(jsonPath("$.unreadCount").value(1));
+        mvc.perform(post(all).cookie(partner).with(csrf())).andExpect(jsonPath("$.unreadCount").value(0));
+        mvc.perform(get(url+"?hotelId="+second).cookie(partner)).andExpect(jsonPath("$.unreadCount").value(0));
+    }
+
     @Test void bookingNotificationRollbackAndMailRecovery() throws Exception {
         setupBooking();
         var input=inputFor(checkout(arrival,1,null));
@@ -2265,7 +2297,7 @@ class HotelTests {
         assertEquals(1,count("select count(*) from inbox_message where recipient=?",buyer));
         mvc.perform(get(root+"notifications").cookie(customer))
             .andExpect(jsonPath("$.items[0].destination").value("/my-trips/"+id));
-        mvc.perform(get(root+"notifications").cookie(partner))
+        mvc.perform(get(root+"notifications?hotelId="+property).cookie(partner))
             .andExpect(jsonPath("$.items[?(@.destination == '/partner/hotels/"+property+"/front-desk')]").isNotEmpty());
         assertEquals(1,count("select count(*) from notification_delivery where recipient=? and last_error='MailSendException' and attempts=1",buyer));
         reset(sender);

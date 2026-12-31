@@ -16,4 +16,5 @@ export interface Notice {
     deliveredAt?: string;
     readAt?: string;
     destination?: string;
+    hotelName?: string;
 }
