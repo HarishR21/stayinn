@@ -43,9 +43,15 @@ for (const role of ['PARTNER', 'ADMIN']) {
     await expect(current).toHaveAttribute('aria-current','page');
     await expect(workspace.getByRole('link',{name:admin?'My hotels':'Accounts'})).toHaveCount(0);
     await expect(page.getByRole('link',{name:'Scheduled jobs'})).toHaveCount(0);
-    await page.getByRole('button',{name:'Hide menu'}).click();
-    await expect(workspace).toBeHidden();
-    await page.getByRole('button',{name:'Show menu'}).click();
+    await workspace.getByRole('button',{name:'Collapse sidebar'}).click();
+    await expect(current).toBeVisible();
+    await expect(current.locator('span').first()).toBeHidden();
+    await page.reload();
+    await workspace.getByRole('button',{name:'Expand sidebar'}).click();
+    await expect(current.locator('span').first()).toBeVisible();
+    await page.getByRole('button',{name:'Account menu'}).click();
+    await expect(page.getByRole('link',{name:'Profile',exact:true})).toBeVisible();
+    await page.keyboard.press('Escape');
     for(const width of [768,360,320]) {
       await page.setViewportSize({width,height:800});
       const menu = page.getByRole('button',{name:'Menu',exact:true});

@@ -25,6 +25,10 @@ test('Shared Partner switches context, queues and hotel-only notifications',asyn
     }
     if(path==='hotel-submissions')return reply({items:hotels,page:0,size:10,totalElements:2});
     const hotel=hotels.find(h=>h.id===path.split('/')[1]);
+    if(path.endsWith('occupancy'))return reply([
+      {roomId:'a',number:'101',typeName:'Suite',status:'OCCUPIED',bookingId:'one',contact:'Anu',occupants:'Priya',reference:'STY-1',due:'0.00'},
+      {roomId:'b',number:'102',typeName:'Suite',status:'VACANT'},
+      {roomId:'c',number:'103',typeName:'Suite',status:'OVERDUE',bookingId:'two',contact:'Sam',reference:'STY-2'}]);
     if(path.endsWith('front-desk'))return reply({hotel:{...hotel,zone:'Asia/Kolkata'},now:'2026-12-31T04:00:00Z',
       items:[],counts:{ARRIVALS:0,DEPARTURES:0,CURRENT:0,BALANCES:0}});
     if(path.endsWith('availability-calendar'))return reply({hotelName:hotel?.name,zone:'Asia/Kolkata',today:date,
@@ -46,10 +50,25 @@ test('Shared Partner switches context, queues and hotel-only notifications',asyn
   await expect(link('Overview')).toHaveAttribute('aria-current','page');
   await main.getByRole('link',{name:/Departures 0/}).click();
   await expect(page.getByRole('button',{name:/Departures 0/})).toHaveAttribute('aria-pressed','true');
-  await link('Rates & pricing').click();
+  await main.getByRole('button',{name:'Room occupancy'}).click();
+  await main.getByLabel('Find a room or guest').fill('Priya');
+  await expect(main.getByText('1 of 3 rooms')).toBeVisible();
+  await main.getByRole('button',{name:/101.*Priya/}).click();
+  await expect(page.getByRole('dialog')).toContainText('Booking contact · Anu');
+  await page.keyboard.press('Escape');
+  await main.getByLabel('Find a room or guest').fill('103');
+  await main.getByRole('button',{name:'List view'}).click();
+  await main.getByRole('button',{name:/103.*Sam/}).click();
+  await expect(page.getByRole('dialog')).toContainText('Individual occupants not recorded');
+  await page.getByRole('button',{name:/View booking/}).click();
+  await expect(main.getByLabel('Booking reference or guest name')).toHaveValue('STY-2');
+  await link('Availability & rates').click();
+  await expect(page.locator('availability-grid')).toBeVisible();
+  await expect(page.locator('nightly-rates')).toHaveCount(0);
+  await main.getByRole('link',{name:'Pricing'}).click();
   await expect(page.locator('nightly-rates')).toBeVisible();
   await expect(page.locator('room-maintenance')).toHaveCount(0);
-  await link('Maintenance').click();
+  await main.getByRole('link',{name:'Maintenance'}).click();
   await expect(page.locator('room-maintenance')).toBeVisible();
   await expect(page.locator('nightly-rates')).toHaveCount(0);
   await link('Notifications').click();

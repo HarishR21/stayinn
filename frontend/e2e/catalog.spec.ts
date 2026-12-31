@@ -33,7 +33,7 @@ test('TC-US03-02 Admin catalogs, public lookup and persistence',async ({page,pla
   await page.getByLabel('Email address').fill('admin@example.test');
   await page.locator('#password').fill(process.env.TEST_ADMIN_PASSWORD!);
   await button('Sign in').click();
-  await page.getByRole('link',{name:'Catalogs'}).click();
+  await page.getByRole('link',{name:'Cities & amenities'}).click();
   await page.getByLabel('Search cities').fill(key);
   await button('Apply filters').click();
   await button('Add city').click();
@@ -85,7 +85,7 @@ test('TC-US03-02 Admin catalogs, public lookup and persistence',async ({page,pla
     await expect.poll(async()=>(await visitor.get('/v3/api-docs')).status(),{timeout:180000}).toBe(200);
   }
   await page.reload();
-  await expect(page.getByRole('heading',{name:'Catalogs'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Cities & amenities'})).toBeVisible();
   expect(await results('cities')).toBe(1);
   expect(await results('amenities',{appliesTo:'HOTEL'})).toBe(1);
   await visitor.dispose();

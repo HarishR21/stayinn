@@ -51,7 +51,7 @@ describe('Platform reports',()=>{
     f.detectChanges();
     expect(reportSummary).toHaveBeenLastCalledWith(date,'2028-03-01','c','bay',true);
     expect(c.period()).toContain('Bay');
-    expect(f.nativeElement.querySelectorAll('canvas')).toHaveLength(4);
+    expect(f.nativeElement.querySelectorAll('canvas')).toHaveLength(5);
     expect(f.nativeElement.querySelectorAll('table')).toHaveLength(3);
     expect(f.nativeElement.querySelector('dl').textContent).toContain('80.00%');
     expect(f.nativeElement.textContent).toContain('₹1,80,000.00');

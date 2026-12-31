@@ -132,7 +132,7 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
   await admin.getByRole('link',{name:'Hotel submissions'}).click();
   await admin.getByLabel('Find a hotel').fill(key);
   await button(admin,'Apply filters').click();
-  await admin.locator('article').filter({hasText:name}).getByText('View details').click();
+  await admin.locator('article').filter({hasText:name}).getByText('Review hotel').click();
   await status(admin,'Pending Approval');
   await fits(admin);
   await button(admin,'Reject hotel').click();
@@ -283,7 +283,7 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
           await expect(admin.locator('table tbody').nth(0).locator('tr')).toHaveCount(8);
           await expect(admin.locator('table tbody').nth(1).locator('tr')).toHaveCount(2);
           await expect(admin.locator('table tbody').nth(2)).toContainText(city);
-          await expect(admin.locator('report-chart canvas')).toHaveCount(4);
+          await expect(admin.locator('report-chart canvas')).toHaveCount(5);
           await fits(admin);
           const series=admin.locator('report-chart').first().getByRole('button',{name,exact:true});
           await series.focus();
@@ -350,6 +350,8 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
       const values=await first.locator('option').evaluateAll(options=>options.map(o=>(o as HTMLOptionElement).value));
       await first.selectOption(values.find(v=>v!==previous)!);
       await expect(panel.getByLabel(/Room 2/)).toBeEnabled();
+      await panel.getByLabel('Guests in room 1').fill('Arrival Guest');
+      await panel.getByLabel('Guests in room 2').fill('Second Occupant');
       await panel.getByLabel('Payment method').selectOption('UPI');
       await panel.getByLabel('I received').check();
       await confirm.click();
@@ -360,6 +362,11 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
       };
       if(!departing && process.env.STAYINN_DESK_RESTART==='1') await restart();
       await page.reload();
+      await button(page,'Room occupancy').click();
+      await expect(page.getByRole('button',{name:/Second Occupant/})).toBeVisible();
+      await page.getByRole('button',{name:/Second Occupant/}).click();
+      await expect(page.getByRole('dialog')).toContainText('Booking contact · Arrival Guest');
+      await button(page,'View booking & checkout →').click();
       await page.getByRole('button',{name:/Current stays/}).click();
       await expect(page.locator('.stay')).toContainText('Arrival Guest');
       await expect(page.locator('.stay')).toContainText('0.00 due');
@@ -595,6 +602,8 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
     await expect(nights.last()).toHaveAttribute('aria-pressed','true');
     await fits(page);
     await nights.first().click();
+    const tab=(name:string)=>page.getByRole('navigation',{name:'Inventory'}).getByRole('link',{name,exact:true}).click();
+    await tab('Maintenance');
     const panel=page.locator('room-maintenance');
     await panel.getByLabel('Physical room').selectOption({label:'001'});
     const start=await panel.getByLabel('First blocked night').inputValue();
@@ -607,10 +616,13 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
     };
     await schedule();
     await expect(page.getByText('Maintenance scheduled.')).toBeVisible();
+    await tab('Availability');
     await expect(nights.first()).toContainText('4 free');
     await expect(nights.nth(1)).toContainText('1 blocked');
     await expect(nights.nth(2)).toContainText('5 free');
     await expect(grid.locator('dl')).toContainText('Sellable4');
+    await tab('Maintenance');
+    await button(page,'Manage').first().click();
     await schedule();
     await expect(panel.getByRole('alert')).toContainText(start);
     await expect(panel.locator('article')).toHaveCount(1);
@@ -619,22 +631,27 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
       await expect.poll(async ()=>(await page.request.get('/v3/api-docs')).status(),{timeout:180000}).toBe(200);
     }
     await page.reload();
+    await tab('Availability');
     await nights.first().click();
     await expect(nights.first()).toContainText('4 free');
+    await tab('Maintenance');
+    await button(page,'Manage').first().click();
     await expect(panel.getByText('Paint the balcony')).toBeVisible();
     page.once('dialog',dialog=>dialog.dismiss());
     await button(page,'Release block').click();
-    await expect(nights.first()).toContainText('4 free');
+    await expect(panel.getByText('Paint the balcony')).toBeVisible();
     page.once('dialog',dialog=>dialog.accept());
     await button(page,'Release block').click();
     await expect(page.getByText('Maintenance released.')).toBeVisible();
     await expect(panel.getByText('Released',{exact:true})).toBeVisible();
+    await tab('Availability');
     await expect(nights.first()).toContainText('5 free');
     await expect(nights.nth(1)).toContainText('0 blocked');
     await fits(page);
   });
   await test.step('TC-US04-03 Friday override, range replacement and base restoration',async()=>{
     const nights=page.locator('availability-grid').getByRole('row').filter({hasText:'Suite'}).getByRole('button');
+    await page.getByRole('link',{name:'Pricing',exact:true}).click();
     const panel=page.locator('nightly-rates');
     const today=new Date(await panel.getByLabel('Rate start date').inputValue()+'T00:00:00Z');
     const index=(5-today.getUTCDay()+7)%7;
@@ -674,7 +691,7 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
     for (const night of [friday,saturday]) {
       await expect(night).toContainText('4500.50');
       await expect(night).not.toContainText('Override');
-      await expect(night).toContainText('5 free');
+      await expect(night).toHaveAccessibleName(/5 free/);
     }
   });
   await test.step('TC-US05-01 Compare a mixed stay, restore filters and refresh availability',async()=>{
