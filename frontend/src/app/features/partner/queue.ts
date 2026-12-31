@@ -11,7 +11,7 @@ import { GuestAccess } from '../../core/guest-access';
   templateUrl:'./queue.html',
   styleUrls:['../auth/auth.css','../auth/accounts.css'],
   styles:`
-    .filters { grid-template-columns: 2fr 1.2fr .75fr 1fr; gap:1rem; }
+    .filters { grid-template-columns: 2fr .75fr 1fr; gap:1rem; }
     @media(max-width:760px) { .filters { grid-template-columns:1fr 1fr; gap:.5rem; } }
     details { font-size:.9rem; margin-top:.5rem; }
     summary { cursor:pointer; color:#0059be; font-weight:600; }
