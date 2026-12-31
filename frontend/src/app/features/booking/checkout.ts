@@ -1,3 +1,4 @@
+import { Rupees, StayDate, PartySize } from '../guest-display';
 import { Component, computed, inject, input, output, signal, ElementRef, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators as V } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
@@ -7,11 +8,18 @@ import { AuthService, BookingInput, BookingsService, GuestProfile, QuoteRequest,
 
 @Component({
   selector:'stay-checkout',
-  imports:[ReactiveFormsModule,MatButton,RouterLink],
+  imports:[Rupees, StayDate, PartySize,ReactiveFormsModule,MatButton,RouterLink],
   styleUrls:['../auth/auth.css','../auth/accounts.css'],
   styles:[`
-    dialog { width:min(94vw,34rem); max-height:92dvh; overflow-wrap:anywhere; }
+    dialog { width:min(94vw,42rem); max-height:92dvh; overflow-wrap:anywhere; }
     form { margin-top:1rem; }
+    .methods label { padding:.85rem; border:1px solid var(--line); border-radius:.8rem; display:flex; align-items:center; gap:.6rem; }
+    .methods input { width:1rem; margin:0; }
+    .methods label:has(input:checked) { background:var(--wash); border-color:var(--action); }
+    .policy p { margin:.4rem 0; }
+    .itinerary { background:var(--wash); line-height:1.8; }
+    .balance h3 { font-size:1.35rem; }
+    fieldset { min-width:0; }
     .step { color:var(--action); font-size:.86rem; font-weight:700; }
     .itinerary { margin:1rem 0; padding:1rem; border:1px solid var(--line); border-radius:.8rem; font-size:.92rem; }
     legend { font-weight:750; font-size:1.1rem; }
@@ -79,7 +87,7 @@ export class Checkout {
       await this.router.navigate(['/my-trips',trip.bookingId]);
     } catch(e:any) {
       this.stale.set([400,404,409].includes(e.status));
-      this.message.set(e.error?.detail??'Confirmation is uncertain. Check My Trips or retry with the same details.');
+      this.message.set(e.error?.detail??'We couldn’t confirm your booking. Check My Trips before trying again.');
     } finally { this.busy.set(false); }
   }
 
@@ -87,7 +95,7 @@ export class Checkout {
     const v=this.form.getRawValue();
     const occupants=v.occupants.split('\n').map(name=>name.trim()).filter(Boolean);
     if(this.form.invalid||!v.mobile||occupants.length>this.extra()||occupants.some(name=>name.length>100)){
-      this.message.set('Check your name, ten-digit mobile, guest count and consent. Use up to 100 characters per name.');
+      this.message.set('Check your name, 10-digit mobile number and guest names. Use up to 100 characters per name and accept the price and cancellation policy.');
       return;
     }
     return {hotelId:this.quote().hotelId!,stay:this.stay(),quoteId:this.quote().quoteId!,
