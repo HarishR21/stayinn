@@ -27,7 +27,7 @@ Updated 2026-12-31 | Planning baseline v1.0 approved | Application delivery due 
 
 ## Implementation queue
 
-**Next** Harish R reviews the second UI pass on enhance before merge. See DEC-277 and SES-052. Keep US01-02 after enhancement.
+**Next** Continue Partner UI review on enhance after the Add Hotel changes. See DEC-278 and SES-053. Keep US01-02 after enhancement.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -360,3 +360,23 @@ Second pass on enhance from c971129, DEC-277. See frontend/src/app/features/home
 Guest and workspace content · features/search and stay expose amenity lists, capacity comparisons, policies and empty search recovery. Auth and My Trips explain next actions. Notifications group each page by local day. Partner onboarding retains profile access, queues explain review scope and reports distinguish room-nights from arrivals. Angular passed 136/136 (3344/3534 lines, 94.62%). Production frontend built and infrastructure/deploy.ps1 -SmokeOnly passed four HTTPS checks. The running frontend contains the four new JPEGs and excludes test fixtures and collages.
 
 At 4365639, npx.cmd playwright test e2e --workers=1 passed 17 enabled cases. The isolated catalog, coupons, hotel and reviews suites passed TC-US03-02/03, TC-US05-02, TC-US06-01/02 and TC-US09-01. Three gated online payment journeys were skipped. Stopped stayinn-catalog with volumes preserved and confirmed all five stayinn-local services healthy. See SES-052 and ERR-051.
+
+## Partner Add Hotel and correction wizard · Harish R · 2026-12-31
+
+On enhance from ff6711d. DEC-278 and ERR-052 cover BR-CAT-05/06/07 and BR-SRC-01. See frontend/src/app/features/hotel/room-draft.ts, rooms.html, wizard.ts and photos.ts. npm.cmd test -- --watch=false --coverage passed 141 tests with 3414/3579 lines (95.38%). Isolated e2e/hotel.spec.ts passed TC-US03-03 and TC-US05-02 before the final validation message adjustment. Final Chromium e2e/room-wizard.spec.ts verified generated and custom numbers, collisions, immediate warning clearance, removal, occupancy preservation, review and Back with a simulated Partner. Checked 320/360/768/1440 px. Production frontend, five local services and four HTTPS smoke checks passed.
+
+## Shared Partner workspace · Harish R · 2026-12-31
+
+On enhance from 38167f9. PW-01 compacts physical room and occupancy entry in Add Hotel and corrections. Browser coverage includes desktop alignment, steppers, mobile fit and custom limits. Harish R requested combined verification after the implementation commits.
+
+PW-10 extends API-NTF-01 to API-NTF-03 with optional hotelId. Updated the Angular client and HotelTests for owned hotel filtering, page totals, booking destinations and shared read state. Backend verification was already underway before the verification order changed. It passed 204 tests.
+
+PW-02 through PW-11 connect the shared Partner dashboard, portfolio filters, hotel operations and scoped inbox. See DEC-280, frontend/src/app/features/partner/workspace.ts and frontend/e2e/workspace.spec.ts. Combined verification is recorded below.
+
+At 049d208 Angular passed 146 tests. Follow-up unit coverage exercises rendered dashboard retry, onboarding, inventory loading, route redirects, hotel selection and both guest limit adjustments.
+
+### Shared workspace verification · 2026-12-31
+
+Implementation c642c99 with corrections through 7ee5faf and browser coverage through 6bf2105. After committing the implementation, Maven clean verify passed 204 tests. Generated client consistency and TypeScript checks passed. Angular passed 149 tests with 3580/3755 lines covered (95.33%). The production Compose build, four HTTPS checks and all 19 enabled regular Chromium journeys passed together on the final regular run. Five-second profile checks timed out on earlier runs. Their original timeouts were preserved.
+
+All six enabled isolated catalog, hotel, coupon, booking and review journeys passed across runs, including both hotel cases after ERR-056 and ERR-057. The three opt-in online payment journeys were skipped. Chromium also verified room controls at 320, 360, 768 and 1440 px, direct hotel-only notification requests and switching within Notifications. All five local services healthy. Isolated catalog stopped with volumes preserved. Master unchanged.

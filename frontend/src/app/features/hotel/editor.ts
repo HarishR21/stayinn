@@ -8,16 +8,14 @@ import { Amenity, AuthService, CatalogService, HotelsService, Listing } from '..
 import { GuestAccess } from '../../core/guest-access';
 import { Options } from './fields';
 import { Photos, PhotoPicker } from './photos';
-import { Switcher } from './switcher';
 
 @Component({
-  imports:[RouterLink,FormsModule,MatButton,Switcher,Options,PhotoPicker],
+  imports:[RouterLink,FormsModule,MatButton,Options,PhotoPicker],
   providers:[Photos],
   styleUrls:['../auth/auth.css','../auth/accounts.css','./hotel.css'],
   template:`
     <section class="directory">
       <a class="link" [routerLink]="['/partner/hotels',id]">Back to hotel</a>
-      <hotel-switcher [current]="id"/>
       @if (value(); as row) {
         <h1>Edit {{row.name}}</h1>
         <p class="lead">{{suspended ? 'This hotel stays suspended after saving.' : 'Saved changes take effect immediately.'}}

@@ -87,7 +87,7 @@ test('TC-US03-01 Partner correction, independent approval and fresh sign-in',asy
   await button(page,'Refresh status').click();
   await expect(page).toHaveURL(/\/login/);
   await signIn(page,email,password);
-  await expect(page).toHaveURL('/partner/hotels');
+  await expect(page).toHaveURL('/partner/dashboard');
   await expect(page.getByText('No hotels yet')).toBeVisible();
   await fits(page);
   for (const outcome of ['submitted','rejected','resubmitted','approved'])

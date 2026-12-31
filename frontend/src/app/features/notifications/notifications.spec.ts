@@ -1,3 +1,4 @@
+import { Workspace } from '../partner/workspace';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -12,12 +13,12 @@ import Notifications from './notifications';
 describe('Notification center',()=>{
   const page:InboxPage={items:[{id:'one',subject:'Booking confirmed',body:'Your stay is confirmed.',
     destination:'/my-trips/one',deliveredAt:'2026-12-31T02:00:00Z'}],unreadCount:12,totalElements:12};
-  function setup(){
+  function setup(id=signal<string|undefined>(undefined)){
     const session=signal<{status:string}|null>({status:'ACTIVE'});
     const expire=vi.fn();
     const api={notifications:vi.fn().mockReturnValue(of(page)),markRead:vi.fn().mockReturnValue(of({})),
       markAllRead:vi.fn().mockReturnValue(of({}))};
-    TestBed.configureTestingModule({providers:[provideRouter([]),{provide:NotificationsService,useValue:api},
+    TestBed.configureTestingModule({providers:[provideRouter([]),{provide:Workspace,useValue:{id,hotel:()=>undefined,inbox:()=>'/notifications'}},{provide:NotificationsService,useValue:api},
       {provide:GuestAccess,useValue:{session,expire,restricted:()=>session()?.status!=='ACTIVE'}}]});
     const f=TestBed.createComponent(Notifications);
     f.detectChanges();
@@ -77,6 +78,32 @@ describe('Notification center',()=>{
     store.mark();
     expect(api.markAllRead).toHaveBeenCalledOnce();
     expect(store.busy()).toBe(false);
+  });
+
+  it('scopes pages and mutations, cancels obsolete requests and restores the account inbox',()=>{
+    const id=signal<string|undefined>('a');
+    const {api,store,f}=setup(id);
+    store.load(1);
+    expect(api.notifications).toHaveBeenLastCalledWith(1,undefined,undefined,'a');
+    store.mark('one');
+    expect(api.markRead).toHaveBeenCalledWith('one','a');
+    const write=new Subject();
+    api.markAllRead.mockReturnValue(write);
+    store.mark();
+    expect(api.markAllRead).toHaveBeenCalledWith('a');
+    const delayed=new Subject<InboxPage>();
+    api.notifications.mockReturnValueOnce(delayed);
+    id.set('b');
+    f.detectChanges();
+    expect(write.observed).toBe(false);
+    expect(store.count()).toBe(0);
+    expect(store.page()).toBe(0);
+    expect(api.notifications).toHaveBeenLastCalledWith(0,undefined,undefined,'b');
+    id.set(undefined);
+    f.detectChanges();
+    expect(delayed.observed).toBe(false);
+    expect(api.notifications).toHaveBeenLastCalledWith(0,undefined,undefined,undefined);
+    expect(store.count()).toBe(12);
   });
 
   it('recovers from failed writes and clears protected content after denial',()=>{

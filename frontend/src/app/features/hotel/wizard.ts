@@ -7,6 +7,7 @@ import { GuestAccess } from '../../core/guest-access';
 import { Options, PropertyFields } from './fields';
 import { PhotoPicker, Photos } from './photos';
 import { newType, RoomEditor, roomError } from './rooms';
+import { RoomDrafts } from './room-draft';
 import { Summary } from './summary';
 
 async function allPages<T>(fetch:(page:number)=>Observable<{items?:T[],totalElements?:number}>) {
@@ -21,7 +22,7 @@ async function allPages<T>(fetch:(page:number)=>Observable<{items?:T[],totalElem
 @Component({
   imports:[RouterLink,MatButton,PropertyFields,Options,PhotoPicker,RoomEditor,Summary],
   providers:[Photos],
-  styleUrls:['../auth/auth.css','../auth/accounts.css','./hotel.css'],
+  styleUrls:['../auth/auth.css','../auth/accounts.css','./hotel.css','./wizard.css'],
   template:`
     <section class="directory">
       <a routerLink="/partner/hotels" class="link">My hotels</a>
@@ -31,8 +32,13 @@ async function allPages<T>(fetch:(page:number)=>Observable<{items?:T[],totalElem
         @if (!error()) { <p role="status">Loading details…</p> }
         @else { <button class="link" (click)="load()">Retry</button> }
       } @else {
+        <ol aria-label="Listing progress">
+          @for(label of steps; track label; let i=$index){
+            <li [class.done]="i<step()" [attr.aria-current]="i===step()?'step':null"><span>{{i+1}}</span>{{label}}</li>
+          }
+        </ol>
         <p class="lead">Step {{step()+1}} of 4 · {{steps[step()]}} · Changes are saved only on submission.</p>
-        <div #section class="panel" tabindex="-1">
+        <div #section [class.panel]="step()<2" tabindex="-1">
           @switch (step()) {
             @case (0) { <property-fields [value]="value" [cities]="cities"/> }
             @case (1) {
@@ -40,8 +46,14 @@ async function allPages<T>(fetch:(page:number)=>Observable<{items?:T[],totalElem
               <amenity-options [options]="hotelOptions" [selected]="value.amenities"/>
               <hotel-photos [items]="value.images" [hotel]="true"/>
             }
-            @case (2) { <room-editor [types]="value.types" [options]="roomOptions"/> }
-            @case (3) { <listing-summary [value]="value" [names]="names" [city]="city()"/> }
+            @case (2) { <room-editor [drafts]="drafts" [types]="value.types" [options]="roomOptions"/> }
+            @case (3) {
+              <div class="review">
+                <h2>Review your listing</h2>
+                <p>{{value.types.length}} {{value.types.length===1?'room type':'room types'}} · {{total()}} {{total()===1?'room':'rooms'}} · {{value.images.length}} hotel {{value.images.length===1?'photo':'photos'}}</p>
+                <p>Check room numbers, guest limits and nightly rates. Use Back to make changes before submitting for approval.</p>
+              </div>
+              <listing-summary [value]="value" [names]="names" [city]="city()"/> }
           }
         </div>
         <div class="actions">
@@ -61,6 +73,8 @@ export default class Wizard {
   private router=inject(Router);
   private photos=inject(Photos);
   readonly id=inject(ActivatedRoute).snapshot.paramMap.get('id');
+  readonly drafts=new RoomDrafts();
+  total() { return this.value.types.reduce((sum,type)=>sum+type.rooms.length,0); }
   readonly requestId=crypto.randomUUID();
   readonly steps=['Property','Facilities and photos','Rooms','Review'];
   readonly ready=signal(false);
@@ -119,6 +133,13 @@ export default class Wizard {
       }
       if (this.step()===1 && !row.images.length) return this.error.set('Add at least one hotel photo.');
       if (this.step()===2) {
+        const incomplete=row.types.findIndex(type=>this.drafts.get(type).pending || !type.rooms.length);
+        if (incomplete>=0) {
+          const draft=this.drafts.get(row.types[incomplete]);
+          draft.error=draft.pending ? 'Choose Add rooms or Clear entry before continuing.' : 'Add at least one room number for this type.';
+          section.querySelectorAll<HTMLElement>('room-editor .inventory .add')[incomplete]?.focus();
+          return;
+        }
         const message=roomError(row.types);
         if (message) return this.error.set(message);
       }

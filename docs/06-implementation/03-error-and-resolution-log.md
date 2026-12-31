@@ -232,3 +232,27 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-051 - Navigation and selectors after adding page content
 
 2026-12-31 · Harish R · partner.spec.ts unit coverage caught the missing profile shortcut on the empty portfolio. Keep it alongside first-listing guidance. The browser Partner test matched new explanatory text instead of the disclosure, so target the history summary. Scope hotel occupancy to stay-search now that FAQs use summaries too. After sign-out the longer homepage put Sign in beyond the keyboard test’s traversal. app.ts returns focus to the logo on later home activations. registration.spec.ts verifies focus without increasing the tab limit. Angular 136/136 and Chromium 17/17 enabled passed.
+
+### ERR-052 - Room count and occupancy in the listing wizard
+
+2026-12-31 · Harish R · The type count was read-only and Add rooms appeared after photos. Changing total occupancy overwrote both guest limits. In features/hotel/rooms.html, room-draft.ts and wizard.ts, put numbering beside type details, preserve customized limits and show incomplete batch errors at the controls. Keep draft state outside the listing request. See room-draft.spec.ts and e2e/room-wizard.spec.ts.
+
+### ERR-053 - Physical room entry consumed a full section
+
+2026-12-31 · Harish R · Shorten numbering, start and floor controls and keep Add rooms in the same desktop row. Reflow within narrow containers. Preserve batch validation and individually edited guest limits. See frontend/e2e/room-wizard.spec.ts.
+
+### ERR-054 - Optional occupancy in the generated client
+
+2026-12-31 · Harish R · Angular strict templates rejected arithmetic on optional UnitType.occupancy. Use a numeric fallback for the stepper and a nullable HTML maximum. Keep the raw field bound so required validation still reports an empty input.
+
+### ERR-055 - Account inbox requested during hotel route resolution
+
+2026-12-31 · Harish R · Chromium showed a global request between session refresh and the resolved hotel on direct entry. Wait for navigation to finish before starting inbox polling. The workspace browser test uses the hotel-submissions endpoint and checks every inbox request on direct entry.
+
+### ERR-056 - Returning Partner journey assumed a portfolio landing
+
+2026-12-31 · Harish R · After reactivation a two-property owner signs in to the dashboard. TC-US04-01 now asserts the dashboard and follows Manage hotels before opening the property card. Existing inventory, rate and maintenance assertions remain in place.
+
+### ERR-057 - Search check matched editorial cards during navigation
+
+2026-12-31 · Harish R · TC-US05-01 could match three homepage articles before search completed. Identify the result by its exact hotel heading so price, image and availability checks apply to the submitted listing.

@@ -4,22 +4,22 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AvailabilityCalendar, InventoryService } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
-import { Switcher } from '../hotel/switcher';
 import { CalendarGrid, Selection } from './calendar';
 import { MaintenancePanel } from './maintenance';
 import { NightlyRates } from './rates';
 
 @Component({
-  imports:[RouterLink,Switcher,CalendarGrid,MaintenancePanel,NightlyRates],
+  imports:[RouterLink,CalendarGrid,MaintenancePanel,NightlyRates],
   styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css'],
   template:`
     <section class="directory">
       <div class="actions">
         <a class="link" [routerLink]="['/partner/hotels',id]">Back to hotel</a>
         <a class="link" [routerLink]="['/partner/hotels',id,'rooms']">Manage rooms</a>
-        <hotel-switcher [current]="id"/>
       </div>
-      <h1>Availability</h1>
+      <h1>{{mode==='rates'?'Rates & pricing':mode==='maintenance'?'Maintenance':'Availability'}}</h1>
+      @if(mode==='rates'){<p>Choose a room type and night to review or change nightly pricing.</p>}
+      @if(mode==='maintenance'){<p>Choose a night to block rooms for maintenance or release existing blocks.</p>}
       @if (busy()) { <p role="status">Loading availability…</p> }
       @if (error()) { <p class="error" role="alert">{{error()}}</p> }
       @if (message()) { <p role="status">{{message()}}</p> }
@@ -30,10 +30,14 @@ import { NightlyRates } from './rates';
           <availability-grid [attr.inert]="writing || savingRate?'':null" [rows]="data.types!" [selected]="selected()"
             (choose)="selected.set($event);message.set('')"/>
           @if (selected(); as day) {
+            @if(mode!=='maintenance'){
             <nightly-rates [data]="data" [selection]="day" [attr.inert]="writing?'':null"
               (writing)="savingRate=$event" (saved)="load($event)"/>
+            }
+            @if(mode!=='rates'){
             <room-maintenance [attr.inert]="savingRate?'':null" [data]="data" [selection]="day" [preferred]="preferred"
               (writing)="writing=$event" (saved)="preferred=$event.room;load($event.message)"/>
+            }
           }
         } @else { <p>No room types to display.</p> }
       }
@@ -43,6 +47,7 @@ import { NightlyRates } from './rates';
 export default class AvailabilityPage {
   private api=inject(InventoryService);
   private access=inject(GuestAccess);
+  readonly mode=inject(ActivatedRoute).snapshot?.data?.['mode'];
   private sequence=0;
   id='';
   preferred='';

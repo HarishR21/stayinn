@@ -1,0 +1,31 @@
+:host{display:block;min-width:0;width:min(100%,72rem);margin:2rem auto;overflow-wrap:anywhere}
+h1,h2{font:800 clamp(1.65rem,3vw,2.3rem)/1.25 var(--heading);letter-spacing:-.035em}
+h2{font-size:1.18rem;letter-spacing:-.02em}
+p,li{font-size:.92rem;color:var(--muted);margin:.3rem 0}
+small{color:var(--action);font-weight:750;letter-spacing:.08em;text-transform:uppercase}
+a,button{color:var(--action);font-weight:650;cursor:pointer}
+a:hover,button:hover{text-decoration:underline}
+.primary{background:var(--action);color:white;padding:.75rem 1.15rem;border-radius:.75rem;display:inline-block}
+.heading,.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.8rem}
+.heading{margin-bottom:1rem}
+.metrics,.split{display:grid;gap:1rem;margin:1.25rem 0}
+.metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
+section,.metrics a{border:1px solid var(--line);background:white;border-radius:1rem;padding:clamp(1rem,2vw,1.5rem);box-shadow:var(--shadow);min-width:0}
+.metrics a{font-size:.88rem;padding:1rem;color:var(--muted)}
+.metrics a:hover{border-color:var(--action);text-decoration:none}
+.metrics a:first-child{background:#0a315d;color:white}
+.metrics strong{display:block;font:800 2rem var(--heading);color:var(--action)}
+.metrics a:first-child strong{color:white}
+.metrics .attention strong{color:#a44013}
+.split{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.row{padding:1rem 0;border-top:1px solid var(--line);font-size:.92rem}
+.row div{flex:1 1 9rem}
+.row strong{color:var(--ink);font-size:1rem}
+.row img{width:5rem;height:4.5rem;object-fit:cover;border-radius:.7rem}
+ol{list-style:decimal;margin:1.5rem}
+.table{overflow:auto}
+table{width:100%;text-align:right;font-size:.95rem}
+th,td{padding:.8rem;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+thead{background:var(--wash)}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}.metrics{gap:.55rem;grid-template-columns:repeat(2,minmax(0,1fr))}.metrics a{padding:.8rem}.metrics a:first-child:nth-last-child(odd){grid-column:1/-1}}

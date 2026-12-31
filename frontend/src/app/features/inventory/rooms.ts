@@ -9,6 +9,11 @@ import { GuestAccess } from '../../core/guest-access';
   selector:'physical-rooms',
   imports:[FormsModule,MatButton],
   styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css'],
+  styles:`.fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));align-items:end;gap:.8rem}
+    .panel{padding:1rem;margin:.65rem 0}
+    article.panel{padding:.55rem 1rem;border-radius:.8rem}
+    .actions h3{min-width:5rem;margin:.25rem 0}
+    .fields input,.fields select{padding:.55rem}`,
   template:`
     @if (draft(); as row) {
       <fieldset class="panel" [disabled]="busy()">

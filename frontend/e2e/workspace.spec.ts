@@ -1,0 +1,73 @@
+import { expect, test } from '@playwright/test';
+
+test.use({baseURL:'https://localhost:8443'});
+
+test('Shared Partner switches context, queues and hotel-only notifications',async({page})=>{
+  const hotels=['Lake View','Bay House'].map((name,i)=>({name,id:String(i+1),city:'Goa',status:'APPROVED',roomCount:4}));
+  const scopes:(string|null)[]=[];
+  const read=new Set<string>();
+  const messages=['1','2',''].map((id,i)=>({id:String(i),hotel:id,hotelName:hotels[i]?.name,
+    subject:['Lake update','Bay update','Account update'][i],deliveredAt:'2026-12-30T12:00:00Z'}));
+  const date='2026-12-31';
+  await page.route('**/api/v1/**',route=>{
+    const url=new URL(route.request().url());
+    const path=url.pathname.slice('/api/v1/'.length);
+    const reply=(json:unknown)=>route.fulfill({json});
+    if(path==='sessions/current') return reply({role:'PARTNER',status:'ACTIVE',idleMinutes:30,
+      expiresAt:new Date(Date.now()+3600000).toISOString()});
+    if(path.startsWith('notifications')){
+      const scope=url.searchParams.get('hotelId');
+      scopes.push(scope);
+      const items=messages.filter(m=>!scope || m.hotel===scope);
+      if(path.endsWith('mark-all-read')) for(const item of items)read.add(item.id);
+      return reply({items:items.map(m=>({...m,readAt:read.has(m.id)?date:null})),
+        totalElements:items.length,unreadCount:items.filter(m=>!read.has(m.id)).length});
+    }
+    if(path==='hotel-submissions')return reply({items:hotels,page:0,size:10,totalElements:2});
+    const hotel=hotels.find(h=>h.id===path.split('/')[1]);
+    if(path.endsWith('front-desk'))return reply({hotel:{...hotel,zone:'Asia/Kolkata'},now:'2026-12-31T04:00:00Z',
+      items:[],counts:{ARRIVALS:0,DEPARTURES:0,CURRENT:0,BALANCES:0}});
+    if(path.endsWith('availability-calendar'))return reply({hotelName:hotel?.name,zone:'Asia/Kolkata',today:date,
+      types:[{name:'Suite',id:'s',active:true,nights:[{date,price:'1200',blocked:1,free:3,sold:0,held:0,total:4}]}],rooms:[]});
+    return reply({hotel,fullName:'Partner'});
+  });
+  const nav=page.getByRole('navigation',{name:'Workspace'});
+  const link=(name:string)=>nav.getByRole('link',{name,exact:true});
+  const main=page.getByRole('main');
+  await page.setViewportSize({width:1440,height:850});
+  await page.goto('/partner/hotels/1/overview');
+  await expect(page.getByRole('button',{name:'Notifications, 1 unread'})).toBeVisible();
+  expect(scopes.length).toBeGreaterThan(0);
+  expect(scopes.every(scope=>scope==='1')).toBe(true);
+  await page.goto('/partner/dashboard');
+  await expect(main).toContainText('3 unread');
+  await expect(link('List another hotel')).toHaveCount(0);
+  await main.getByRole('link',{name:/Lake View.*Open hotel/}).click();
+  await expect(link('Overview')).toHaveAttribute('aria-current','page');
+  await main.getByRole('link',{name:/Departures 0/}).click();
+  await expect(page.getByRole('button',{name:/Departures 0/})).toHaveAttribute('aria-pressed','true');
+  await link('Rates & pricing').click();
+  await expect(page.locator('nightly-rates')).toBeVisible();
+  await expect(page.locator('room-maintenance')).toHaveCount(0);
+  await link('Maintenance').click();
+  await expect(page.locator('room-maintenance')).toBeVisible();
+  await expect(page.locator('nightly-rates')).toHaveCount(0);
+  await link('Notifications').click();
+  await expect(main.locator('article')).toHaveCount(1);
+  await expect(main).toContainText('Lake update');
+  await main.getByRole('button',{name:'Mark hotel updates as read'}).click();
+  await expect(main).toContainText('0 unread');
+  await page.getByText('Switch hotel',{exact:true}).click();
+  await page.locator('hotel-switcher').getByRole('link',{name:/Bay House/}).click();
+  await expect(page).toHaveURL('/partner/hotels/2/notifications');
+  await expect(main).toContainText('Bay update');
+  await expect(main).not.toContainText('Lake update');
+  await expect(page.getByRole('button',{name:'Notifications, 1 unread'})).toBeVisible();
+  for(const width of [768,360,320]){
+    await page.setViewportSize({width,height:800});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await main.getByRole('link',{name:'Dashboard'}).click();
+  await expect(main).toContainText('2 unread');
+  await expect(main).toContainText('Account update');
+});

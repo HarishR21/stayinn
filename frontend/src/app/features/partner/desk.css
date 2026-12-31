@@ -19,3 +19,10 @@ fieldset{min-width:0}
 .received{display:flex;align-items:center}
 .received input{width:1.2rem;height:1.2rem;accent-color:#104656}
 @media(max-width:760px){.stay{grid-template-columns:1fr}.queues{grid-template-columns:1fr 1fr;gap:.5rem}.queues button{padding:.7rem}}
+
+.queues{gap:.55rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.2rem),1fr))}
+.queues button{font-size:.87rem;padding:.85rem;font-weight:650}
+.queues strong{margin-top:.35rem}
+form.actions{padding:1rem;background:white;border-radius:1rem;border:1px solid var(--line)}
+form.actions label{margin:0;max-width:26rem}
+.stay{padding:1rem 1.2rem;margin:.75rem 0}

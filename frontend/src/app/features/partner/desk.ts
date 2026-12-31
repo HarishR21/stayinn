@@ -6,7 +6,6 @@ import { MatButton } from '@angular/material/button';
 import { firstValueFrom } from 'rxjs';
 import { DeskPage, DeskPayment, DeskStay, FrontDeskService, RoomChoice } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
-import { Switcher } from '../hotel/switcher';
 import { Departure } from './departure';
 
 const queues = [
@@ -16,7 +15,7 @@ const queues = [
 type Queue = typeof queues[number][0];
 
 @Component({
-  imports:[RouterLink,FormsModule,MatButton,Switcher,Departure],
+  imports:[RouterLink,FormsModule,MatButton,Departure],
   styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css','./desk.css'],
   templateUrl:'./desk.html',
 })
@@ -42,14 +41,16 @@ export default class Desk {
   received=false;
 
   constructor() {
-    inject(ActivatedRoute).paramMap.pipe(takeUntilDestroyed()).subscribe(params=>{
+    const route=inject(ActivatedRoute);
+    route.paramMap.pipe(takeUntilDestroyed()).subscribe(params=>{
       this.hotel=params.get('id')!;
       this.search=this.applied='';
       this.data.set(null);
       this.message.set('');
       this.active.set(null);
       this.choices.set([]);
-      void this.load('ARRIVALS',0);
+      const requested=route.snapshot?.queryParamMap?.get('queue');
+      void this.load(queues.find(([key])=>key===requested)?.[0]??'ARRIVALS',0);
     });
   }
 

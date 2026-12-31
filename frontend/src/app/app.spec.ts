@@ -19,7 +19,7 @@ describe('StayInn', () => {
     expect(links('ADMIN')).toContain('/admin/accounts');
     expect(links('ADMIN')).not.toContain('/admin/jobs');
     expect(links('ADMIN','ACTIVE',true)).toContain('/admin/jobs');
-    expect(links('PARTNER')).toEqual(['/partner/hotels','/partner/hotels/new','/notifications']);
+    expect(links('PARTNER')).toEqual(['/partner/dashboard','/partner/hotels','/notifications','/profile']);
     expect(links('PARTNER','REJECTED')).toEqual([]);
     expect(links('GUEST')).toEqual([]);
   });

@@ -20,14 +20,14 @@ import { InboxStore } from './inbox-store';
       @if(store.count()){<span>{{store.count()>99?'99+':store.count()}}</span>}
     </button>
     <section id="recent" [hidden]="!open()" aria-label="Recent notifications">
-      <strong>Notifications</strong>
+      <strong>{{store.workspace.hotel()?.name || 'Notifications'}}</strong>
       @if(store.error()){<p role="alert">{{store.error()}} <button (click)="store.load()">Retry</button></p>}
       @else if(store.latest();as data){
         @for(item of data.items?.slice(0,3);track item.id){
-          <p [class.new]="!item.readAt">{{item.subject}}</p>
+          <p [class.new]="!item.readAt">@if(item.hotelName && !store.workspace.id()){ {{item.hotelName}} · }{{item.subject}}</p>
         } @empty {<p>No notifications yet.</p>}
       } @else {<p role="status">Loading notifications…</p>}
-      <a routerLink="/notifications" (click)="open.set(false);bell.focus()">View all notifications</a>
+      <a [routerLink]="store.workspace.inbox()" (click)="open.set(false);bell.focus()">{{store.workspace.id()?'View hotel notifications':'View all notifications'}}</a>
     </section>
     </div>
   `,

@@ -349,3 +349,15 @@ Short chronological log so each new Codex conversation knows where the previous 
 - On enhance from c971129, 4f496b6 adds destination photos, live stay examples, About and FAQs. 4365639 updates search, rooms, accounts, trips, inbox and operational guidance. See DEC-277 and ERR-051.
 - Angular passed 136/136 with 94.62% line coverage. Production frontend, four HTTPS routes, 17 regular and six isolated Chromium checks passed. Three gated payment journeys were skipped. Local services healthy, isolated catalog stopped with volumes retained.
 - Harish R reviews the second pass before merge. Keep the local image checklist, collages and room fixtures untracked. Replace the four temporary JPEGs with approved final photos before publication. US01-02 stays after UI work and before EP-11. Keep EP-03/04 image boundaries and EP-05 burst checks for release testing.
+
+### SES-053 - 2026-12-31 - Partner room inventory and occupancy · Harish R
+
+- Continue UI enhancement on enhance. Wizard step 3 supports consecutive or custom room batches. Add rooms updates the physical count. Edited category limits and corrected listing limits survive occupancy changes. See DEC-278, ERR-052 and frontend/e2e/room-wizard.spec.ts.
+- Angular 141 passed, two isolated hotel journeys and the focused wizard browser check passed. See 01-implementation-status.md for verification scope. Isolated catalog stopped with volumes preserved. No API changes. Keep US01-02 after UI review and preserve release-only image and search burst checks. No push or merge.
+
+### SES-054 - 2026-12-31 - Shared Partner workspace · Harish R
+
+- On enhance from 38167f9. bb30124 covers compact room entry, bbeb1c1 covers scoped notifications. The workspace connects account and individual hotel dashboards with the existing operational tools. See DEC-279, DEC-280 and ERR-053.
+- c642c99 connects the workspace. 049d208, 72207bf and 7ee5faf address optional occupancy, dashboard test coverage and inbox timing. 1a98deb and 6bf2105 update the real hotel journey. See ERR-054 through ERR-057.
+- Verification complete through 6bf2105. Maven 204, Angular 149, regular Chromium 19 and isolated Chromium six passed across runs. Three opt-in payment journeys skipped. See 01-implementation-status.md. Local services healthy, isolated stack stopped with volumes preserved.
+- Harish R reviews the shared workspace on enhance before merging. No push or merge. Preserve the local image checklist and fixtures. No staff roles or deployment changes. US01-02 stays after UI review. Keep EP-03/04 image boundaries and EP-05 burst checks for release testing.

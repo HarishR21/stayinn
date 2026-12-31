@@ -46,3 +46,11 @@ footer small { margin-top:.5rem; }
 }
 .skip { position:fixed; z-index:20; top:.5rem; left:.5rem; background:white; padding:.75rem; transform:translateY(-150%); }
 .skip:focus { transform:none; }
+
+.operations main { align-content:start; }
+.context { position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem; padding:.75rem 1rem; background:white; border-bottom:1px solid var(--line); font-size:.86rem; }
+.context div { flex:1 1 12rem; min-width:0; }
+.context strong { display:block; font-size:1rem; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.context a { color:var(--action); font-weight:600; }
+.tools.desktop { position:sticky; top:0; align-self:start; max-height:100dvh; overflow:auto; }
+.tools .current { box-shadow:inset 3px 0 var(--action); }

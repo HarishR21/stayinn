@@ -152,14 +152,17 @@ describe('Hotel submissions',()=>{
     const editor=fixture.componentInstance;
     editor.addType();
     const other=editor.types()[1];
-    const batch=document.createElement('input');
+    const draft=editor.drafts().get(other);
+    draft.manual=true;
     for (const bad of ['101,001','G01,g01','1..800','203..201','A--1']) {
-      batch.value=bad;
-      editor.addRooms(other,batch,'');
+      draft.custom=bad;
+      draft.add(editor.types());
+      expect(draft.error).toBeTruthy();
       expect(other.rooms).toEqual([]);
     }
-    batch.value='002..003, A-101, G01';
-    editor.addRooms(other,batch,' Ground ');
+    draft.custom='002..003, A-101, G01';
+    draft.floor=' Ground ';
+    draft.add(editor.types());
     expect(other.rooms.map(r=>r.number)).toEqual(['002','003','A-101','G01']);
     expect(other.rooms[0].floor).toBe('Ground');
     editor.remove(1);
@@ -221,6 +224,18 @@ describe('Hotel submissions',()=>{
     next(); next();
     expect(view.error()).toContain('room type');
     view.value.types=listing().types;
+    const type=view.value.types[0];
+    const draft=view.drafts.get(type);
+    draft.start='002';
+    next();
+    expect(view.step()).toBe(2);
+    expect(draft.error).toContain('Clear entry');
+    draft.clear();
+    const numbers=type.rooms.splice(0);
+    next();
+    expect(view.step()).toBe(2);
+    expect(draft.error).toContain('at least one room');
+    type.rooms.push(...numbers);
     next();
     expect(view.step()).toBe(3);
     fixture.detectChanges();
