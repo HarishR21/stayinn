@@ -388,3 +388,5 @@ On ui/enhance-guest-dashboard from d46ab90 after Partner merge. GU-01 through GU
 GU-01 · Link to the booking FAQs and keep the developer documentation route available. Add shared loading and card styles with reduced motion support.
 
 GU-02 - Group decimal prices without rounding and expose the public hotel cover on owned bookings.
+
+GU-03 - Use the signed-in guest profile and first upcoming booking with independent fallbacks.
