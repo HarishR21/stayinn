@@ -358,4 +358,6 @@ Short chronological log so each new Codex conversation knows where the previous 
 ### SES-054 - 2026-12-31 - Shared Partner workspace · Harish R
 
 - On enhance from 38167f9. bb30124 covers compact room entry, bbeb1c1 covers scoped notifications. The workspace connects account and individual hotel dashboards with the existing operational tools. See DEC-279, DEC-280 and ERR-053.
-- Run combined verification after implementation commits. Preserve the local image checklist and fixtures. No staff roles or deployment changes. US01-02 stays after UI review. Keep EP-03/04 image boundaries and EP-05 burst checks for release testing.
+- c642c99 connects the workspace. 049d208, 72207bf and 7ee5faf address optional occupancy, dashboard test coverage and inbox timing. 1a98deb and 6bf2105 update the real hotel journey. See ERR-054 through ERR-057.
+- Verification complete through 6bf2105. Maven 204, Angular 149, regular Chromium 19 and isolated Chromium six passed across runs. Three opt-in payment journeys skipped. See 01-implementation-status.md. Local services healthy, isolated stack stopped with volumes preserved.
+- Harish R reviews the shared workspace on enhance before merging. No push or merge. Preserve the local image checklist and fixtures. No staff roles or deployment changes. US01-02 stays after UI review. Keep EP-03/04 image boundaries and EP-05 burst checks for release testing.

@@ -371,6 +371,12 @@ On enhance from 38167f9. PW-01 compacts physical room and occupancy entry in Add
 
 PW-10 extends API-NTF-01 to API-NTF-03 with optional hotelId. Updated the Angular client and HotelTests for owned hotel filtering, page totals, booking destinations and shared read state. Backend verification was already underway before the verification order changed. It passed 204 tests.
 
-PW-02 through PW-11 connect the shared Partner dashboard, portfolio filters, hotel operations and scoped inbox. See DEC-280, frontend/src/app/features/partner/workspace.ts and frontend/e2e/workspace.spec.ts. Combined verification pending.
+PW-02 through PW-11 connect the shared Partner dashboard, portfolio filters, hotel operations and scoped inbox. See DEC-280, frontend/src/app/features/partner/workspace.ts and frontend/e2e/workspace.spec.ts. Combined verification is recorded below.
 
 At 049d208 Angular passed 146 tests. Follow-up unit coverage exercises rendered dashboard retry, onboarding, inventory loading, route redirects, hotel selection and both guest limit adjustments.
+
+### Shared workspace verification · 2026-12-31
+
+Implementation c642c99 with corrections through 7ee5faf and browser coverage through 6bf2105. After committing the implementation, Maven clean verify passed 204 tests. Generated client consistency and TypeScript checks passed. Angular passed 149 tests with 3580/3755 lines covered (95.33%). The production Compose build, four HTTPS checks and all 19 enabled regular Chromium journeys passed together on the final regular run. Five-second profile checks timed out on earlier runs. Their original timeouts were preserved.
+
+All six enabled isolated catalog, hotel, coupon, booking and review journeys passed across runs, including both hotel cases after ERR-056 and ERR-057. The three opt-in online payment journeys were skipped. Chromium also verified room controls at 320, 360, 768 and 1440 px, direct hotel-only notification requests and switching within Notifications. All five local services healthy. Isolated catalog stopped with volumes preserved. Master unchanged.
