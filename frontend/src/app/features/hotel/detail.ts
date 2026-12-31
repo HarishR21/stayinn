@@ -10,9 +10,10 @@ import { Photos } from './photos';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Switcher } from './switcher';
 import { Summary } from './summary';
+import { Commission } from './commission';
 
 @Component({
-  imports:[RouterLink,DatePipe,TitleCasePipe,MatButton,FormsModule,Summary,Switcher],
+  imports:[RouterLink,DatePipe,TitleCasePipe,MatButton,FormsModule,Summary,Switcher,Commission],
   providers:[Photos],
   styleUrls:['../auth/auth.css','../auth/accounts.css','./hotel.css'],
   template:`
@@ -28,6 +29,7 @@ import { Summary } from './summary';
         </div>
         <p class="lead">{{row.businessName}} · {{row.roomCount}} rooms · Submitted {{row.submittedAt | date:'medium'}}</p>
         @if (row.reason) { <p class="error">{{row.reason}}</p> }
+        @if (admin) { <hotel-commission [hotelId]="id"/> }
         @if (!admin && (row.status==='APPROVED' || row.status==='SUSPENDED')) {
           <a matButton="outlined" [routerLink]="['/partner/hotels',id,'edit']">Edit hotel</a>
           <a matButton="filled" [routerLink]="['/partner/hotels',id,'rooms']">Manage rooms</a>

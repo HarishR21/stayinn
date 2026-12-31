@@ -27,7 +27,7 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 
 ## Implementation queue
 
-**Next** Discuss US09-02 Hotel commission on feature/ep09-reviews-and-reports. See SES-046.
+**Next** Harish R merges feature/ep09-reviews-and-reports into development and creates feature/ep10-inbox-and-scheduled-work from updated development for US10-01 Notification center. See SES-048.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -54,7 +54,9 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US08-02 | Done | TC-US08-02 passed. See SES-043 and the verification below. |
 | US08-03 | Done | TC-US08-03 and combined EP-08 verification passed. See SES-044. |
 | US09-01 | Done | V23, API-REV-01/02, discovery ratings, My Trips and TC-US09-01 verified. See SES-046. |
-| US09-02 through US10-02 | Planned | Follow the backlog in order. |
+| US09-02 | Done | API-COM-01/02, audit history, Partner delivery and rate snapshots verified. See SES-047. |
+| US09-03 | Done | V25, API-RPT-01 to 04, Admin dashboard and combined EP-09 verification passed. See SES-048. |
+| US10-01 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
@@ -299,3 +301,20 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - After the interrupted run, backend/mvnw.cmd -B -o -ntp "-Djacoco.append=false" verify passed 184/184 on PostgreSQL. scripts/Measure-BackendCoverage.ps1 includes review logic. Overall 3129/3243 lines (96.48%), business 2763/2836 (97.43%). In frontend, npm.cmd run api:generate and api:check passed. VITEST_MAX_WORKERS=1 npm.cmd test -- --watch=false --coverage passed 116/116, 2908/3074 lines (94.59%), including trips.spec.ts and stay.spec.ts.
 - Local Compose production build and all five service health checks passed. infrastructure/deploy.ps1 -SmokeOnly passed four HTTPS routes. npx.cmd playwright test e2e --workers=1 passed eight with nine gated cases skipped, including the separate review journey.
 - TC-US09-01 passed separately via npx.cmd playwright test e2e/reviews.spec.ts --workers=1 with STAYINN_REVIEW_TEST and STAYINN_REVIEW_RESTART set to 1. At 360 px a fresh Guest published on an isolated copy of a two-room checkout, reloaded after backend restart and saw no second submission. Anonymous API checks verified the increased count and exact public fields. The hotel page displayed markup literally. This copied trip has no settlement history and is unsuitable for report reconciliation. Stopped stayinn-catalog, preserved volumes and confirmed stayinn-local healthy.
+
+## US09-02 verification · Harish R · 2026-12-30
+
+- On feature/ep09-reviews-and-reports from ec52f73, b7debe6 adds V24 and Commissions, 45552d5 adds Admin API-COM-01/02 and the client, 5d73e3b adds the hotel editor and 0d0ecae checks settlement. DEC-108 and DEC-143 to 145 apply. Rate changes lock the owner and hotel, check commission_version, persist both rates, actor and UTC time, and enqueue Partner email and inbox together. Unchanged saves do not create history. BookingLocks.hotel reads the same locked hotel row.
+- HotelTests.commissionAccessHistoryAndDelivery, commissionConcurrentEditorsAndRollback and commissionBookingRaceAndBoundaryRates exercise AC-COM-02, authorization, precision, rollback, concurrency and both delivery rows. commissionSnapshotAcrossMoveAndNewBooking and bookingConcurrentReplayZeroAndCommission verify AC-COM-01/02. A moved INR 10,000 stay retained 15% while a new one used 20%. Discounted INR 9,000 yielded INR 1,350 at 15% and INR 900 at 10%.
+- commissionEarlyRefundAndRetention verifies AC-RPT-05 settlement inputs with INR 600 or 900 commission for the same two occupied nights. See onlineRetryAndPrepaidCancellation, onlineExpiryAndCancelReleaseOnlyOnce, bookingCancellationTimeBoundaries and bookingUnpaidWeekendNoShow for zero, partial and missed-arrival retention. US09-03 owns the report projections.
+- backend/mvnw.cmd -B -o -ntp "-Djacoco.append=false" verify passed 189/189 including 106 HotelTests. scripts/Measure-BackendCoverage.ps1 includes commission. Overall 3169/3283 lines (96.53%), business 2791/2864 (97.45%). In frontend, npm.cmd run api:generate and api:check passed. VITEST_MAX_WORKERS=1 npm.cmd test -- --watch=false --coverage passed 120/120 with 2977/3143 lines (94.71%). commission.spec.ts checks decimal boundaries, history, failed loads, duplicate saves and stale edits.
+- Local Compose production build, five service health checks and four HTTPS routes via infrastructure/deploy.ps1 -SmokeOnly passed. npx.cmd playwright test e2e --workers=1 passed eight regular cases with nine gated skips. Ran npx.cmd playwright test e2e/hotel.spec.ts -g TC-US03-03 --workers=1 separately with STAYINN_HOTEL_TEST and STAYINN_COMMISSION_TEST set to 1. TC-US09-02 passed on a fresh isolated hotel. Verified the 15% to 12.75% change after reload, Admin layout at 360/768/1440 px, unauthorized API denial, Partner Mailpit email and one inbox record. A two-room booking moved a week retained 15%, while the new booking for the original dates used 12.75%. Both committed amounts and payouts reconciled in PostgreSQL. Stopped stayinn-catalog without deleting volumes. All local services healthy.
+
+## US09-03 and EP-09 verification · Harish R · 2026-12-31
+
+- On feature/ep09-reviews-and-reports from 75f7fa2, d200305 adds V25 and historical operations, e6f55a4 city accounts, 59071f6 API-RPT-01 to 04 and typed client, 942ae91 filters and tables, e754c75 Chart.js and 7982f7b tests. DEC-140 to 147 and DEC-193 apply. The dashboard reads all breakdowns in one repeatable-read transaction. The inclusive UI range maps to a local start and exclusive end. The default is 30 dates ending today in India.
+- AC-RPT-01 to 03 passed in HotelTests.reportAuthorizationAndFilters, reportCapacityAndWeightedTotals, reportArrivalCohorts and reportRecognizesConsumedNightsAndRounding. Scaled PostgreSQL fixtures reproduce 100 active, 10 blocked and 72 occupied with INR 180,000 revenue, plus 100 confirmed, 20 cancelled and eight missed. Separate actual bookings cover the moved date, 11:00 boundary and commission across a rounding boundary.
+- AC-RPT-04/05 passed in bookingUnpaidWeekendNoShow, bookingCancellationTimeBoundaries, commissionEarlyRefundAndRetention and onlineRetryAndPrepaidCancellation. Collecting INR 9,281.88 cleared the desk debt without changing INR 7,866 revenue or INR 1,179.90 commission. Refunds are grouped by obligation date. Outstanding debt reflects current collection status. Early checkout yielded INR 4,000 occupied revenue in both cases and commission of INR 600 or INR 900.
+- backend/mvnw.cmd -B -o -ntp "-Djacoco.append=false" verify passed 193/193 including 110 HotelTests. scripts/Measure-BackendCoverage.ps1 measured 3264/3378 overall (96.63%) and 2875/2948 business lines (97.52%). npm.cmd run api:generate and api:check passed. With VITEST_MAX_WORKERS=1, npm.cmd test -- --watch=false --coverage passed 124/124 and 3079/3248 lines (94.79%) after ERR-045. Reports reached 97.14%.
+- Production build and five local Compose service checks passed. infrastructure/deploy.ps1 -SmokeOnly passed four HTTPS routes. npx.cmd playwright test e2e --workers=1 passed eight regular Chromium cases with nine environment-gated skips.
+- Combined isolated Chromium run passed 2/2 in 1.1 minutes. TC-US03-03 in e2e/hotel.spec.ts enabled TC-US09-02 and TC-US09-03 together for a fresh hotel. Verified commission delivery, two confirmed arrivals, 0 of 40 occupied room-nights, filter changes, keyboard controls, widths 360/768/1440 and Guest/Partner denial. TC-US09-01 in e2e/reviews.spec.ts used the separate copied checkout and checked publication across a backend restart. Stopped stayinn-catalog with volumes preserved. All five stayinn-local services remained healthy.

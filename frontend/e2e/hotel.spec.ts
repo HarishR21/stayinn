@@ -102,7 +102,8 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
   await fill('Maximum children','4');
   await page.getByLabel(amenity).check();
   const deskImage='public/test/room-valid.png';
-  await page.getByLabel('Room photos').setInputFiles(process.env.STAYINN_DESK_TEST==='1' && existsSync(deskImage)
+  const commission=process.env.STAYINN_COMMISSION_TEST==='1';
+  await page.getByLabel('Room photos').setInputFiles((commission||process.env.STAYINN_DESK_TEST==='1') && existsSync(deskImage)
     ?deskImage:'public/bright-hotel.png');
   await fill('Room numbers','001..003, G01, A-101');
   await button(page,'Add rooms').click();
@@ -149,16 +150,18 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
   await status(page,'Approved');
   await loaded();
   await fits(page);
-  if(process.env.STAYINN_DESK_TEST==='1') {
+  if(commission||process.env.STAYINN_DESK_TEST==='1') {
     const missed=process.env.STAYINN_NO_SHOW_TEST==='1';
-    await test.step(missed?'TC-US08-03 Settle a missed arrival':'TC-US08-01 Check in two rooms together and refresh both roles',async()=>{
+    await test.step(commission?'TC-US09-02 Change commission between booking and date move':
+      missed?'TC-US08-03 Settle a missed arrival':'TC-US08-01 Check in two rooms together and refresh both roles',async()=>{
       const guest=await browser.newPage({baseURL:'https://localhost:8444'});
       const hotel=page.url().split('/').pop()!;
       const cities=await (await visitor.get('/api/v1/cities?search='+encodeURIComponent(city))).json();
       const local=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kolkata'}).format(new Date());
       const departing=process.env.STAYINN_DEPARTURE_TEST==='1';
-      const params=new URLSearchParams({cityId:cities.items[0].id,checkIn:local,
-        checkOut:new Date(Date.parse(local)+(departing||missed?3:1)*86400000).toISOString().slice(0,10)});
+      const date=(days:number)=>new Date(Date.parse(local)+days*86400000).toISOString().slice(0,10);
+      const params=new URLSearchParams({cityId:cities.items[0].id,checkIn:commission?date(14):local,
+        checkOut:date(commission?15:departing||missed?3:1)});
       params.append('room','2,0');
       params.append('room','1,0');
       await guest.goto('/hotels/'+hotel+'?'+params);
@@ -189,6 +192,95 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
       await guest.getByRole('dialog').getByLabel('I accept').check();
       await button(guest,'Confirm booking').click();
       await expect(guest.getByRole('heading',{name:'Booking confirmed'})).toBeVisible();
+      if(commission){
+        const api='/api/v1/hotels/'+hotel+'/commission';
+        expect((await visitor.get(api)).status()).toBe(401);
+        expect((await guest.request.get(api)).status()).toBe(403);
+        expect((await page.request.get(api)).status()).toBe(403);
+        await expect(page.locator('hotel-commission')).toHaveCount(0);
+        const rate=admin.getByLabel('New commission (%)');
+        await expect(rate).toHaveValue('15.00');
+        await rate.fill('100.01');
+        await expect(button(admin,'Save commission')).toBeDisabled();
+        await rate.fill('12.75');
+        await button(admin,'Save commission').click();
+        await expect(admin.getByText('Commission updated for new bookings.')).toBeVisible();
+        await admin.reload();
+        await expect(rate).toHaveValue('12.75');
+        await admin.getByText('Commission history (1)').click();
+        await expect(admin.locator('hotel-commission li')).toContainText('15.00% → 12.75%');
+        await fits(admin);
+        expect(await mail('StayInn hotel commission changed')).toContain(name);
+
+        await button(guest,'Change dates').click();
+        const move=guest.getByRole('dialog',{name:'Change dates'});
+        await move.getByLabel('New check-in').fill(date(21));
+        await button(guest,'Review change').click();
+        await move.getByLabel('I accept the new dates and price').check();
+        await button(guest,'Confirm date change').click();
+        await expect(guest.getByText(/Dates changed. This stay/)).toBeVisible();
+        await guest.goto('/hotels/'+hotel+'?'+params);
+        await button(guest,'Select Suite for room 1').click();
+        await expect(button(guest,'Remove Suite for room 1')).toBeVisible();
+        await button(guest,'Select Suite for room 2').click();
+        await button(guest,'Continue to review').click();
+        await button(guest,'Continue to checkout').click();
+        await guest.getByRole('dialog').getByLabel('I accept').check();
+        await button(guest,'Confirm booking').click();
+        await expect(guest.getByRole('heading',{name:'Booking confirmed'})).toBeVisible();
+
+        // Verify persisted facts in the isolated fixture without exposing settlement data to a Guest.
+        const facts=execFileSync('docker',['exec','-i','stayinn-catalog-db-1','sh','-c',
+          'exec psql -X -U "$POSTGRES_USER" -d stayinn -Atq -v ON_ERROR_STOP=1 -v hotel="$1"','--',hotel],
+          {encoding:'utf8',input:`
+            select arrival,commission_rate,commission=round(retained_net*commission_rate/100,2),
+              payout=retained_net-commission from booked_stay where hotel_id=:'hotel' order by arrival;
+            select count(*) from notification_event e join inbox_message m on m.event_id=e.id
+              join hotel h on h.owner_id=m.recipient and h.id=e.target_id
+              where h.id=:'hotel' and e.event_type='COMMISSION_CHANGED';
+          `});
+        expect(facts.trim().split(/\r?\n/)).toEqual([date(14)+'|12.75|t|t',date(21)+'|15.00|t|t','1']);
+        if(process.env.STAYINN_REPORT_TEST==='1') await test.step('TC-US09-03 Filter platform reports for both arrivals',async()=>{
+          const errors:string[]=[];
+          admin.on('pageerror',error=>errors.push(error.message));
+          await admin.getByRole('link',{name:'Reports',exact:true}).click();
+          await expect(admin.getByRole('heading',{name:'Platform reports'})).toBeVisible();
+          const filters=admin.getByRole('form',{name:'Report filters'});
+          await filters.getByLabel('From',{exact:true}).fill(date(14));
+          await filters.getByLabel('Through',{exact:true}).fill(date(21));
+          await filters.getByRole('combobox',{name:'City'}).selectOption(cities.items[0].id);
+          await filters.getByRole('combobox',{name:'Hotel'}).selectOption(hotel);
+          await button(admin,'Apply filters').click();
+          await expect(admin.locator('.period')).toContainText(name);
+          await expect(admin.locator('dl')).toContainText('0 of 40 room-nights');
+          await expect(admin.locator('dl')).toContainText('0 of 2 confirmed');
+          await expect(admin.locator('dl')).toContainText('N/A');
+          await expect(admin.locator('table tbody').nth(0).locator('tr')).toHaveCount(8);
+          await expect(admin.locator('table tbody').nth(1).locator('tr')).toHaveCount(2);
+          await expect(admin.locator('table tbody').nth(2)).toContainText(city);
+          await expect(admin.locator('report-chart canvas')).toHaveCount(4);
+          await fits(admin);
+          const series=admin.locator('report-chart').first().getByRole('button',{name,exact:true});
+          await series.focus();
+          await series.press('Enter');
+          await expect(series).toHaveAttribute('aria-pressed','false');
+          await series.press('Space');
+          await expect(series).toHaveAttribute('aria-pressed','true');
+          await filters.getByLabel('Through',{exact:true}).fill(date(14));
+          await button(admin,'Apply filters').click();
+          await expect(admin.locator('dl')).toContainText('0 of 1 confirmed');
+          await expect(admin.locator('table tbody').nth(0).locator('tr')).toHaveCount(1);
+          await expect(admin.locator('table tbody').nth(1)).toContainText(date(14));
+          for(const client of [page,guest]){
+            await client.goto('/admin/reports');
+            await expect(client).toHaveURL(/\/profile$/);
+            expect((await client.request.get('/api/v1/reports/summary?start='+date(14)+'&end='+date(22))).status()).toBe(403);
+          }
+          expect(errors).toEqual([]);
+        });
+        await guest.close();
+        return;
+      }
       await page.getByRole('link',{name:'Front desk',exact:true}).click();
       await expect(page.getByText('Arrival Guest',{exact:true})).toBeVisible();
       await fits(page);

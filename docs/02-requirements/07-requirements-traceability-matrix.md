@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.19 |
+| Version | 1.21 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -156,6 +156,14 @@ BR-NSH-01 and FR-NSH-01 link the [sweep](../../backend/src/main/java/com/stayinn
 
 BR-REV-01/02 and BR-SRC-04 connect [publication](../../backend/src/main/java/com/stayinn/review/Reviews.java) and [V23](../../backend/src/main/resources/db/migration/V23__verified_reviews.sql) to API-REV-01/02, API-BKG-02/03 and API-SRC-01/02. [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) covers AC-REV-01/02 in verifiedReviewRejectsIncompleteStays and verifiedReviewOwnershipAndContent. For AC-REV-01/03 see verifiedReviewRaceAndPublicRating and verifiedReviewConcurrentPages. See [trip form tests](../../frontend/src/app/features/booking/trips.spec.ts), [TC-US09-01](../../frontend/e2e/reviews.spec.ts) and [execution evidence](../06-implementation/01-implementation-status.md).
 
+### US09-02 Hotel commission
+
+BR-COM-01 to 03, FR-COM-01/02 and UC-16 link API-COM-01/02 to [Commissions](../../backend/src/main/java/com/stayinn/commission/Commissions.java), [V24](../../backend/src/main/resources/db/migration/V24__commission_history.sql) and the [Admin editor](../../frontend/src/app/features/hotel/commission.ts). In [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java), commissionAccessHistoryAndDelivery, commissionConcurrentEditorsAndRollback and commissionBookingRaceAndBoundaryRates cover AC-COM-02 and the commission event in AC-NTF-01/02. For AC-COM-01/02 see commissionSnapshotAcrossMoveAndNewBooking and bookingConcurrentReplayZeroAndCommission. For AC-RPT-05 settlement facts see commissionEarlyRefundAndRetention and onlineRetryAndPrepaidCancellation. US09-03 verifies report projections. See [editor tests](../../frontend/src/app/features/hotel/commission.spec.ts), [TC-US09-02](../../frontend/e2e/hotel.spec.ts) and [execution evidence](../06-implementation/01-implementation-status.md).
+
+### US09-03 Platform reports
+
+BR-RPT-01 through 03 and BR-COM-01 through 03 link [V25](../../backend/src/main/resources/db/migration/V25__reporting_facts.sql), [Operations](../../backend/src/main/java/com/stayinn/reporting/Operations.java) and [CityAccounts](../../backend/src/main/java/com/stayinn/reporting/CityAccounts.java) to API-RPT-01 through 04. In [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java), see reportAuthorizationAndFilters for AC-RPT-01, reportCapacityAndWeightedTotals and reportRecognizesConsumedNightsAndRounding for AC-RPT-02, reportArrivalCohorts for AC-RPT-03, bookingUnpaidWeekendNoShow and bookingCancellationTimeBoundaries for AC-RPT-04, and commissionEarlyRefundAndRetention and onlineRetryAndPrepaidCancellation for AC-RPT-05. See the [dashboard tests](../../frontend/src/app/features/reports/reports.spec.ts), [TC-US09-03](../../frontend/e2e/hotel.spec.ts) and [verification record](../06-implementation/01-implementation-status.md).
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -181,3 +189,5 @@ BR-REV-01/02 and BR-SRC-04 connect [publication](../../backend/src/main/java/com
 | 1.17 | 2026-12-30 | Harish R | Trace whole-stay checkout, settlement and overdue occupancy. |
 | 1.18 | 2026-12-30 | Harish R | Trace no-show processing, races and payment collection. |
 | 1.19 | 2026-12-30 | Harish R | Trace review eligibility, publication, privacy and discovery ratings. |
+| 1.20 | 2026-12-30 | Harish R | Trace commission controls, audit, Partner deliveries and settlement snapshots. |
+| 1.21 | 2026-12-31 | Harish R | Trace platform reporting, historical metrics and city reconciliation. |
