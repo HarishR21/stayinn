@@ -105,6 +105,7 @@ public class Arrivals {
             insert into desk_receipt(id,booking_id,amount,method,reference,actor_id,received_at)
             values (?,?,?,?,?,?,?)
             """).params(receipt,id,stay.due,payment.method.name(),payment.reference,actor,Timestamp.from(now)).update();
+        history.guestMessage(id,"PAYMENT_SUCCESS","Payment received","The hotel recorded your payment of INR "+stay.due.toPlainString()+".");
         return receipt;
     }
 }

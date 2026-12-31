@@ -44,6 +44,7 @@ test('TC-US03-01 Partner correction, independent approval and fresh sign-in',asy
   await page.getByLabel('Verification code',{exact:true}).fill((await mail('Verify your StayInn email')).match(/\b\d{6}\b/)![0]);
   await button(page,'Verify and create account').click();
   await expect(page.getByText('Awaiting approval')).toBeVisible();
+  await expect(page.getByRole('button',{name:/Notifications,/})).toHaveCount(0);
   await page.goto('/partner/hotels');
   await expect(page).toHaveURL('/partner/application');
   await expect(page.getByText('Lake View')).toBeVisible();
@@ -89,5 +90,30 @@ test('TC-US03-01 Partner correction, independent approval and fresh sign-in',asy
   await fits(page);
   for (const outcome of ['submitted','rejected','resubmitted','approved'])
     await mail('Partner application '+outcome);
+  await test.step('TC-US10-01 retained Partner inbox and separate Admin access',async()=>{
+    const bell=page.getByRole('button',{name:'Notifications, 4 unread'});
+    await expect(bell).toBeVisible({timeout:45000});
+    await bell.click();
+    await page.keyboard.press('Escape');
+    await expect(bell).toBeFocused();
+    await bell.click();
+    await page.getByRole('link',{name:'View all notifications'}).click();
+    await expect(page.locator('article')).toHaveCount(4);
+    await fits(page);
+    const approved=page.locator('article').filter({hasText:'application approved'});
+    await approved.getByRole('button',{name:'Mark as read'}).click();
+    await expect(page.getByText('3 unread',{exact:true})).toBeVisible();
+    await button(page,'Mark all as read').click();
+    await expect(page.getByText('0 unread',{exact:true})).toBeVisible();
+    await page.reload();
+    await expect(page.locator('article')).toHaveCount(4);
+    await expect(page.getByText('0 unread',{exact:true})).toBeVisible();
+    await approved.getByRole('link').click();
+    await expect(page).toHaveURL('/partner/hotels');
+    await admin.goto('/notifications');
+    await expect(admin.locator('article').filter({hasText:'application resubmitted'}).first()).toBeVisible();
+    await expect(admin.locator('article').filter({hasText:'application approved'})).toHaveCount(0);
+    await fits(admin);
+  });
   await admin.close();
 });

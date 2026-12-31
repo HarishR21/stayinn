@@ -1419,6 +1419,7 @@ class HotelTests {
     @Test void departureManualReceiptAndOwnership() throws Exception {
         var id=deskArrival(3);
         assertMessages(id,"BOOKING_CHECKED_IN",buyer);
+        assertMessages(id,"PAYMENT_SUCCESS",buyer);
         atDesk(arrival.plusDays(1),11,0,0);
         var path="bookings/"+id+"/check-out";
         var url=root+path+"-preview?hotelId="+property;
@@ -1455,6 +1456,7 @@ class HotelTests {
         assertEquals(time.instant(),trip.checkedOutAt());
         assertEquals(1,count("select count(*) from desk_refund where booking_id=?",id));
         assertMessages(id,"BOOKING_CHECKED_OUT",buyer);
+        assertMessages(id,"REFUND_COMPLETED",buyer);
         assertEquals(0,count("select count(*) from payment_refund r join payment_receipt p using(payment_id) where booking_id=?",id));
         assertEquals(owner,db.sql("select actor_id from booking_history where booking_id=? and next_state='CHECKED_OUT'")
             .param(id).query(UUID.class).single());
@@ -2249,6 +2251,7 @@ class HotelTests {
             assertSettlement(id,"15.00/0.00/0.00/0.00");
             reserve(customer,key,body).andExpect(status().isCreated()).andExpect(jsonPath("$.amountDue").value("0.00"));
             assertEquals(1,count("select count(*) from booking_payment where amount=0 and outcome='SUCCESS' and booking_id=?",id));
+            assertMessages(id,"PAYMENT_SUCCESS",buyer);
             assertMessages(id,"BOOKING_CONFIRMED",buyer,owner);
             assertEquals(1,count("select count(*) from coupon_use where booking_id=?",id));
             assertEquals(1,count("select count(*) from booking_history where booking_id=?",id));

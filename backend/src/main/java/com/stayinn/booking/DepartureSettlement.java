@@ -14,6 +14,7 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 @RequiredArgsConstructor
 public class DepartureSettlement {
+    private final BookingHistory history;
     private final JdbcClient db;
     private final Arrivals arrivals;
     private final Refunds refunds;
@@ -87,6 +88,7 @@ public class DepartureSettlement {
             db.sql("""
                 insert into desk_refund(booking_id,method,amount,reference,actor_id,paid_at) values(?,?,?,?,?,?)
                 """).params(id,manual.method().name(),amount,manual.reference(),actor,Timestamp.from(now)).update();
+            history.guestMessage(id,"REFUND_COMPLETED","Refund completed","The hotel returned INR "+amount.toPlainString()+".");
         } else {
             if(manual!=null) throw new AuthFailure(400,"VALIDATION_FAILED");
             for(var portion:context.online.allocate(amount))

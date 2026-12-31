@@ -15,11 +15,15 @@ class BookingHistory {
     private final JdbcClient db;
     private final Outbox outbox;
 
-    void deskNotification(UUID booking,boolean arrival) {
+    void guestMessage(UUID booking,String type,String subject,String body) {
         UUID guest=db.sql("select guest_id from booking where id=?").param(booking).query(UUID.class).single();
+        outbox.enqueue(type,booking,subject,body,List.of(guest));
+    }
+
+    void deskNotification(UUID booking,boolean arrival) {
         String action=arrival?"Check-in":"Checkout";
-        outbox.enqueue(arrival?"BOOKING_CHECKED_IN":"BOOKING_CHECKED_OUT",booking,
-            action+" complete",action+" is complete. View your stay in My Trips.",List.of(guest));
+        guestMessage(booking,arrival?"BOOKING_CHECKED_IN":"BOOKING_CHECKED_OUT",
+            action+" complete",action+" is complete. View your stay in My Trips.");
     }
 
     @EventListener

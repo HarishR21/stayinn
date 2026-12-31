@@ -20,6 +20,7 @@ public class BookingService {
     private final RazorpaySettings settings;
     private final BookingLocks locks;
     private final BookingInventory inventory;
+    private final BookingHistory history;
     private final CouponService coupons;
     private final StayOptions options;
     private final JdbcClient db;
@@ -85,6 +86,8 @@ public class BookingService {
                 amounts.net().subtract(commission),amounts.total()).update();
         inventory.sell(id,reference,input,quote,types,hotel.zone(),deadline);
         amounts.recordZero(db,id,now);
+        if(amounts.total().signum()==0)
+            history.guestMessage(id,"PAYMENT_SUCCESS","No payment due","Your total for "+reference+" is INR 0.00.");
         events.publishEvent(new Changed(id,guest,hotel.ownerId(),reference,1,null,state,input.method().name(),now));
         return id;
     }
