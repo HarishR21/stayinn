@@ -10,7 +10,7 @@ services:
       minio:
         condition: service_healthy
     environment:
-      PUBLIC_ORIGIN: https://localhost:8445
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-https://localhost:8445}
       TEST_ADMIN_PASSWORD: ""
       STAYINN_DEMO_ENABLED: "true"
       STAYINN_DEMO_PASSWORD: ${STAYINN_DEMO_PASSWORD:?Supply the demo password in the root .env}

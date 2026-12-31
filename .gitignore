@@ -1,5 +1,6 @@
 **/.env*
-!infrastructure/.env.example
+!/.env.example
+/infrastructure/certs/
 *.pem
 *.crt
 *.key
