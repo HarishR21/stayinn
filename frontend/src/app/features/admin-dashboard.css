@@ -9,7 +9,7 @@ button{background:var(--action);color:white;cursor:pointer;padding:.72rem 1.1rem
 .refresh,p,time{font-size:.9rem;color:var(--muted)}
 .metrics,.pair{display:grid;gap:1rem;margin-top:1rem;grid-template-columns:repeat(2,minmax(0,1fr))}
 .metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}
-.metrics a,section,report-chart{min-width:0;background:white;border:1px solid var(--line);border-radius:1.1rem;padding:1.25rem;box-shadow:0 4px 12px #12294905}
+.metrics a,section{min-width:0;background:white;border:1px solid var(--line);border-radius:1.1rem;padding:1.25rem;box-shadow:0 4px 12px #12294905}
 .metrics a{font-weight:600;font-size:.86rem;color:var(--muted)}
 .metrics a:last-child{background:#103965;color:#deedff}
 .metrics a:last-child strong{color:white}
@@ -18,3 +18,4 @@ section{display:flex;flex-direction:column}
 section p{border-top:1px solid var(--line);padding:.72rem 0;color:var(--ink)}
 section a{color:var(--action);font-size:.9rem;font-weight:650;margin-top:auto;padding-top:.85rem}
 @media(max-width:740px){.pair{grid-template-columns:minmax(0,1fr)}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics a{padding:.9rem}}
+report-chart{background:white;min-width:0;border-radius:1rem}

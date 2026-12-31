@@ -107,7 +107,7 @@
     }
     <div class="actions">
       <button matButton="outlined" [disabled]="busy()" (click)="dialog.close();active.set(null)">Close</button>
-      <button matButton="filled" [disabled]="busy() || !!problem() || (row.eligible && !choices().length) || (row.due!=='0.00' && !received)"
+      <button matButton="filled" [disabled]="busy() || invalidNames() || !!problem() || (row.eligible && !choices().length) || (row.due!=='0.00' && !received)"
         (click)="confirm(row,dialog)">{{row.eligible?'Confirm check-in':'Confirm payment'}}</button>
     </div>
   }

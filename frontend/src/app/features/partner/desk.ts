@@ -46,6 +46,7 @@ export default class Desk {
   people(r:RoomChoice){
     return (this.names[r.commitmentId!]??'').split(/\r?\n/).map(n=>n.trim()).filter(Boolean);
   }
+  invalidNames(){ return this.choices().some(r=>this.invalid(r)); }
   invalid(r:RoomChoice){
     const names=this.people(r);
     return names.length>(r.adults??0)+(r.children??0) || names.some(n=>n.length>100 || /[\u0000-\u001f\u007f]/.test(n));
@@ -128,7 +129,7 @@ export default class Desk {
   }
 
   async confirm(stay:DeskStay,dialog:HTMLDialogElement) {
-    if(this.busy() || this.choices().some(r=>this.invalid(r)) || this.problem() || (stay.eligible && !this.choices().length)
+    if(this.busy() || this.invalidNames() || this.problem() || (stay.eligible && !this.choices().length)
       || (stay.due!=='0.00' && !this.received)) return;
     const token=++this.revision;
     this.busy.set(true);

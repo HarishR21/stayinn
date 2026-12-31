@@ -33,7 +33,7 @@ export interface Selection { type:CalendarRow; night:CalendarNight }
                       <span [class.override]="night.overridden">{{night.overridden?'Override':'Base rate'}}</span>
                     } @else {
                     <strong>{{night.soldOut?'Sold out':night.free+' free'}}</strong>
-                    <span>{{night.sold}} sold · {{night.held}} held</span>
+                    <span>{{night.sold}} reserved · {{night.held}} held</span>
                     <span>{{night.blocked}} blocked</span>
                     <span>₹{{night.price}}</span>
                     @if (night.overridden) { <strong class="override">Override</strong> }
@@ -57,7 +57,7 @@ export interface Selection { type:CalendarRow; night:CalendarNight }
           <div><dt>Blocked</dt><dd>{{n.blocked}}</dd></div>
           <div><dt>Sellable</dt><dd>{{n.sellable}}</dd></div>
           <div><dt>Held</dt><dd>{{n.held}}</dd></div>
-          <div><dt>Sold</dt><dd>{{n.sold}}</dd></div>
+          <div><dt>Reserved</dt><dd>{{n.sold}}</dd></div>
           <div><dt>Free</dt><dd>{{n.free}}</dd></div>
         </dl>
       </section>

@@ -21,6 +21,7 @@ export class Occupancy {
   readonly statuses=Object.keys(this.labels);
   readonly rooms=signal<OccupancyRoom[]>([]);
   readonly types=computed(()=>[...new Set(this.rooms().map(r=>r.typeName))]);
+  readonly occupied=computed(()=>this.rooms().filter(r=>r.bookingId).length);
   readonly selected=signal<OccupancyRoom|null>(null);
   readonly busy=signal(false);
   readonly error=signal(false);

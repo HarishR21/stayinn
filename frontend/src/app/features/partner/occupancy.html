@@ -16,7 +16,10 @@
 @if(busy()){<p role="status">Loading rooms…</p>}
 @else if(error()){<p role="alert">Unable to load rooms. Refresh to try again.</p>}
 @else {
-  <p role="status">{{filtered().length}} of {{rooms().length}} rooms</p>
+  <div class="toolbar">
+    <p role="status">{{filtered().length}} of {{rooms().length}} rooms</p>
+    <strong>{{occupied()}} occupied across the hotel</strong>
+  </div>
   <div class="cards" [class.list]="list">
     @for(room of filtered();track room.roomId){
       <button [attr.data-state]="room.status" (click)="selected.set(room);detail.showModal()">
