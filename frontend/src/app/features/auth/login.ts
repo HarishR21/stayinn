@@ -98,7 +98,7 @@ export default class Login {
       this.api.csrf().subscribe({error:()=>{}});
       this.access.startSession(session);
       const home=session.role==='GUEST' ? '/' : session.role==='PARTNER'
-        ? (session.status==='ACTIVE' ? '/partner/dashboard?start=1' : '/partner/application') : '/profile';
+        ? (session.status==='ACTIVE' ? '/partner/dashboard?start=1' : '/partner/application') : '/admin/dashboard';
       const review=resumeUrl(this.router,this.stay,session.role==='GUEST' && session.status==='ACTIVE');
       await this.router.navigateByUrl(review??home,{replaceUrl:true});
     } catch (e:any) {

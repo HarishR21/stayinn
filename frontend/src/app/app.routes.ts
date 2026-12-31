@@ -3,6 +3,7 @@ import { adminGuard, applicantGuard, partnerGuard, guestGuard, visitorGuard, tri
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
+  { path:'admin/dashboard', canActivate:[adminGuard], title:'Admin dashboard | StayInn', loadComponent:()=>import('./features/admin-dashboard') },
   { path:'admin/jobs', canMatch:[privateJobsGuard], title:'Scheduled jobs | StayInn', loadComponent:()=>import('./features/jobs/jobs') },
   { path:'notifications', canActivate:[guestGuard], title:'Notifications | StayInn', loadComponent:()=>import('./features/notifications/notifications') },
   { path:'my-trips/:id', canActivate:[tripsGuard], title:'Booking details | StayInn', loadComponent:()=>import('./features/booking/detail') },

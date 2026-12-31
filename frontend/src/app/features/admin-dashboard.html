@@ -1,0 +1,57 @@
+<header>
+  <div><small>Administration</small><h1>Dashboard</h1></div>
+  <div class="refresh">@if(updated()){Updated {{updated() | date:'shortTime'}}}
+    <button (click)="load()" [disabled]="busy()">{{busy()?'Updating…':'Refresh'}}</button>
+  </div>
+</header>
+@let r=report();
+@if(!busy() && (!r || partners()==null || properties()==null)){
+  <p role="alert">Some figures are unavailable. Refresh to try again.</p>
+}
+<div class="metrics">
+  <a routerLink="/admin/accounts" [queryParams]="{role:'PARTNER',status:'ACTIVE'}">Active partners<strong>{{partners()??'—'}}</strong></a>
+  <a routerLink="/admin/hotels" [queryParams]="{status:'APPROVED'}">Approved hotels<strong>{{properties()??'—'}}</strong></a>
+  <a routerLink="/admin/reports">Occupancy · 30 days<strong>{{r?.metrics?.occupancy==null?'—':r?.metrics?.occupancy+'%'}}</strong></a>
+  <a routerLink="/admin/reports">Room revenue · 30 days<strong>{{r?.amounts?.revenue | rupees}}</strong></a>
+</div>
+<h2>Awaiting review</h2>
+@let q=approvals.data();
+<div class="pair">
+  <section>
+    <h3>Partner applications <b>{{q?.applications?.totalElements??'—'}}</b></h3>
+    @for(item of q?.applications?.items?.slice(0,3);track item.application?.applicationId){
+      <p>{{item.application?.businessName}} <time>{{item.application?.submittedAt | date:'d MMM'}}</time></p>
+    } @empty {<p>{{!q?'Loading…':q.applications?'No pending applications.':'Applications unavailable.'}}</p>}
+    <a routerLink="/admin/partner-applications">Review applications →</a>
+  </section>
+  <section>
+    <h3>Hotel submissions <b>{{q?.hotels?.totalElements??'—'}}</b></h3>
+    @for(hotel of q?.hotels?.items?.slice(0,3);track hotel.id){
+      <p>{{hotel.name}} · {{hotel.city}} <time>{{hotel.submittedAt | date:'d MMM'}}</time></p>
+    } @empty {<p>{{!q?'Loading…':q.hotels?'No pending hotels.':'Submissions unavailable.'}}</p>}
+    <a routerLink="/admin/hotel-submissions">Review properties →</a>
+  </section>
+</div>
+<h2>Platform performance</h2>
+<p>{{start | stayDate}} – {{through | stayDate}} · All hotels</p>
+<div class="pair">
+  @if(r?.details?.hotelDays?.length){
+    <report-chart view="revenue" title="Occupied room revenue" [rows]="r!.details!"/>
+    <report-chart view="occupancy" title="Daily occupancy" [rows]="r!.details!"/>
+  } @else if(r){ <p>No hotel activity in this period.</p> }
+</div>
+<div class="pair">
+  <section>
+    <h3>Scheduled arrivals</h3>
+    <p>Confirmed {{r?.rates?.confirmed??'—'}}</p>
+    <p>Cancellations {{r?.rates?.cancelled??'—'}}</p>
+    <p>No-shows {{r?.rates?.missed??'—'}}</p>
+    <a routerLink="/admin/reports">Open platform reports →</a>
+  </section>
+  <section>
+    <h3>Recent notifications <b>{{inbox.count()}} unread</b></h3>
+    @for(n of inbox.latest()?.items?.slice(0,3);track n.id){<p>{{n.subject}}</p>}
+    @empty {<p>{{inbox.error() || (inbox.latest()?'No recent updates.':'Loading…')}}</p>}
+    <a routerLink="/notifications">Open notifications →</a>
+  </section>
+</div>

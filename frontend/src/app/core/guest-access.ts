@@ -124,5 +124,5 @@ export async function adminGuard() {
 export function visitorGuard() {
   const router = inject(Router);
   const access = inject(GuestAccess);
-  return access.refresh().then(active => !active || router.parseUrl(access.session()?.role==='GUEST' ? '/' : '/profile'));
+  return access.refresh().then(active => !active || router.parseUrl(access.session()?.role==='GUEST' ? '/' : access.session()?.role==='ADMIN' ? '/admin/dashboard' : '/profile'));
 }
