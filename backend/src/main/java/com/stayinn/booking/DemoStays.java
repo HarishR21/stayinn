@@ -134,6 +134,8 @@ final class DemoStays {
             if(p.suite<0 && p.n%9==0) rooms.stream().filter(a->a.hotel.equals(r.hotel) && !a.id.equals(r.id) && free(a.id,dates))
                 .findFirst().ifPresent(chosen::add);
             var row=price(p,guest,chosen,dates);
+            // Keep the last Suite available to real guests. Only the generator skips this slot.
+            if(p.suite==3) busy.add(new Slot(r.id,p.departure));
             if(!Set.of("EXPIRED","CANCELLED").contains(p.state)) {
                 for(var date:dates) {
                     if(p.state.equals("NO_SHOW") && !date.equals(p.arrival)) break;
