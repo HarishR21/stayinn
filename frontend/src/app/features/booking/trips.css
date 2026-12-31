@@ -46,3 +46,13 @@ fieldset label:has(input:checked) { color:var(--action); background:var(--wash);
 .empty { background:white; box-shadow:var(--shadow); overflow:hidden; padding:0 1rem 2rem; }
 .empty::before { content:''; display:block; height:10rem; background:url('/home-stay.jpg') center 55% / cover; margin:0 -1rem 1.75rem; }
 .empty p { margin:.8rem auto; color:var(--muted); max-width:45ch; }
+.trip{display:grid;grid-template-columns:minmax(10rem,28%) minmax(0,1fr);padding:0;overflow:hidden}
+.trip .summary{padding:1.35rem}
+.trip .cover{position:relative;display:grid;place-items:center;background:linear-gradient(140deg,#0c3260,#096abb);color:white;font:700 1.3rem var(--heading)}
+.trip .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.trip .badge{letter-spacing:0;font-size:.88rem}
+.trip .ready{color:#085f45;background:#ddf7ed}
+.trip .waiting{color:#79430b;background:#fff1cc}
+.trip h2{margin-top:.35rem}
+.trip .facts{margin-bottom:.6rem}
+@media(max-width:640px){.trip{grid-template-columns:minmax(0,1fr)}.trip .cover{height:10rem}.trip .cover:not(:has(img:not([hidden]))){height:4rem}.trip a{width:100%;text-align:center}.trip .summary{padding:1rem}}

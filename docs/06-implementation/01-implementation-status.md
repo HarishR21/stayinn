@@ -400,3 +400,5 @@ GU-06 - Distinguish selected rooms and display price changes in guest language.
 GU-07 - Offer explicit payment choices and show the ten-minute deadline for online payment.
 
 GU-08 - Show a clear booking reference, deadline and payment recovery guidance.
+
+GU-09 - Use property images, readable stay dates and context-specific actions and empty states.
