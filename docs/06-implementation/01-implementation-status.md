@@ -27,7 +27,7 @@ Updated 2026-12-31 | Planning baseline v1.0 approved | Application delivery due 
 
 ## Implementation queue
 
-**Next** Harish R merges feature/ep10-inbox-and-scheduled-work into development and creates a fresh branch from the result for US01-02 Verified deployment. See SES-050.
+**Next** Complete the UI enhancement on enhance from development 83441df before US01-02. See DEC-276.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -58,7 +58,7 @@ Updated 2026-12-31 | Planning baseline v1.0 approved | Application delivery due 
 | US09-03 | Done | V25, API-RPT-01 to 04, Admin dashboard and combined EP-09 verification passed. See SES-048. |
 | US10-01 | Done | API-NTF-01 to 03, AC-NTF-01 to 04 and TC-US10-01 verified locally. See SES-049. |
 | US10-02 | Done | API-JOB-01, AC-JOB-01 to 03 and AC-NFR-06/07 verified locally. See SES-050. |
-| US01-02 | Next after EP-10 merge | Resume from updated development. OQ-02 and TC-US01-02 remain open. |
+| US01-02 | After UI enhancement | Resume from updated development. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
 **Schedule risk RSK-01** is high. Three unverified stories remain against the 31 December evening deadline, including US01-02. Report any forecast miss immediately. Complete each outcome before moving on.
@@ -339,3 +339,7 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - backend/mvnw.cmd -B -o -ntp clean verify "-Djacoco.append=false" passed 203/203, including 112 HotelTests. scripts/Measure-BackendCoverage.ps1 measured 3403/3520 overall (96.68%) and 3001/3078 business lines (97.50%). npm.cmd run api:generate and api:check passed. VITEST_MAX_WORKERS=1 npm.cmd test -- --watch=false --coverage passed 132/132 with 3214/3388 business lines (94.86%) and 100% lines in features/jobs.
 - Compose production build, five healthy local services and four HTTPS routes via infrastructure/deploy.ps1 -SmokeOnly passed. With STAYINN_RESTART_CHECK=1, npx.cmd playwright test e2e --workers=1 passed eight enabled cases with nine gated skips. TC-US10-02 in administration.spec.ts verified Guest exclusion, seven controls at 360/768/1440 px, keyboard execution and the returned run ID. Partner and registration journeys repeated TC-US10-01.
 - The isolated npx.cmd playwright test e2e/hotel.spec.ts e2e/reviews.spec.ts -g TC-US0[39]-0[13] --workers=1 passed 2/2 with hotel, commission, reports, review and review restart flags. Confirmed notification links, booking, commission, reports and review persistence. Stopped stayinn-catalog and preserved volumes. Deployment and hosted checks remain open.
+
+## UI enhancement · Harish R · 2026-12-31
+
+UI-01 baseline on enhance at 83441df. Chromium at 360, 768 and 1440 px covered home, login, registration, search, trips, hotels and accounts with synthetic sessions and empty responses. Admin header heights were 205, 151 and 98 px. Guest and Partner links wrapped at 360 px. Search placed occupancy after submit. The local public city catalog is empty. Hide shortcuts without destinations and avoid invented inventory. Keep stayinn-image-list.md and frontend/public/test/ untracked.
