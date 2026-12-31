@@ -392,3 +392,5 @@ GU-02 - Group decimal prices without rounding and expose the public hotel cover 
 GU-03 - Use the signed-in guest profile and first upcoming booking with independent fallbacks.
 
 GU-04 - Emphasize full stay totals, ratings and photos with accessible mobile price actions.
+
+GU-05 - Show arrival times and a direct path to room selection alongside gallery and hotel details.

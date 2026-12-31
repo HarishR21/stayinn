@@ -1,20 +1,25 @@
 <a class="back" [routerLink]="search['cityId']?'/search':'/'" [queryParams]="search">{{search['cityId']?'← Back to results':'← Find hotels'}}</a>
 @if(error()) {
   <p role="alert">{{error()}}</p>
-  <button (click)="retry.next()">Retry hotel</button>
+  <button (click)="retry.next()">Try again</button>
 } @else if(hotel(); as data) {
   <header>
     <span class="badge">{{data.reviewCount?data.rating+' / 5 · '+data.reviewCount+(data.reviewCount===1?' review':' reviews'):'New'}}</span>
     <h1>{{data.profile?.name}}</h1>
     <p>{{data.profile?.address}}, {{data.profile?.city}}, {{data.profile?.state}} {{data.profile?.pin}}</p>
   </header>
+  <div class="highlights">
+    <span>Check-in from <strong>{{data.checkInTime}}</strong></span>
+    <span>Check-out by <strong>{{data.checkOutTime}}</strong></span>
+    <button (click)="rooms.focus()">Choose rooms ↓</button>
+  </div>
   <div class="layout">
     <div>
       <stay-gallery [images]="covers()" [label]="data.profile?.name??'Hotel'"/>
       <nav aria-label="Hotel sections">
         <button (click)="overview.focus()">Overview</button>
-        <button (click)="policies.focus()">Policies</button>
         <button (click)="rooms.focus()">Rooms</button>
+        <button (click)="policies.focus()">Policies</button>
         <button (click)="reviews.focus()">Reviews</button>
       </nav>
       <section #overview tabindex="-1">
@@ -28,7 +33,7 @@
         <div class="times">
           <div>Check-in<strong>{{data.checkInTime}}</strong></div>
           <div>Check-out<strong>{{data.checkOutTime}}</strong></div>
-          <div>Hotel time zone<strong>{{data.profile?.zone}}</strong></div>
+          <div>Local time zone<strong>{{data.profile?.zone}}</strong></div>
         </div>
         <p>{{data.cancellation}}</p>
       </section>
@@ -43,12 +48,12 @@
         <p role="alert">{{quoteError()}}</p>
         <button (click)="picker.check()">Refresh availability</button>
       } @else if(displayed(); as q){
-        <p>{{q.checkIn}} → {{q.checkOut}}</p>
+        <p>{{q.checkIn | stayDate}} → {{q.checkOut | stayDate}}</p>
         @for(room of q.rooms; track $index; let i=$index){
           <article>
             <h3>Room {{i+1}} · {{room.name}}</h3>
-            <p>{{request?.rooms?.[i]?.adults}} adults · {{request?.rooms?.[i]?.children}} children</p>
-            <strong>₹{{room.totalPrice}}</strong>
+            <p>{{request?.rooms?.[i]?.adults | party:request?.rooms?.[i]?.children}}</p>
+            <strong>{{room.totalPrice | rupees}}</strong>
             <night-breakdown [room]="room"/>
           </article>
         }
@@ -65,21 +70,21 @@
             </div>
             @if(couponError()){<p role="alert">{{couponError()}}</p>}
             @if(applied();as offer){
-              <p role="status">{{offer.code}} applied · ₹{{offer.discount}} off before GST</p>
-              <small>Original total ₹{{quote()?.totalPrice}}. Coupon availability is checked again at booking.</small>
+              <p role="status">{{offer.code}} applied · {{offer.discount | rupees}} off before GST</p>
+              <small>Original total {{quote()?.totalPrice | rupees}}. Coupon availability is checked again at booking.</small>
             }
           </form>
         }
         <div class="total">
-          <h3>Stay total ₹{{q.totalPrice}}</h3>
-          <p>Includes ₹{{q.gst}} GST</p>
+          <h3>Stay total {{q.totalPrice | rupees}}</h3>
+          <p>Includes {{q.gst | rupees}} GST</p>
           <small>Prices may change. No rooms are held.</small>
           @if(previous()){
-            <p role="alert">The price changed. Previous total ₹{{previous()}}. New total ₹{{q.totalPrice}}. Review the nightly amounts.</p>
+            <p role="alert">The price changed. Previous total {{previous() | rupees}}. New total {{q.totalPrice | rupees}}. Review the nightly amounts.</p>
           }
           @if(guest()){
             @if(reviewing()){
-              <p>Quote only. No booking has been created.</p>
+              <p>Check your dates and rooms before checkout. Your booking isn’t confirmed yet.</p>
               <button (click)="review()">Recheck price</button>
               @if(request && !checking()){
                 <stay-checkout [quote]="q" [stay]="request" [coupon]="applied()?.code" (recheck)="review()"/>
@@ -92,15 +97,15 @@
             <button (click)="authenticate('/register')">Register to continue</button>
             @if(authError()){<p role="alert">{{authError()}}</p>}
           } @else {
-            <p>Use a Guest account to continue to review.</p>
+            <p>Sign in with a guest account to book this stay.</p>
           }
         </div>
-      } @else { <p>Select a room type for each room to see the full quote.</p> }
+      } @else { <p>Choose a room for each group of guests to see your total.</p> }
     </aside>
     @if(displayed(); as q){
-      <button class="mobile-total primary" (click)="focusSummary()">₹{{q.totalPrice}} · View stay summary</button>
+      <button class="mobile-total primary" (click)="focusSummary()">{{q.totalPrice | rupees}} · View stay summary</button>
     }
   </div>
 } @else {
-  <p role="status">Loading hotel…</p>
+  <p class="guest-loading" role="status">Loading hotel…</p>
 }

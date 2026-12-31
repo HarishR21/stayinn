@@ -54,3 +54,11 @@ aside h2 { margin-bottom:1rem; }
 .choice dt { color:var(--muted); font-size:.82rem; }
 .choice dd { font-weight:700; }
 .choice .rate { border-top:1px solid var(--line); padding-top:.75rem; }
+.highlights{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1.5rem;margin-bottom:1rem;color:var(--muted);font-size:.94rem}
+.highlights strong{color:var(--ink)}
+.highlights button{margin-left:auto}
+aside.box{border-top:4px solid var(--action);box-shadow:var(--shadow)}
+aside article{padding:.75rem 0}
+aside .total{background:#edf5ff}
+aside .total h3{font-variant-numeric:tabular-nums}
+@media(max-width:600px){.highlights button{width:100%}.mobile-total{z-index:2;box-shadow:0 4px 24px #09224e40}}
