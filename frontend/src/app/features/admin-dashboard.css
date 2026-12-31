@@ -19,3 +19,10 @@ section p{border-top:1px solid var(--line);padding:.72rem 0;color:var(--ink)}
 section a{color:var(--action);font-size:.9rem;font-weight:650;margin-top:auto;padding-top:.85rem}
 @media(max-width:740px){.pair{grid-template-columns:minmax(0,1fr)}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics a{padding:.9rem}}
 report-chart{background:white;min-width:0;border-radius:1rem}
+@media(max-width:540px){
+  .metrics{gap:.6rem}
+  .metrics a:last-child{grid-column:1/-1}
+  .metrics a:nth-child(3){grid-column:1/-1}
+  .metrics a:nth-child(n+3){display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between}
+  .metrics a:nth-child(n+3) strong{margin-top:0}
+}

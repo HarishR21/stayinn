@@ -52,7 +52,7 @@ test('TC-US03-01 Partner correction, independent approval and fresh sign-in',asy
   await expect(page.getByText('Lake View')).toBeVisible();
   await fits(page);
   await signIn(admin,'admin@example.test',process.env.TEST_ADMIN_PASSWORD!);
-  await admin.getByRole('link',{name:'Applications'}).click();
+  await admin.getByRole('link',{name:'Partner applications',exact:true}).click();
   await admin.getByLabel('Search applications').fill(email);
   await button(admin,'Apply filters').click();
   await expect(admin.getByText(email,{exact:false}).first()).toBeVisible();

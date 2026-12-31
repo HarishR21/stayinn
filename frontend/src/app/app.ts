@@ -16,7 +16,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
   providers:[Approvals],
   imports: [Switcher, NgTemplateOutlet, RouterLink, RouterLinkActive, RouterOutlet, NotificationBell],
   templateUrl: './app.html',
-  styleUrl: './app.css',
+  styleUrls: ['./app.css','./workspace.css'],
 })
 export class App {
   protected readonly access = inject(GuestAccess);

@@ -25,7 +25,8 @@ import { NightlyRates } from './rates';
       <h1>Availability & rates</h1>
       <nav class="inventory-tabs" aria-label="Inventory">
         @for(tab of tabs;track tab[0]){
-          <a [routerLink]="['/partner/hotels',id,tab[0]]" [attr.aria-current]="mode===tab[0]?'page':null">{{tab[1]}}</a>
+          <a [routerLink]="['/partner/hotels',id,tab[0]]" [queryParams]="{type:selected()?.type?.id,night:selected()?.night?.date}"
+            [attr.aria-current]="mode===tab[0]?'page':null">{{tab[1]}}</a>
         }
       </nav>
       @if(mode==='rates'){<p>Choose a room type and night to review or change nightly pricing.</p>}
@@ -76,7 +77,8 @@ export default class AvailabilityPage {
   private api=inject(InventoryService);
   private access=inject(GuestAccess);
   readonly tabs=[['availability','Availability'],['rates','Pricing'],['maintenance','Maintenance']];
-  readonly mode=inject(ActivatedRoute).snapshot?.data?.['mode']??'availability';
+  private route=inject(ActivatedRoute);
+  readonly mode=this.route.snapshot?.data?.['mode']??'availability';
   private sequence=0;
   id='';
   preferred='';
@@ -89,7 +91,7 @@ export default class AvailabilityPage {
   readonly selected=signal<Selection|null>(null);
 
   constructor() {
-    inject(ActivatedRoute).paramMap.pipe(takeUntilDestroyed()).subscribe(params=>{
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(params=>{
       this.selected.set(null);
       this.writing=this.savingRate=false;
       this.preferred='';
@@ -120,8 +122,11 @@ export default class AvailabilityPage {
       const data=await firstValueFrom(this.api.availabilityCalendar(this.id));
       if (seq!==this.sequence) return;
       const previous=this.selected();
-      const type=data.types?.find(t=>t.id===previous?.type.id)??data.types?.[0];
-      const night=type?.nights?.find(n=>n.date===previous?.night.date)??type?.nights?.[0];
+      const params=this.route.snapshot?.queryParamMap;
+      const typeId=previous?.type.id ?? params?.get('type');
+      const date=previous?.night.date ?? params?.get('night');
+      const type=data.types?.find(t=>t.id===typeId)??data.types?.[0];
+      const night=type?.nights?.find(n=>n.date===date)??type?.nights?.[0];
       this.selected.set(type && night ? {type,night} : null);
       this.calendar.set(data);
     } catch(e:any) {
