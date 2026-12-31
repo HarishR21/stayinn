@@ -1,0 +1,6 @@
+name: stayinn-demo
+include:
+  - path:
+      - infrastructure/compose.yml
+      - infrastructure/demo.yml
+    env_file: ${STAYINN_ENV_FILE:?Set STAYINN_ENV_FILE in the root .env}

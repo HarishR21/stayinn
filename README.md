@@ -34,6 +34,29 @@ The local system uses two application containers behind one browser origin. The 
 
 See the [system diagram](docs/03-architecture/02-system-architecture.md), [technology baseline](docs/03-architecture/01-technology-baseline.md) and [data model](docs/03-architecture/04-data-model-and-er-diagram.md).
 
+## Seeded local demo
+
+After the one-time settings setup below, run this command at the repository root.
+
+```powershell
+docker compose up --build -d
+```
+
+Open [StayInn](https://localhost:8445) and [Mailpit](http://localhost:8027).
+Use `admin@stayinn.example`, `partner1@stayinn.example`, `partner2@stayinn.example`
+or `guest1@stayinn.example` through `guest150@stayinn.example` with your configured demo password.
+Only use this shared credential on the private local demo.
+
+For a new machine, generate external settings and TLS using the setup command below.
+Create a private, Git-ignored `.env` at the repository root containing
+`STAYINN_ENV_FILE=C:/All/Config/stayinn/local.env` and `STAYINN_DEMO_PASSWORD`
+set to your local demo password (at least 12 characters). Use a recent Docker Compose v2 with
+`include` and `!override` support. The separate development fixture commands below remain available.
+
+The first startup waits for Flyway, MinIO and the data checks. Follow progress with
+`docker compose logs -f backend`. Existing business data and password hashes survive rebuilds.
+See [demo data and verification](scripts/seeder/README.md) for payment behavior and troubleshooting.
+
 ## Local setup
 
 Install Docker Desktop with Linux containers, Compose and Git for Windows with OpenSSL. From the repository root in PowerShell, generate a local certificate and random passwords. The optional `-TrustCertificate` switch imports only the localhost certificate into the current Windows user's trusted roots. Review the prompt. Keep the directory private. Existing settings are reused.
