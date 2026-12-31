@@ -256,3 +256,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-057 - Search check matched editorial cards during navigation
 
 2026-12-31 · Harish R · TC-US05-01 could match three homepage articles before search completed. Identify the result by its exact hotel heading so price, image and availability checks apply to the submitted listing.
+
+### ERR-058 - Guest display expectations after the wording update
+
+2026-12-31 · Harish R · Four Angular assertions still expected a guest Swagger link, uppercase refund state or ungrouped search price. Check the Booking FAQs link, absence of developer navigation and exact formatted refund and hotel totals. The existing scaffold browser test still checks direct API documentation access.

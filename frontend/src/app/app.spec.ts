@@ -77,7 +77,8 @@ describe('StayInn', () => {
       await TestBed.inject(Router).navigateByUrl(path);
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('h1').textContent).toContain(title);
-      expect(fixture.nativeElement.querySelector('a[href="/swagger-ui.html"]')).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('a[href="/swagger-ui.html"]')).toBeNull();
+      expect(fixture.nativeElement.querySelector('footer a[href="/about#booking-help"]')?.textContent).toContain('Booking FAQs');
     });
   }
 });

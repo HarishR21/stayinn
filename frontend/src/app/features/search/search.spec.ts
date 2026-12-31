@@ -103,7 +103,7 @@ describe('Hotel discovery',()=>{
       gst:'1440.00',recommendation:[{name:'Standard'}]}],totalElements:11,page:0}));
     service.refresh.next();
     f.detectChanges();
-    expect(f.nativeElement.textContent).toContain('13440.00');
+    expect(f.nativeElement.textContent).toContain('₹13,440.00');
     expect(f.nativeElement.textContent).toContain('Standard');
     expect(results.error()).toBe('');
     const navigate=vi.spyOn(TestBed.inject(Router),'navigate').mockResolvedValue(true);
