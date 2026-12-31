@@ -51,8 +51,8 @@ import { NightlyRates } from './rates';
               } @empty {<p>No rooms are blocked for maintenance.</p>}
             </section>
             <h2>Schedule or release a block</h2>
-            <label>Room type<select #typePicker [disabled]="writing" [value]="selected()?.type?.id" (change)="pick(data,typePicker.value)">
-              @for(type of data.types;track type.id){<option [value]="type.id">{{type.name}}</option>}
+            <label>Room type<select #typePicker [disabled]="writing" (change)="pick(data,typePicker.value)">
+              @for(type of data.types;track type.id){<option [value]="type.id" [selected]="selected()?.type?.id===type.id">{{type.name}}</option>}
             </select></label>
           } @else {
           <availability-grid [pricing]="mode==='rates'" [attr.inert]="writing || savingRate?'':null" [rows]="data.types!" [selected]="selected()"

@@ -604,7 +604,7 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
     await nights.first().click();
     const tab=(name:string)=>page.getByRole('navigation',{name:'Inventory'}).getByRole('link',{name,exact:true}).click();
     await tab('Maintenance');
-    await expect(page.getByLabel('Room type',{exact:true}).locator('option:checked')).toHaveText('Suite');
+    await expect(page.getByRole('combobox',{name:'Room type',exact:true}).locator('option:checked')).toHaveText('Suite');
     const panel=page.locator('room-maintenance');
     await panel.getByLabel('Physical room').selectOption({label:'001'});
     const start=await panel.getByLabel('First blocked night').inputValue();
