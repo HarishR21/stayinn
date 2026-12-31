@@ -7,6 +7,9 @@ import { InboxStore } from './inbox-store';
   imports:[DatePipe,RouterLink],
   template:`
     <header>
+      <div class="inbox-icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 5h18v14H3z M3 5l9 8 9-8"/></svg>
+      </div>
       <div>
         <h1>Notifications</h1>
         @if(store.workspace.hotel();as row){<p>Only updates for {{row.name}}</p>}
@@ -57,7 +60,14 @@ import { InboxStore } from './inbox-store';
   styles:`
     :host{width:min(100%,52rem);min-width:0;margin:1.5rem auto;overflow-wrap:anywhere}
     header,article div,nav{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
-    header{margin-bottom:1.5rem}
+    header{margin-bottom:1.5rem;justify-content:flex-start;gap:1rem}
+    header button{margin-left:auto}
+    .inbox-icon{display:grid;place-items:center;width:3.2rem;height:3.2rem;background:#dfedff;border-radius:1rem}
+    .inbox-icon svg{margin:0}
+    article:not(.unread){box-shadow:none}
+    .day{display:flex;gap:.8rem;align-items:center}
+    .day:after{content:'';height:1px;flex:1;background:var(--line)}
+    @media(max-width:500px){.inbox-icon{display:none}header button{margin-left:0}}
     h1{font:800 clamp(1.8rem,4vw,2.6rem)/1.3 'Plus Jakarta Sans Variable',sans-serif;letter-spacing:-.04em}
     h2{font-weight:700;font-size:1.06rem}
     .category{display:inline-block;margin-top:.55rem;padding:.2rem .55rem;border-radius:.5rem;background:#deefe9;color:#105646;font-weight:650}

@@ -1,5 +1,10 @@
 <h1>Platform reports</h1>
 <p>Dates include both endpoints in each hotel’s local time. All amounts are in INR.</p>
+<div class="ranges" role="group" aria-label="Report period">
+  @for(days of [7,30,90]; track days){
+    <button [disabled]="busy()" (click)="range(days)">Last {{days}} days</button>
+  }
+</div>
 <form (ngSubmit)="load()" aria-label="Report filters">
   <label>From<input name="start" type="date" required [(ngModel)]="start" [disabled]="busy()"></label>
   <label>Through<input name="through" type="date" required [(ngModel)]="through" [disabled]="busy()"></label>
@@ -41,6 +46,7 @@
     @if(rows.hotelDays?.length){
       <div class="trends">
         <report-chart view="occupancy" title="Daily occupancy" [rows]="rows"/>
+        <report-chart view="revenue" title="Occupied room revenue" [rows]="rows"/>
         <report-chart view="prices" title="ADR and RevPAR" [rows]="rows"/>
       </div>
       <div tabindex="0" role="region" aria-label="Daily hotel figures">

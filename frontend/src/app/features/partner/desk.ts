@@ -1,11 +1,12 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { firstValueFrom } from 'rxjs';
 import { DeskPage, DeskPayment, DeskStay, FrontDeskService, RoomChoice } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
+import { Occupancy } from './occupancy';
 import { Departure } from './departure';
 
 const queues = [
@@ -15,8 +16,8 @@ const queues = [
 type Queue = typeof queues[number][0];
 
 @Component({
-  imports:[RouterLink,FormsModule,MatButton,Departure],
-  styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css','./desk.css'],
+  imports:[FormsModule,MatButton,Departure,Occupancy],
+  styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css','../hotel/workspace-controls.css','./desk.css'],
   templateUrl:'./desk.html',
 })
 export default class Desk {
@@ -40,9 +41,28 @@ export default class Desk {
   reference='';
   received=false;
 
+  readonly occupancy=viewChild(Occupancy);
+  board=signal(false);
+  names:Record<string,string>={};
+  people(r:RoomChoice){
+    return (this.names[r.commitmentId!]??'').split(/\r?\n/).map(n=>n.trim()).filter(Boolean);
+  }
+  invalidNames(){ return this.choices().some(r=>this.invalid(r)); }
+  invalid(r:RoomChoice){
+    const names=this.people(r);
+    return names.length>(r.adults??0)+(r.children??0) || names.some(n=>n.length>100 || /[\u0000-\u001f\u007f]/.test(n));
+  }
+  viewBooking(reference:string){
+    this.board.set(false);
+    this.search=reference;
+    void this.load('CURRENT',0,reference);
+  }
+
   constructor() {
     const route=inject(ActivatedRoute);
     route.paramMap.pipe(takeUntilDestroyed()).subscribe(params=>{
+      this.board.set(false);
+      this.names={};
       this.hotel=params.get('id')!;
       this.search=this.applied='';
       this.data.set(null);
@@ -79,6 +99,7 @@ export default class Desk {
   }
 
   open(stay:DeskStay,dialog:HTMLDialogElement) {
+    this.names={};
     this.active.set(stay);
     this.problem.set('');
     this.message.set('');
@@ -109,7 +130,7 @@ export default class Desk {
   }
 
   async confirm(stay:DeskStay,dialog:HTMLDialogElement) {
-    if(this.busy() || this.problem() || (stay.eligible && !this.choices().length)
+    if(this.busy() || this.invalidNames() || this.problem() || (stay.eligible && !this.choices().length)
       || (stay.due!=='0.00' && !this.received)) return;
     const token=++this.revision;
     this.busy.set(true);
@@ -119,7 +140,7 @@ export default class Desk {
     try {
       const result=await firstValueFrom(stay.eligible?
         this.api.checkIn(stay.bookingId!,this.hotel,{version:stay.version!,payment,
-          assignments:this.choices().map(r=>({commitmentId:r.commitmentId!,roomId:r.suggested!}))}):
+          assignments:this.choices().map(r=>({commitmentId:r.commitmentId!,roomId:r.suggested!,occupants:this.people(r)}))}):
         this.api.deskPayment(stay.bookingId!,this.hotel,stay.version!,payment!));
       if(token!==this.revision) return;
       this.message.set(stay.reference+(stay.eligible?' checked in.':' payment recorded.')+

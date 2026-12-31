@@ -8,7 +8,7 @@ import Desk from './desk';
 
 describe('Partner front desk',()=>{
   const row={bookingId:'stay',version:2,reference:'STY-TEST',eligible:true,guest:'Guest One',due:'6500.00'};
-  const choice={commitmentId:'a',suggested:'101',options:[{id:'101',number:'101'}]};
+  const choice={commitmentId:'a',adults:1,children:0,suggested:'101',options:[{id:'101',number:'101'}]};
   async function setup(){
     const params=new BehaviorSubject(convertToParamMap({id:'hotel'}));
     const api={
@@ -54,9 +54,13 @@ describe('Partner front desk',()=>{
     expect(api.checkIn).not.toHaveBeenCalled();
     view.received=true;
     view.tender='UPI';
+    view.names['a']='Anu\nSam';
+    await view.confirm(row,dialog);
+    expect(api.checkIn).not.toHaveBeenCalled();
+    view.names['a']=' Anu ';
     await view.confirm(row,dialog);
     expect(api.checkIn).toHaveBeenCalledWith('stay','hotel',{version:2,
-      assignments:[{commitmentId:'a',roomId:'101'}],payment:{method:'UPI',amount:'6500.00'}});
+      assignments:[{commitmentId:'a',roomId:'101',occupants:['Anu']}],payment:{method:'UPI',amount:'6500.00'}});
     expect(view.message()).toContain('receipt');
   });
 

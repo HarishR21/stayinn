@@ -14,19 +14,19 @@ import { GuestAccess } from '../../core/guest-access';
   template:`
     <section class="directory">
       <div class="actions">
-        <h1>{{admin ? 'Hotel submissions' : 'My hotels'}}</h1>
+        <h1>{{directory?'Hotels':admin ? 'Hotel submissions' : 'My hotels'}}</h1>
         @if (!admin) { <a matButton="filled" routerLink="/partner/hotels/new">Add hotel</a> }
       </div>
-      <p class="lead">{{admin ? 'Review each property independently.' : 'Each hotel needs a separate review before it can appear in search.'}}</p>
+      <p class="lead">{{directory?'Find a property, review its details or manage its listing status.':admin ? 'Review each property independently.' : 'Each hotel needs a separate review before it can appear in search.'}}</p>
       @if(unavailable){<p role="alert">That hotel could not be opened. Choose a property from your list.</p>}
       <form class="filters" [formGroup]="filters" (ngSubmit)="load()">
         <label>Find a hotel<input placeholder="Hotel, city or business" maxlength="150" formControlName="search" /></label>
-        <label>Status<select formControlName="status">
+        @if(!admin || directory){<label>Status<select formControlName="status">
           <option value="">All statuses</option>
           <option value="PENDING_APPROVAL">Pending approval</option>
           <option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option>
           <option value="SUSPENDED">Suspended</option>
-        </select></label>
+        </select></label>} @else {<a class="link" routerLink="/admin/hotels">Browse all hotels</a>}
         <button matButton="outlined" [disabled]="busy()">Apply filters</button>
       </form>
       @if (busy()) { <p role="status">Loading hotels…</p> }
@@ -43,16 +43,16 @@ import { GuestAccess } from '../../core/guest-access';
                 <p>{{row.city}}, {{row.state}}</p>
                 @if (admin) { <p>{{row.businessName}}</p> }
                 <p class="mt-3">{{row.typeCount}} room types · {{row.roomCount}} rooms</p>
-                <small>Submitted {{row.submittedAt | date:'mediumDate'}}</small>
-                @if (row.decidedAt) { <small>Reviewed {{row.decidedAt | date:'mediumDate'}}</small> }
+                @if(admin){
+                  <small>Submitted {{row.submittedAt | date:'mediumDate'}}</small>
+                  @if (row.decidedAt) { <small>Reviewed {{row.decidedAt | date:'mediumDate'}}</small> }
+                }
                 @if (row.reason) { <p class="error mt-2">{{row.reason}}</p> }
                 <div class="actions mt-3">
-                  @if(!admin && operational(row)){
-                    <a matButton="filled" [routerLink]="[base,row.id,'overview']">Open hotel</a>
-                  }
-                  <a [routerLink]="[base,row.id]" class="link">View details</a>
-                  @if (!admin && row.status==='REJECTED') {
-                    <a [routerLink]="[base,row.id,'correct']" class="link">Correct listing</a>
+                  @if(admin){
+                    <a [routerLink]="[base,row.id]" class="link">{{directory?'Manage hotel':'Review hotel'}}</a>
+                  } @else {
+                    <a matButton="filled" [routerLink]="operational(row)?[base,row.id,'overview']:[base,row.id]">Open hotel</a>
                   }
                 </div>
               </div>
@@ -89,12 +89,13 @@ export default class Hotels {
   private api=inject(HotelsService);
   private access=inject(GuestAccess);
   private route=inject(ActivatedRoute).snapshot;
+  readonly directory=!!this.route.data['directory'];
   readonly admin=!!this.route.data['admin'];
   readonly unavailable=!this.admin && this.route.queryParamMap?.has('unavailable');
   readonly operational=operational;
   private status=this.route.queryParamMap?.get('status')??'';
-  readonly base=this.admin ? '/admin/hotel-submissions' : '/partner/hotels';
-  readonly filters=inject(FormBuilder).nonNullable.group({search:'',status:this.admin?'PENDING_APPROVAL':(['APPROVED','PENDING_APPROVAL','REJECTED','SUSPENDED'].includes(this.status)?this.status:'')});
+  readonly base=this.directory?'/admin/hotels':this.admin ? '/admin/hotel-submissions' : '/partner/hotels';
+  readonly filters=inject(FormBuilder).nonNullable.group({search:'',status:this.admin && !this.directory?'PENDING_APPROVAL':(['APPROVED','PENDING_APPROVAL','REJECTED','SUSPENDED'].includes(this.status)?this.status:'')});
   applied=this.filters.getRawValue();
   readonly busy=signal(false);
   readonly data=signal<Portfolio|null>(null);

@@ -39,6 +39,13 @@ export default class Reports {
   }
   percent(value?:string){ return value==null?'N/A':value+'%'; }
 
+  range(days:number){
+    const today=Date.now()+330*60000;
+    this.start=iso(today-(days-1)*day);
+    this.through=iso(today);
+    void this.load();
+  }
+
   async load(){
     if(this.busy()) return;
     this.error.set('');

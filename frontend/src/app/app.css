@@ -17,7 +17,7 @@ main { display:grid; grid-template-columns:minmax(0,1fr); flex:1; min-width:0; }
 .tools strong { padding:.9rem; color:var(--muted); text-transform:uppercase; font-size:.74rem; letter-spacing:.08em; }
 .tools a { padding:.8rem .9rem; border-radius:.7rem; }
 .tools a:hover,.current { background:#e6f1ff; color:var(--action); }
-.tools.desktop { flex:0 0 14rem; border-right:1px solid var(--line); }
+.tools.desktop { flex:0 0 15rem; border-right:1px solid var(--line); }
 .toggle { min-height:44px; padding:0 .7rem; border:1px solid var(--line); border-radius:.6rem; }
 dialog { width:min(20rem,89vw); height:100dvh; max-height:100dvh; margin:0; padding:1rem 0; color:var(--ink); }
 dialog::backdrop { background:#09224e80; }
@@ -48,11 +48,11 @@ footer small { margin-top:.5rem; }
 .skip:focus { transform:none; }
 
 .operations main { align-content:start; }
-.context { position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem; padding:.75rem 1rem; background:white; border-bottom:1px solid var(--line); font-size:.86rem; }
+.context { position:sticky; top:4rem; z-index:5; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem; padding:.75rem 1rem; background:white; border-bottom:1px solid var(--line); font-size:.86rem; }
 .context div { flex:1 1 12rem; min-width:0; }
 .context strong { display:block; font-size:1rem; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .context a { color:var(--action); font-weight:600; }
-.tools.desktop { position:sticky; top:0; align-self:start; max-height:100dvh; overflow:auto; }
+.tools.desktop { position:sticky; top:4rem; align-self:start; height:calc(100dvh - 4rem); overflow:auto; }
 .tools .current { box-shadow:inset 3px 0 var(--action); }
 
 nav[aria-label=Main] { row-gap:.3rem; }

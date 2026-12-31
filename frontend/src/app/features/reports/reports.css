@@ -25,3 +25,10 @@ thead { position:sticky; top:0; background:#09224e; color:white; }
 tbody tr:nth-child(even) { background:#f4f8fd; }
 @media(max-width:1020px){ form,dl { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:500px){ form,dl { grid-template-columns:minmax(0,1fr); } }
+.ranges{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+.ranges button{border:1px solid var(--line);padding:.65rem .85rem;border-radius:.65rem;background:white;color:var(--action);cursor:pointer;font-weight:600}
+.ranges button:hover{background:#e6f0ff}
+form{margin-top:.75rem}
+section{background:white;padding:clamp(.7rem,2vw,1.5rem);border:1px solid var(--line);border-radius:1.15rem;min-width:0}
+.trends{margin-block:1.2rem}
+.trends report-chart{min-width:0}

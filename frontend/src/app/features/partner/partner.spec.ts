@@ -104,7 +104,7 @@ describe('Partner approval',()=>{
     const view=fixture.componentInstance;
     await fixture.whenStable();
     fixture.detectChanges();
-    const dialog=fixture.nativeElement.querySelector('dialog');
+    const dialog=fixture.nativeElement.querySelector('dialog[aria-labelledby]');
     dialog.showModal=vi.fn();
     dialog.close=vi.fn();
     view.filters.patchValue({search:' Lake ',size:25});

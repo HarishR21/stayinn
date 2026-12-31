@@ -36,7 +36,7 @@ import { PhotoPicker, Photos } from '../hotel/photos';
       @if (busy()) { <p role="status">Working…</p> }
       @if (error()) { <p class="error" role="alert">{{error()}}</p> }
     } @else {
-      <div class="actions"><h2>Room types</h2><button matButton="filled" (click)="open()">Add room type</button></div>
+      <div class="actions section-heading"><h2>Room types</h2><button matButton="filled" (click)="open()">Add room type</button></div>
       @for (type of items(); track type.id) {
         <article class="panel">
           <div class="actions">

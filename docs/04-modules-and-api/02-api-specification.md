@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | API-001 |
 | Status | Approved |
-| Version | 1.18 |
+| Version | 1.19 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-31 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -46,7 +46,7 @@ Commas mean any listed caller subject to the stated conditions. Preserve DEC-029
 | API-USR-01 | GET | `/api/v1/users/me` | Member | Read own profile. |
 | API-USR-02 | PATCH | `/api/v1/users/me` | Member | Change own name and mobile only. |
 | API-USR-03 | POST | `/api/v1/users/me/change-password` | Member | Verify current password, replace it and revoke all sessions. |
-| API-USR-04 | GET | `/api/v1/users` | A | Find Guest and Partner accounts for administration. |
+| API-USR-04 | GET | `/api/v1/users` | A | Find Guest and Partner accounts for administration. Use role=ALL or role=ADMIN to include read-only Admin rows. Default search stays limited to Guests and Partners. |
 | API-USR-05 | POST | `/api/v1/users/{userId}/deactivate` | G, P, A | Deactivate self or an eligible Guest or Partner as Admin. Enforce FR-AUT-06. |
 | API-USR-06 | POST | `/api/v1/users/{userId}/reactivate` | A | Restore an eligible Guest or Partner account. Leave hotel suspension intact. |
 | API-PRT-01 | GET | `/api/v1/partner-applications/mine` | Applicant | Read own status and any rejection reason. |
@@ -120,7 +120,7 @@ API-INV-01 through 06 require an active owner and APPROVED or SUSPENDED hotel. L
 | API-INV-04 | GET | `/api/v1/hotels/{hotelId}/rooms` | P | List physical rooms by type, floor and activity. |
 | API-INV-05 | POST | `/api/v1/hotels/{hotelId}/rooms` | P | Add a unique physical number to a type at this hotel. |
 | API-INV-06 | PATCH | `/api/v1/rooms/{roomId}` | P | Edit, transfer within hotel or deactivate subject to continuity checks. |
-| API-INV-07 | GET | `/api/v1/hotels/{hotelId}/availability-calendar` | P | Return all 30 local dates and BR-INV-06 values per type. |
+| API-INV-07 | GET | `/api/v1/hotels/{hotelId}/availability-calendar` | P | Return all 30 local dates and BR-INV-06 values per type. Include active and upcoming maintenance blocks with physical room, type, start, exclusive end and reason. |
 | API-INV-08 | GET | `/api/v1/rooms/{roomId}/maintenance-blocks` | P | Inspect scheduled blocks and their dates. |
 | API-INV-09 | POST | `/api/v1/rooms/{roomId}/maintenance-blocks` | P | Block a dated interval with reason or return authorized conflict details. |
 | API-INV-10 | POST | `/api/v1/maintenance-blocks/{blockId}/release` | P | End a block early and recalculate affected nights. |
@@ -186,9 +186,10 @@ API-SRC-04 requires CSRF and a JSON body with `checkIn`, `checkOut`, optional `a
 | API-DSK-01 | GET | `/api/v1/hotels/{hotelId}/front-desk` | P | Select ARRIVALS, DEPARTURES, CURRENT, OVERDUE, BALANCES or NO_SHOWS. Filter all counts by reference or primary Guest name with search. Zero-based page of ten. NO_SHOWS lists newest arrival dates first and includes settled stays. |
 | API-DSK-02 | GET | `/api/v1/bookings/{bookingId}/room-options` | P | Send hotelId and optional ordered selected room UUIDs. Each row offers choices consistent with preceding selections and suggests a feasible completion. |
 | API-DSK-03 | POST | `/api/v1/bookings/{bookingId}/desk-payments` | P | Send hotelId, version and the full retained cancellation or no-show payment. Record one receipt. |
-| API-DSK-04 | POST | `/api/v1/bookings/{bookingId}/check-in` | P | Send hotelId, booking version, every commitmentId and roomId pair and payment only if due. Commit receipt, actual assignments, Partner audit and check-in together. |
+| API-DSK-04 | POST | `/api/v1/bookings/{bookingId}/check-in` | P | Send hotelId, booking version, every commitmentId and roomId pair and payment only if due. Commit receipt, actual assignments, Partner audit and check-in together. Optionally send occupants per assignment, up to the booked headcount, with nonblank names of at most 100 characters. |
 | API-DSK-05 | GET | `/api/v1/bookings/{bookingId}/check-out-preview` | P | Send hotelId. Return previewId, expiresAt, actual check-in, zone, scheduled departure, payment method, unused nights with discounted net, GST and total, and refundable INR. |
 | API-DSK-06 | POST | `/api/v1/bookings/{bookingId}/check-out` | P | Send hotelId, previewId and refundUnused. Include manualRefund only for a full desk refund using the desk payment fields. Return state, occurredAt, releasedNights per room, refund and retained amounts. A stale five-minute preview or changed settlement returns 409. |
+| API-DSK-07 | GET | `/api/v1/hotels/{hotelId}/occupancy` | P | Active owner only. Return physical room status in hotel time, current fixed assignments with newline-separated names, and separate booking contact. Vacant means physically unoccupied and does not promise availability. |
 
 ## Commission and platform reports
 
@@ -261,3 +262,4 @@ For US08-03, awaitingSweep indicates an arrival whose cutoff passed before settl
 | 1.16 | 2026-12-30 | Harish R | Define Admin commission history, validation and concurrency. |
 | 1.17 | 2026-12-31 | Harish R | Define report filters, recognition dates and consistent dashboard responses. |
 | 1.18 | 2026-12-31 | Harish R | Document private job names, input restrictions, run outcomes and session capability. |
+| 1.19 | 2026-12-31 | Harish R | Document explicit administrator search, maintenance blocks and current room occupants. |

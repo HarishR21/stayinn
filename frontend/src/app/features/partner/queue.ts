@@ -1,3 +1,4 @@
+import { Approvals } from '../approvals';
 import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators as V } from '@angular/forms';
@@ -11,7 +12,7 @@ import { GuestAccess } from '../../core/guest-access';
   templateUrl:'./queue.html',
   styleUrls:['../auth/auth.css','../auth/accounts.css'],
   styles:`
-    .filters { grid-template-columns: 2fr 1.2fr .75fr 1fr; gap:1rem; }
+    .filters { grid-template-columns: 2fr .75fr 1fr; gap:1rem; }
     @media(max-width:760px) { .filters { grid-template-columns:1fr 1fr; gap:.5rem; } }
     details { font-size:.9rem; margin-top:.5rem; }
     summary { cursor:pointer; color:#0059be; font-weight:600; }
@@ -19,6 +20,7 @@ import { GuestAccess } from '../../core/guest-access';
   `
 })
 export default class PartnerQueue {
+  private approvals=inject(Approvals,{optional:true});
   private api=inject(PartnersService);
   private auth=inject(AuthService);
   private access=inject(GuestAccess);
@@ -83,6 +85,7 @@ export default class PartnerQueue {
       this.selected.set(null);
     }
     if (this.notice()) {
+      this.approvals?.reload();
       const page=this.result()?.page ?? 0;
       await this.load(this.result()?.items?.length===1 ? Math.max(0,page-1) : page,false);
     }

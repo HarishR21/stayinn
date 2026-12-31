@@ -6,8 +6,8 @@ import { HotelDetail, HotelRow, HotelsService } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
 
 export const sections=[
-  ['overview','Overview'],['front-desk','Front desk'],['rooms','Room management'],
-  ['availability','Availability'],['rates','Rates & pricing'],['maintenance','Maintenance']
+  ['overview','Overview'],['front-desk','Front desk'],['rooms','Rooms & room types'],
+  ['availability','Availability & rates'],['rates','Rates & pricing'],['maintenance','Maintenance']
 ] as const;
 
 export function operational(row?:HotelRow){
@@ -58,7 +58,7 @@ export class Workspace {
     if(!row) return [['/partner/dashboard','Dashboard'],['/partner/hotels','My hotels'],
       ['/notifications','Notifications'],['/profile','My profile']];
     const base='/partner/hotels/'+row.id;
-    return [...(operational(row)?sections.map(([key,title])=>[base+'/'+key,title]):[]),
-      [base,'Hotel details'],[this.inbox(),'Notifications']];
+    return [...(operational(row)?sections.filter(([key])=>key!=='rates' && key!=='maintenance').map(([key,title])=>[base+'/'+key,title]):[]),
+      [base,'Hotel details'],[this.inbox(),'Notifications'],['/partner/hotels','All hotels']];
   });
 }

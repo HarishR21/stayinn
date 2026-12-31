@@ -25,12 +25,15 @@
           <tr>
             <td><strong>{{row.code}}</strong> <span class="badge" [class.active]="row.active">{{row.active?'Active':'Inactive'}}</span>
               <p>{{t.kind==='FLAT'?'₹'+t.amount+' off':t.amount+'% off up to ₹'+t.cap}}</p>
+              <small class="font-semibold">{{validity(t)}}</small>
               <small>From {{t.startsAt?(t.startsAt|date:'dd MMM y, HH:mm':'+0530'):'any time'}}</small>
               <small>Until {{t.endsAt?(t.endsAt|date:'dd MMM y, HH:mm':'+0530'):'no expiry'}}</small>
             </td>
             <td>{{t.minimum?'Minimum ₹'+t.minimum:'No minimum spend'}}<br>
-              {{t.nights??1}} night(s) minimum<small>Per Guest · {{t.guestLimit??'Unlimited'}}</small></td>
-            <td>{{row.consumed}} used · {{row.reserved}} reserved<small>Total limit · {{t.totalLimit??'Unlimited'}}</small></td>
+              Minimum stay · {{t.nights??1}} {{(t.nights??1)===1?'night':'nights'}}<small>Per Guest · {{t.guestLimit??'Unlimited'}}</small></td>
+            <td>{{row.consumed}} used · {{row.reserved}} reserved<small>Total limit · {{t.totalLimit??'Unlimited'}}</small>
+              @if(t.totalLimit){<progress aria-label="Used and reserved coupons" [max]="t.totalLimit" [value]="(row.consumed??0)+(row.reserved??0)"></progress>}
+            </td>
             <td><div class="actions">
               <button class="link" [disabled]="busy()" (click)="open(row)">Edit</button>
               <button class="link" [disabled]="busy()" (click)="open(row,true)">{{row.active?'Deactivate':'Activate'}}</button>

@@ -22,8 +22,9 @@ public class Availability {
     public record CalendarNight(LocalDate date,int total,int blocked,int sellable,int held,int sold,
                                 int free,boolean soldOut,String price,boolean overridden) {}
     public record CalendarRow(UUID id,String name,boolean active,String basePrice,long rateVersion,List<CalendarNight> nights) {}
+    public record ScheduledBlock(UUID roomId,String number,UUID typeId,LocalDate starts,LocalDate ends,String reason) {}
     public record AvailabilityCalendar(String hotelName,String status,String zone,LocalDate today,
-        LocalDate horizonEnd,long version,List<CalendarRow> types,List<ManagedRoom> rooms) {}
+        LocalDate horizonEnd,long version,List<CalendarRow> types,List<ManagedRoom> rooms,List<ScheduledBlock> blocks) {}
 
     @Transactional
     public AvailabilityCalendar calendar(UUID actor,UUID hotel) {
@@ -57,6 +58,11 @@ public class Availability {
                 return true;
             });
         return new AvailabilityCalendar(property.name(),property.status(),property.zone(),today,today.plusDays(180),
-            property.version(),List.copyOf(rows.values()),rooms.rooms(hotel));
+            property.version(),List.copyOf(rows.values()),rooms.rooms(hotel),db.sql("""
+                select b.room_id,r.number,r.type_id,b.starts,b.ends,b.reason
+                from room_block b join physical_room r on r.id=b.room_id
+                where r.hotel_id=? and b.released_at is null and b.ends>?
+                order by b.starts,r.number
+                """).params(hotel,today).query(ScheduledBlock.class).list());
     }
 }

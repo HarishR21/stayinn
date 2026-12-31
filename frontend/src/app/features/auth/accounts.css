@@ -27,3 +27,10 @@ tbody tr:hover { background:#f8fbff; }
 @media(max-width:500px) { form.filters { grid-template-columns:minmax(0,1fr); } }
 .empty-list { background:white; padding:2rem; border:1px solid var(--line); border-radius:1rem; color:var(--muted); }
 .empty-list [role=status] { font-weight:700; margin-bottom:.5rem; color:var(--ink); }
+.switches{display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0}
+.switches button{padding:.65rem 1rem;font-weight:650;font-size:.9rem;color:#40577a;border:1px solid var(--line);border-radius:.75rem;background:white;cursor:pointer}
+.switches [aria-pressed=true]{background:#103965;color:white}
+dialog.sheet{margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(100%,30rem);border-radius:1rem 0 0 1rem;line-height:1.7;overflow-wrap:anywhere}
+.sheet h2,.sheet details{margin:1rem 0}
+@media(min-width:901px){table{border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:1rem;overflow:hidden}th{background:#edf3fb;color:#40577a}td{padding:.85rem 1rem}tbody tr:hover{background:#f7faff}}
+.badge{display:inline-block;line-height:1.35;font-weight:600;font-size:.8rem}

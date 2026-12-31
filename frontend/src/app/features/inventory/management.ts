@@ -1,35 +1,33 @@
 import { Component, HostListener, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { InventoryService, ManagedRoom, ManagedType } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
 import { Types } from './types';
 import { Rooms } from './rooms';
-import { MatButton } from '@angular/material/button';
 
 @Component({
-  imports:[RouterLink,Types,Rooms,MatButton],
-  styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css'],
+  imports:[Types,Rooms],
+  styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css','../hotel/workspace-controls.css'],
   template:`
     <section class="directory">
-      <a class="link" [routerLink]="['/partner/hotels',id]">Back to hotel</a>
-      <h1>Room management</h1>
+      <div class="page-heading">
+        <h1>Room management</h1>
+        <button class="refresh" aria-label="Refresh inventory" [disabled]="editing || busy()" (click)="load()">Refresh</button>
+      </div>
       @if (busy()) { <p role="status">Loading rooms…</p> }
       @else if (error()) {
         <p class="error" role="alert">{{error()}}</p>
         <button class="link" (click)="load()">Reload</button>
       } @else {
-        <p class="lead">{{hotel}} · {{types.length}} room types · {{rooms.length}} physical rooms</p>
-        <a class="link" [routerLink]="['/partner/hotels',id,'availability']">Availability</a>
+        <p class="text-sm text-slate-600 mt-2">{{types.length}} room types · {{rooms.length}} physical rooms</p>
         @if (message()) { <p role="status">{{message()}}</p> }
-        <div class="actions my-4" role="group" aria-label="Inventory views">
-          <button [matButton]="physical?'outlined':'filled'" [attr.aria-pressed]="!physical" [disabled]="editing" (click)="physical=false">Room types</button>
-          <button [matButton]="physical?'filled':'outlined'" [attr.aria-pressed]="physical" [disabled]="editing" (click)="physical=true">Physical rooms</button>
-          <button class="link" [disabled]="editing" (click)="load()">Refresh inventory</button>
+        <div class="inventory-tabs" role="group" aria-label="Inventory views">
+          <button [attr.aria-pressed]="!physical" [disabled]="editing" (click)="physical=false">Room types</button>
+          <button [attr.aria-pressed]="physical" [disabled]="editing" (click)="physical=true">Physical rooms</button>
         </div>
         @if (physical) {
-          <p>Find a room by number, floor or type. Edit its details or take it out of service.</p>
           <physical-rooms [items]="rooms" [types]="types" [hotel]="id" [version]="version"
             (editing)="editing=$event;message.set('')" (saved)="load($event)"/>
         } @else {
@@ -44,7 +42,6 @@ export default class Management {
   private access=inject(GuestAccess);
   private sequence=0;
   id='';
-  hotel='';
   version=0;
   types:ManagedType[]=[];
   rooms:ManagedRoom[]=[];
@@ -79,7 +76,6 @@ export default class Management {
       ]));
       if (seq!==this.sequence) return;
       if (types.version!==rooms.version) return this.error.set('Inventory changed while loading. Reload to continue.');
-      this.hotel=types.hotelName!;
       this.version=types.version!;
       this.types=types.items??[];
       this.rooms=rooms.items??[];

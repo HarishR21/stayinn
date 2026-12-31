@@ -51,7 +51,12 @@ describe('Availability and maintenance',()=>{
     nights[1].click();
     await f.whenStable();
     expect(host.querySelector('dl')?.textContent).toContain('Sellable2');
-    expect(host.querySelector<HTMLInputElement>('input[type=date]')?.value).toBe('2028-02-29');
+    expect(host.querySelector('room-maintenance')).toBeNull();
+    expect(host.querySelector('nightly-rates')).toBeNull();
+    expect(nights[1].getAttribute('aria-pressed')).toBe('true');
+    const tab=host.querySelector<HTMLAnchorElement>('a[href*="/maintenance"]');
+    expect(tab?.getAttribute('href')).toContain('type=t&night=2028-02-29');
+    expect(f.componentInstance.selected()?.night.date).toBe('2028-02-29');
     await f.componentInstance.load();
     expect(f.componentInstance.selected()?.night.date).toBe('2028-02-29');
     expect(followingDate('2028-02-29')).toBe('2028-03-01');

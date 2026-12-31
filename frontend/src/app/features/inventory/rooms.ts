@@ -13,6 +13,10 @@ import { GuestAccess } from '../../core/guest-access';
     .panel{padding:1rem;margin:.65rem 0}
     article.panel{padding:.55rem 1rem;border-radius:.8rem}
     .actions h3{min-width:5rem;margin:.25rem 0}
+    .pagination label{display:inline-flex;align-items:center;gap:.6rem;margin:0 auto 0 0;white-space:nowrap}
+    .pagination select{width:auto;margin:0;padding:.5rem}
+    .pagination span{margin:0}
+    .pagination{gap:.5rem}
     .fields input,.fields select{padding:.55rem}`,
   template:`
     @if (draft(); as row) {
@@ -34,7 +38,7 @@ import { GuestAccess } from '../../core/guest-access';
       </fieldset>
       @if (error()) { <p role="alert" class="error">{{error()}}</p> }
     } @else {
-      <div class="actions"><h2>Physical rooms</h2><button matButton="filled" [disabled]="!types().length" (click)="open()">Add room</button></div>
+      <div class="actions section-heading"><h2>Physical rooms</h2><button matButton="filled" [disabled]="!types().length" (click)="open()">Add room</button></div>
       <div class="fields panel">
         <label>Search room number<input [(ngModel)]="query" (ngModelChange)="page=0"/></label>
         <label>Filter by type<select [(ngModel)]="type" (ngModelChange)="page=0">
@@ -54,7 +58,7 @@ import { GuestAccess } from '../../core/guest-access';
           <button class="link" [attr.aria-label]="'Edit room '+r.number" (click)="open(r)">Edit</button>
         </article>
       } @empty { <p>No matching rooms.</p> }
-      <div class="actions">
+      <div class="actions pagination">
         <label>Rows per page<select [(ngModel)]="size" (ngModelChange)="page=0">
           @for (n of [10,25,50]; track n) { <option [ngValue]="n">{{n}}</option> }
         </select></label>

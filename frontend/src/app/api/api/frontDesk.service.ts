@@ -31,6 +31,8 @@ import { DeskPayment } from '../model/deskPayment';
 // @ts-ignore
 import { DeskResult } from '../model/deskResult';
 // @ts-ignore
+import { OccupancyRoom } from '../model/occupancyRoom';
+// @ts-ignore
 import { RoomChoice } from '../model/roomChoice';
 
 // @ts-ignore
@@ -412,6 +414,61 @@ export class FrontDeskService extends BaseService {
             {
                 context: localVarHttpContext,
                 params: localVarQueryParameters,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * API-DSK-07 Current physical rooms and checked-in occupants at an owned hotel
+     * @endpoint get /api/v1/hotels/{hotelId}/occupancy
+     * @param hotelId
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public roomOccupancy(hotelId: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<Array<OccupancyRoom>>;
+    public roomOccupancy(hotelId: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Array<OccupancyRoom>>>;
+    public roomOccupancy(hotelId: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Array<OccupancyRoom>>>;
+    public roomOccupancy(hotelId: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (hotelId === null || hotelId === undefined) {
+            throw new Error('Required parameter hotelId was null or undefined when calling roomOccupancy.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/hotels/${this.configuration.encodeParam({name: "hotelId", value: hotelId, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: "uuid"})}/occupancy`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<Array<OccupancyRoom>>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

@@ -1,0 +1,48 @@
+<p>Vacant rooms have no guests checked in. Check availability before offering a room.</p>
+<div class="filters">
+  <label>Find a room or guest<input type="search" [(ngModel)]="term" placeholder="Number, name or booking reference"></label>
+  <label>Room type<select [(ngModel)]="type"><option value="">All types</option>
+    @for(t of types();track t){<option>{{t}}</option>}
+  </select></label>
+  <label>Status<select [(ngModel)]="status"><option value="">All statuses</option>
+    @for(s of statuses;track s){<option [value]="s">{{labels[s]}}</option>}
+  </select></label>
+  <button class="link" (click)="list=!list">{{list?'Grid view':'List view'}}</button>
+</div>
+@if(busy()){<p role="status">Loading rooms…</p>}
+@else if(error()){<p role="alert">Unable to load rooms. Refresh to try again.</p>}
+@else {
+  <div class="toolbar">
+    <p role="status">{{filtered().length}} of {{rooms().length}} rooms</p>
+    <strong>{{occupied()}} occupied across the hotel</strong>
+  </div>
+  <div class="cards" [class.list]="list">
+    @for(room of filtered();track room.roomId){
+      <button [attr.data-state]="room.status" (click)="selected.set(room);detail.showModal()">
+        <strong>{{room.number}}</strong><span>{{room.typeName}}</span>
+        <b>{{labels[room.status!]}}</b>
+        @if(room.bookingId){
+          <span>{{room.occupants || 'Contact: '+room.contact}}</span>
+          <small>Check-out · {{room.departure}}</small>
+        } @else if(room.availableAgain){<small>Until {{room.availableAgain}}</small>}
+      </button>
+    } @empty {<p>No rooms match these filters.</p>}
+  </div>
+}
+<dialog #detail aria-labelledby="room-heading" (close)="selected.set(null)">
+  @if(selected();as r){
+    <div class="toolbar"><h2 id="room-heading">Room {{r.number}}</h2><button class="link" (click)="detail.close()">Close</button></div>
+    <p>{{r.typeName}} · {{labels[r.status!]}}</p>
+    @if(r.bookingId){
+      <h3>Room guests</h3>
+      <p class="names">{{r.occupants || 'Individual occupants not recorded'}}</p>
+      <p>Adults · {{r.adults}} &nbsp; Children · {{r.children}}</p>
+      <h3>Booking {{r.reference}}</h3>
+      <p>Booking contact · {{r.contact}}</p>
+      <p>Check-in · {{r.arrival}}</p><p>Check-out · {{r.departure}}</p>
+      <p>{{r.method?.replaceAll('_',' ')}} · {{r.due==='0.00'?'Settled':'₹'+r.due+' due'}}</p>
+      @if(r.requests){<h3>Special requests</h3><p>{{r.requests}}</p>}
+      <button class="link" (click)="detail.close();booking.emit(r.reference!)">View booking & checkout →</button>
+    } @else if(r.availableAgain){<p>Maintenance ends {{r.availableAgain}}</p>}
+  }
+</dialog>

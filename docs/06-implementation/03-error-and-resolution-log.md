@@ -276,3 +276,11 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-062 - Guest sign-in bypassed the personalized homepage
 
 2026-12-31 · Harish R · Login and registration defaulted to Profile. The public homepage also lacks the profile guard that refreshes session state. Apply SessionInfo in frontend/src/app/core/guest-access.ts before navigation and verify the welcome text before opening Profile in frontend/e2e/registration.spec.ts (TC-US02-01 to TC-US02-03).
+
+### ERR-063 - Account visibility and workspace controls
+
+2026-12-31 · Harish R · AdministrationTests.filteringOwnershipAndDecisionAudit exposed expanded default search in API-USR-04. Preserve the default scope and request ALL or ADMIN explicitly. The old header toggle left a closing tag in frontend/src/app/app.html. Target the named confirmation dialogs and selected calendar night in component tests after separating detail panels and maintenance.
+
+### ERR-064 - Maintenance displayed a different room type from the selected rooms
+
+2026-12-31 · Harish R · TC-US04-02 found the first option selected while the correct Suite rooms were loaded. In frontend/src/app/features/inventory/availability.ts carry date and type across tabs and bind selection on the rendered options. Scope application links by their exact accessible names in frontend/e2e/hotel.spec.ts and partner.spec.ts.

@@ -31,8 +31,14 @@ test('TC-US02-04 invite, activate, deactivate and restore access',async ({page})
     if (email === member) {
       await expect(page).toHaveURL('/');
       await page.getByRole('link',{name:'Profile',exact:true}).click();
+      await expect(page.getByText(email)).toBeVisible();
+    } else {
+      await expect(page).toHaveURL('/admin/dashboard');
+      await expect(page.getByRole('heading',{name:'Awaiting review'})).toBeVisible();
+      await expect(page.getByText('Active partners')).toBeVisible();
+      await page.getByRole('link',{name:'My profile'}).click();
+      await expect(page.getByText(email)).toBeVisible();
     }
-    await expect(page.getByText(email)).toBeVisible();
   };
   const logout = async ()=>{
     await button('Sign out').click();
@@ -88,6 +94,9 @@ test('TC-US02-04 invite, activate, deactivate and restore access',async ({page})
     await expect(page.getByText('Run '+run.runId)).toBeVisible();
   });
   await page.getByRole('link',{name:'Accounts'}).click();
+  await button('Admins').click();
+  await expect(page.getByRole('table')).toContainText('Read-only');
+  await expect(page.getByRole('table').getByRole('button',{name:/Deactivate/})).toHaveCount(0);
   await button('Invite Admin').click();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();

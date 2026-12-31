@@ -76,7 +76,7 @@ describe('Shared Partner workspace',()=>{
     expect(picker.componentInstance.destination({id:'b',status:'REJECTED'})).toEqual(['/partner/hotels','b']);
     await router.navigateByUrl('/partner/hotels/b/overview');
     expect(router.url).toBe('/partner/hotels/b');
-    expect(workspace.links().map(link=>link[1])).toEqual(['Hotel details','Notifications']);
+    expect(workspace.links().map(link=>link[1])).toEqual(['Hotel details','Notifications','All hotels']);
     expect(workspace.inbox()).toBe('/partner/hotels/b/notifications');
     await router.navigateByUrl('/partner/hotels/missing');
     expect(router.url).toBe('/partner/hotels?unavailable=1');

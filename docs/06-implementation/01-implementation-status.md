@@ -422,3 +422,17 @@ Desktop and mobile visual checks used mock guest data with repository images. Th
 ### 2026-12-31 · Guest landing and shared profile controls · Done
 
 DEC-282 and ERR-062 on ui/enhance-guest-dashboard through 09bc6ee. All 44 focused Angular tests (auth, partner and stay) and both Playwright journeys (registration.spec.ts and administration.spec.ts, TC-US02-01 through TC-US02-04) passed. Production frontend built and stayinn-local frontend healthy. Unrelated suites and the isolated review journey were not run.
+
+### 2026-12-31 · Admin and Partner workspaces
+
+Branch ui/enhance-admin-partner-workspaces from ba4b26d. DEC-283 to DEC-285 and ERR-063 to ERR-064 cover the workspace shell, Admin dashboard and queues, inventory tabs and physical room board. Migration V27 and API-DSK-04/07 keep named occupants separate from the booking contact. No new role. See README.md and REQ-007.
+
+The full Maven run passed 203 of 204 tests, including all 113 HotelTests. After restoring default search scope the nine AdministrationTests passed separately. The full Maven verify command was not repeated. Angular passed 158 tests with 3696/3923 lines (94.21%). The 12 focused dashboard, shell and inventory tests passed after the layout and tab adjustments. The final selector change is covered by the production build and browser verification. The regular browser suite passed 20 cases with 9 opt-in skips before the final layout and tab adjustments. Isolated catalog and two-room check-in passed separately. Desktop and mobile dashboard checks used sample data. Client regenerated from backend/target/openapi.json in 8faf53d.
+
+Final isolated TC-US03-03 including TC-US04-01 through TC-US04-03 passed on bafef29 after ERR-064. Workspace implementation done. The regular development frontend and backend were rebuilt. No release-only tests were run.
+
+### 2026-12-31 · Partner workspace refinement
+
+Use the shared workspace-controls.css for Front desk, Availability & rates and Room management. Align Refresh with the page heading, leave inventory navigation in the sidebar and show a single Open hotel action on Partner tiles. Keep correction access in Hotel details for rejected submissions. See frontend/e2e/hotel.spec.ts for the updated paths.
+
+The production frontend build passed and the local frontend is healthy. Both focused Playwright cases passed (workspace.spec.ts and room-wizard.spec.ts), including physical room actions and pagination at 360px and 1440px. A separate browser check with a simulated Partner reached Add hotel, Edit hotel and Explore stays. No full regression run for this layout change.

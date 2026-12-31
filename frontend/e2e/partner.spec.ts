@@ -52,7 +52,7 @@ test('TC-US03-01 Partner correction, independent approval and fresh sign-in',asy
   await expect(page.getByText('Lake View')).toBeVisible();
   await fits(page);
   await signIn(admin,'admin@example.test',process.env.TEST_ADMIN_PASSWORD!);
-  await admin.getByRole('link',{name:'Applications'}).click();
+  await admin.getByRole('link',{name:'Partner applications',exact:true}).click();
   await admin.getByLabel('Search applications').fill(email);
   await button(admin,'Apply filters').click();
   await expect(admin.getByText(email,{exact:false}).first()).toBeVisible();
@@ -79,9 +79,9 @@ test('TC-US03-01 Partner correction, independent approval and fresh sign-in',asy
   await page.reload();
   await expect(page.getByText('Lake View Hospitality')).toBeVisible();
   await button(admin,'Apply filters').click();
-  await admin.locator('summary').filter({hasText:'Application history'}).click();
+  await button(admin,'View application').click();
   await expect(admin.getByText('Provide the full business name')).toBeVisible();
-  await button(admin,'Approve').click();
+  await admin.getByRole('dialog').getByRole('button',{name:'Approve',exact:true}).click();
   await button(admin,'Confirm approval').click();
   await expect(admin.getByText('Partner approved.')).toBeVisible();
   await button(page,'Refresh status').click();

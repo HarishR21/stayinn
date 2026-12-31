@@ -1,13 +1,15 @@
 <section class="directory">
   <h1>Partner applications</h1>
   <p class="lead">Review the business details and application history. Approval lets the Partner submit hotels for separate review.</p>
+  <div class="switches" role="group" aria-label="Review status">
+    @for(tab of [['PENDING_APPROVAL','Pending'],['APPROVED','Approved'],['REJECTED','Rejected']]; track tab[0]){
+      <button [disabled]="busy()" [attr.aria-pressed]="filters.controls.status.value===tab[0]"
+        (click)="filters.controls.status.setValue(tab[0]);load()">{{tab[1]}}</button>
+    }
+  </div>
   <form class="filters" [formGroup]="filters" (ngSubmit)="load()">
     <label>Search applications<input formControlName="search" placeholder="Business, name or email" maxlength="254" /></label>
-    <label>Status<select formControlName="status">
-      <option value="PENDING_APPROVAL">Pending approval</option>
-      <option value="REJECTED">Rejected</option>
-      <option value="APPROVED">Approved</option>
-    </select></label>
+    <input type="hidden" formControlName="status">
     <label>Page size<select formControlName="size">
       @for (size of [10,25,50]; track size) { <option [ngValue]="size">{{size}}</option> }
     </select></label>
@@ -24,8 +26,13 @@
           @for (entry of data.items; track entry.application?.applicationId) {
             @if (entry.application; as row) {
               <tr>
-                <td><strong>{{row.businessName}}</strong><br>{{row.fullName}}<br>{{row.email}}<br>{{row.mobile}}
-                  <details><summary>Application history</summary>
+                <td><strong>{{row.businessName}}</strong><small>{{row.fullName}} · {{row.email}}</small>
+                  <button class="link" (click)="review.showModal()">View application</button>
+                  <dialog #review class="sheet" aria-label="Partner application">
+                    <button class="link" (click)="review.close()">Close</button>
+                    <h2>{{row.businessName}}</h2>
+                    <p>{{row.fullName}}</p><p>{{row.email}}</p><p>{{row.mobile}}</p>
+                    <details open><summary>Application history</summary>
                     @for (change of entry.history; track $index) {
                       <div class="border-l-2 border-blue-200 pl-3 mt-3">
                         <p>{{change.occurredAt | date:'medium'}}</p>
@@ -35,6 +42,11 @@
                       </div>
                     }
                   </details>
+                    @if(row.reviewStatus==='PENDING_APPROVAL'){
+                      <button matButton="filled" (click)="review.close();open(row,false)">Approve</button>
+                      <button class="link error" (click)="review.close();open(row,true)">Reject</button>
+                    }
+                  </dialog>
                 </td>
                 <td>{{row.submittedAt | date:'mediumDate'}}</td>
                 <td><span class="badge" [class.active]="row.reviewStatus==='APPROVED'">{{row.reviewStatus==='PENDING_APPROVAL' ? 'Pending' : row.reviewStatus}}</span></td>

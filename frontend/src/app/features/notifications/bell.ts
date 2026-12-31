@@ -32,6 +32,7 @@ import { InboxStore } from './inbox-store';
     </div>
   `,
   styles:`
+    :host-context(.work) section{position:fixed;right:1rem;top:3.8rem}
     :host{position:relative;align-self:center}
     button{cursor:pointer}
     .bell{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#edf5ff}

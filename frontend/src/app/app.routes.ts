@@ -3,12 +3,15 @@ import { adminGuard, applicantGuard, partnerGuard, guestGuard, visitorGuard, tri
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
+  { path:'admin/dashboard', canActivate:[adminGuard], title:'Admin dashboard | StayInn', loadComponent:()=>import('./features/admin-dashboard') },
   { path:'admin/jobs', canMatch:[privateJobsGuard], title:'Scheduled jobs | StayInn', loadComponent:()=>import('./features/jobs/jobs') },
   { path:'notifications', canActivate:[guestGuard], title:'Notifications | StayInn', loadComponent:()=>import('./features/notifications/notifications') },
   { path:'my-trips/:id', canActivate:[tripsGuard], title:'Booking details | StayInn', loadComponent:()=>import('./features/booking/detail') },
   { path:'my-trips', canActivate:[tripsGuard], title:'My Trips | StayInn', loadComponent:()=>import('./features/booking/trips') },
   { path:'hotels/:id', title:'Hotel details | StayInn', loadComponent:()=>import('./features/stay/stay') },
   { path:'search', title:'Find a stay | StayInn', loadComponent:()=>import('./features/search/results') },
+  { path:'admin/hotels', data:{admin:true,directory:true}, canActivate:[adminGuard], title:'Hotels | StayInn', loadComponent:()=>import('./features/partner/hotels') },
+  { path:'admin/hotels/:id', data:{admin:true,directory:true}, canActivate:[adminGuard], title:'Manage hotel | StayInn', loadComponent:()=>import('./features/hotel/detail') },
   { path:'admin/hotel-submissions', data:{admin:true}, canActivate:[adminGuard], title:'Hotel submissions | StayInn', loadComponent:()=>import('./features/partner/hotels') },
   { path:'admin/hotel-submissions/:id', data:{admin:true}, canActivate:[adminGuard], title:'Hotel review | StayInn', loadComponent:()=>import('./features/hotel/detail') },
   { path:'partner/dashboard', canActivate:[partnerGuard,partnerLanding], title:'Partner dashboard | StayInn', loadComponent:()=>import('./features/partner/dashboard') },
