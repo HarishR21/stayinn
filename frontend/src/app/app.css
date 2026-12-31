@@ -54,3 +54,8 @@ footer small { margin-top:.5rem; }
 .context a { color:var(--action); font-weight:600; }
 .tools.desktop { position:sticky; top:0; align-self:start; max-height:100dvh; overflow:auto; }
 .tools .current { box-shadow:inset 3px 0 var(--action); }
+
+nav[aria-label=Main] { row-gap:.3rem; }
+header nav a { min-height:44px; display:inline-flex; align-items:center; }
+footer a { min-height:44px; display:flex; align-items:center; }
+@media(max-width:420px){ header { padding-block:.35rem; } header nav { flex-wrap:wrap; } }

@@ -17,10 +17,10 @@ import { BookingGuide } from './booking-guide';
       <div>
         <h2>One booking for the whole group</h2>
         <p>A trip with friends might call for two different rooms. A family holiday might need space for children. StayInn lets you choose each room separately and see one total for the entire stay.</p>
-        <p>Start with your destination and dates. Compare the location, facilities and hotel policies, then check how the price changes from night to night.</p>
+        <p>Compare locations and amenities, see what other guests liked and check the full price before you book.</p>
       </div>
     </section>
-    <booking-guide />
+    <booking-guide id="booking-help" />
     <section class="story">
       <div>
         <h2>For hotel owners</h2>

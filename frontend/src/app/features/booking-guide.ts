@@ -6,7 +6,7 @@ import { Component } from '@angular/core';
     <section class="benefits">
       <h2>Why book with StayInn?</h2>
       <ol>
-        <li><strong>01 &nbsp; Compare rooms</strong>See which rooms fit your group, with photos, amenities and reviews from guests who checked out.</li>
+        <li><strong>01 &nbsp; Compare rooms</strong>See which rooms fit your group, with photos, amenities and reviews from past guests.</li>
         <li><strong>02 &nbsp; Review the full price</strong>Check each night’s rate, any coupon discount and GST before you confirm.</li>
         <li><strong>03 &nbsp; Manage your stay</strong>Open My Trips for your booking reference, payment status and available changes.</li>
       </ol>
@@ -38,10 +38,11 @@ import { Component } from '@angular/core';
 })
 export class BookingGuide {
   protected questions = [
-    ['Can I search without an account?', 'Yes. Choose a city, dates and guests to compare stays. Sign in or create a Guest account when you’re ready to review your booking.'],
+    ['Can I search without an account?', 'Yes. Choose a city, dates and guests to compare stays. Sign in or create an account when you’re ready to review your booking.'],
     ['Can I book more than one room?', 'You can request up to four rooms in one booking. Add the adults and children staying in each room, then choose a room type for each one.'],
     ['Can I pay at the hotel?', 'For stays of up to three nights you can choose Pay at Hotel or pay online. Longer stays require online payment. If your total is zero, no payment is needed.'],
-    ['Where can I find my booking?', 'Sign in with the Guest account you used to book and open My Trips. Check Pending Payment for a booking that still needs an online payment.'],
+    ['When is my stay confirmed?', 'Look for Booking confirmed in My Trips. If you choose online payment, you have 10 minutes to finish paying. If you pay at the hotel, you can confirm your stay without paying online.'],
+    ['Where can I find my booking?', 'Open My Trips with the account you booked with. Look under Awaiting payment if you still need to pay online.'],
     ['How do I check the cancellation charge?', 'Open the booking in My Trips and review the cancellation amounts before confirming. The hotel’s local time determines the deadline.'],
   ];
 }

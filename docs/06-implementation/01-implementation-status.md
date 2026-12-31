@@ -380,3 +380,9 @@ At 049d208 Angular passed 146 tests. Follow-up unit coverage exercises rendered 
 Implementation c642c99 with corrections through 7ee5faf and browser coverage through 6bf2105. After committing the implementation, Maven clean verify passed 204 tests. Generated client consistency and TypeScript checks passed. Angular passed 149 tests with 3580/3755 lines covered (95.33%). The production Compose build, four HTTPS checks and all 19 enabled regular Chromium journeys passed together on the final regular run. Five-second profile checks timed out on earlier runs. Their original timeouts were preserved.
 
 All six enabled isolated catalog, hotel, coupon, booking and review journeys passed across runs, including both hotel cases after ERR-056 and ERR-057. The three opt-in online payment journeys were skipped. Chromium also verified room controls at 320, 360, 768 and 1440 px, direct hotel-only notification requests and switching within Notifications. All five local services healthy. Isolated catalog stopped with volumes preserved. Master unchanged.
+
+## Guest experience · Harish R · 2026-12-31
+
+On ui/enhance-guest-dashboard from d46ab90 after Partner merge. GU-01 through GU-14 follow DEC-281. Combined verification follows the implementation commits.
+
+GU-01 · Link to the booking FAQs and keep the developer documentation route available. Add shared loading and card styles with reduced motion support.
