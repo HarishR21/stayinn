@@ -2,6 +2,7 @@ import { adminGuard, applicantGuard, partnerGuard, guestGuard, visitorGuard, tri
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
+  { path:'notifications', canActivate:[guestGuard], title:'Notifications | StayInn', loadComponent:()=>import('./features/notifications/notifications') },
   { path:'my-trips/:id', canActivate:[tripsGuard], title:'Booking details | StayInn', loadComponent:()=>import('./features/booking/detail') },
   { path:'my-trips', canActivate:[tripsGuard], title:'My Trips | StayInn', loadComponent:()=>import('./features/booking/trips') },
   { path:'hotels/:id', title:'Hotel details | StayInn', loadComponent:()=>import('./features/stay/stay') },
