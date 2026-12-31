@@ -15,7 +15,7 @@ import { StayService } from './stay-service';
         <article>
           <strong>{{review.firstName}} · {{review.rating}} / 5</strong>
           <p>{{review.stayMonth}}</p>
-          <p>{{review.text}}</p>
+          @if(review.text){<p class="feedback">{{review.text}}</p>}
         </article>
       } @empty { <p>No guest reviews yet.</p> }
       @if(page>0) { <button (click)="load(page-1)">Previous reviews</button> }

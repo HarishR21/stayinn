@@ -48,6 +48,31 @@ import { Breakdown } from '../stay/breakdown';
         @else if(t.method==='ONLINE'){<p>Online payment · Razorpay Test Mode</p>}
         @else if(t.amountDue!=='0.00'){<p>Pay at Hotel</p>}
       </section>
+      @if(t.state==='CHECKED_OUT'){
+        <section aria-labelledby="review-heading">
+          <h2 id="review-heading">Review your stay</h2>
+          @if(t.canReview){
+            <p>Your first name, stay month and review will be public. You can’t edit a published review.</p>
+            <fieldset [disabled]="busy()">
+              <legend>Rating out of 5</legend>
+              @for(score of [1,2,3,4,5];track score){
+                <label><input type="radio" name="rating" [value]="score" [checked]="rating()===score"
+                  (change)="rating.set(score)"> {{score}}</label>
+              }
+            </fieldset>
+            <label for="feedback">Feedback (optional)</label>
+            <textarea id="feedback" rows="4" [disabled]="busy()" [value]="feedback()"
+              (input)="feedback.set($any($event.target).value)" aria-describedby="length"></textarea>
+            <p id="length" [class.danger]="length()>1000">{{length()}} / 1,000 characters</p>
+            @if(reviewError()){<p role="alert">{{reviewError()}}</p>}
+            <button class="primary" (click)="publish()" [disabled]="!rating()||busy()||length()>1000">
+              {{busy()?'Publishing…':'Publish review'}}
+            </button>
+          } @else {
+            <p role="status">Your review is published.</p>
+          }
+        </section>
+      }
       @if(t.pendingMove;as m){
         <section aria-labelledby="move-payment">
           <h2 id="move-payment">Complete your date change</h2>
@@ -171,6 +196,24 @@ export default class TripDetail {
   readonly amounts=signal<Preview|null>(null);
   readonly consent=signal(false);
   readonly busy=signal(false);
+  readonly rating=signal(0);
+  readonly feedback=signal('');
+  readonly reviewError=signal('');
+  length(){ return Array.from(this.feedback()).length; }
+
+  async publish(){
+    if(this.busy()||!this.trip()?.canReview||!this.rating()||this.length()>1000) return;
+    this.busy.set(true);
+    this.reviewError.set('');
+    const input={rating:this.rating(),text:this.feedback()||undefined};
+    try {
+      await firstValueFrom(this.auth.csrf().pipe(switchMap(()=>this.api.publishReview(this.id,input))));
+      this.trip.update(t=>t && {...t,canReview:false});
+    } catch(error:any) {
+      if(error.status===409) await this.load();
+      else this.reviewError.set('Could not publish your review. Please try again.');
+    } finally { this.busy.set(false); }
+  }
   readonly failure=signal('');
   async preview(){
     if(this.busy()) return;

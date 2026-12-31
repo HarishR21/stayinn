@@ -1,6 +1,7 @@
 package com.stayinn.booking;
 
 import com.stayinn.auth.*;
+import com.stayinn.review.Reviews;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpSession;
@@ -23,6 +24,16 @@ public class BookingController {
     private final MovePreviews movePreviews;
     private final DateMoves moves;
     private final Cancellation cancellation;
+    private final Reviews reviews;
+
+    @PostMapping("/bookings/{bookingId}/reviews")
+    @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
+    @Operation(summary="API-REV-02 Publish one permanent review of your checked-out stay",
+        description="Integer 1 to 5 and optional text up to 1000 characters. Returns 409 for other states or a duplicate.")
+    public void publishReview(@PathVariable UUID bookingId,@Valid @RequestBody Reviews.ReviewInput input,
+                              HttpSession session,Authentication auth) {
+        reviews.publish(guest(session,auth),bookingId,input);
+    }
 
     public record NewArrival(@jakarta.validation.constraints.NotNull java.time.LocalDate arrival) {}
     public record AcceptMove(@jakarta.validation.constraints.NotNull UUID previewId,

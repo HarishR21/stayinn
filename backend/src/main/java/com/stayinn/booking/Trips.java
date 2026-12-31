@@ -22,7 +22,7 @@ public class Trips {
                        boolean canCancel,String email,BookingInput selection,StayQuote quote,
                        String collected,String refundCommitted,String refunded,String retainedCharge,
                        boolean canChange,boolean datesChanged,PendingMove pendingMove,
-                       Instant checkedOutAt,String checkoutRefund,String zone) {}
+                       Instant checkedOutAt,String checkoutRefund,String zone,boolean canReview) {}
     public record PendingMove(UUID moveId,Instant expiresAt,MovePricing.Plan plan) {}
     public record TripPage(List<Trip> items,int page,int size,long totalElements) {}
     private static final Map<String,List<String>> GROUPS=Map.of(
@@ -32,6 +32,7 @@ public class Trips {
 
     private static final String SELECT="""
         select b.*,s.*,
+            s.state='CHECKED_OUT' and not exists(select from stay_review where booking_id=b.id) can_review,
             (select row_to_json(m) from (
                 select id as "moveId",expires_at as "expiresAt",plan from stay_move
                 where booking_id=b.id and status='HELD') m) pending_move,
@@ -61,7 +62,7 @@ public class Trips {
             !changed && pending==null && state.equals("CONFIRMED") && clock.instant().isBefore(cutoff),
             changed,pending==null?null:json.readValue(pending,PendingMove.class),
             rs.getTimestamp("checked_out_at")==null?null:rs.getTimestamp("checked_out_at").toInstant(),
-            rs.getString("checkout_refund"),rs.getString("zone"));
+            rs.getString("checkout_refund"),rs.getString("zone"),rs.getBoolean("can_review"));
     }
 
     public Trip detail(UUID guest,UUID id) {

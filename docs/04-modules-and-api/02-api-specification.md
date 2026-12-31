@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | API-001 |
 | Status | Approved |
-| Version | 1.14 |
+| Version | 1.15 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -154,7 +154,9 @@ Malformed requests return 400. Valid searches without a complete match return 20
 
 ### Public hotel details and quote (US05-02)
 
-API-SRC-02 returns the public profile, ordered gallery IDs for API-HTL-10, active type descriptions and limits, hotel amenities, local times, cancellation terms and rating summary. Gallery entries with a type ID belong to that room type. API-REV-01 accepts zero-based `page` and returns ten reviews per full page. Reviews are empty pending US09-01. Missing or ineligible hotels return 404 on all four operations.
+API-SRC-02 returns the public profile, ordered gallery IDs for API-HTL-10, active type descriptions and limits, hotel amenities, local times, cancellation terms and rating summary. Gallery entries with a type ID belong to that room type. API-REV-01 accepts zero-based `page` and returns ten reviews per full page, newest first, with firstName, stayMonth, rating and optional text. Missing or ineligible hotels return 404 on all four operations.
+
+API-BKG-02/03 expose canReview for an owned CHECKED_OUT stay without a review. API-REV-02 accepts integer rating 1–5 and optional text up to 1,000 characters. It returns 201 on publication, 400 for invalid input, 404 for unowned stays and 409 for duplicates or other states. Published reviews are permanent.
 
 API-SRC-03 accepts the search dates, ordered `room` pairs and optional `amenityIds`. Repeat `selected=1:roomTypeUUID` for manual choices using one-based room positions. Each row lists choices compatible with the rest of the stay. Only compatible manual choices appear as selected. An empty option list means no complete match.
 
@@ -245,3 +247,4 @@ For US08-03, awaitingSweep indicates an arrival whose cutoff passed before settl
 | 1.12 | 2026-12-30 | Harish R | Specify hotel-scoped queues, room choices, arrival receipts and retained debts. |
 | 1.13 | 2026-12-30 | Harish R | Define checkout consent and manual refund acknowledgement. Guest trips include checkedOutAt, checkoutRefund and zone. |
 | 1.14 | 2026-12-30 | Harish R | Add the historical no-show queue and settlement fields. |
+| 1.15 | 2026-12-30 | Harish R | Document review eligibility, publication and public fields. |

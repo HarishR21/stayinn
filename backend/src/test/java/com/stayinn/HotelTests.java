@@ -1474,6 +1474,116 @@ class HotelTests {
         assertThrows(AuthFailure.class,()->departures.complete(owner,property,id,decision));
     }
 
+    @Autowired com.stayinn.review.Reviews publications;
+
+    void finishStay(UUID id,LocalDate start) throws Exception {
+        atDesk(start,12,0,0);
+        desk.checkIn(owner,property,id,assignment(id,trips.detail(buyer,id).amountDue()));
+        atDesk(start.plusDays(1),11,0,0);
+        var plan=departures.preview(owner,property,id);
+        departures.complete(owner,property,id,new com.stayinn.booking.Departures.CheckOut(plan.previewId(),false,null));
+    }
+
+    @Test void verifiedReviewRejectsIncompleteStays() throws Exception {
+        setupBooking();
+        var id=booked(checkout(arrival,1,null));
+        var path="bookings/"+id+"/reviews";
+        for(var state:List.of("CONFIRMED","PENDING_PAYMENT","CANCELLED","EXPIRED","NO_SHOW")) {
+            db.sql("update booked_stay set state=?,method='ONLINE',expires_at=now()+interval '1 hour' where booking_id=?")
+                .params(state,id).update();
+            change(customer,path,Map.of("rating",5)).andExpect(status().isConflict());
+            assertFalse(trips.detail(buyer,id).canReview());
+        }
+        assertEquals(0,count("select count(*) from stay_review where booking_id=?",id));
+    }
+
+    @Test void verifiedReviewOwnershipAndContent() throws Exception {
+        var id=deskArrival(3);
+        var path="bookings/"+id+"/reviews";
+        var input=Map.of("rating",1,"text","x".repeat(1000));
+        customer=signInAgain(buyer+"@example.test");
+        change(customer,path,input).andExpect(status().isConflict());
+        var plan=departures.preview(owner,property,id);
+        departures.complete(owner,property,id,new com.stayinn.booking.Departures.CheckOut(plan.previewId(),false,null));
+        atDesk(arrival.plusMonths(6),12,0,0);
+        customer=signInAgain(buyer+"@example.test");
+        assertTrue(trips.detail(buyer,id).canReview());
+        change(partner,path,input).andExpect(status().isForbidden());
+        change(login(UUID.randomUUID(),"GUEST","ACTIVE"),path,input).andExpect(status().isNotFound());
+        for (Object bad:List.of(Map.of(),Map.of("rating",0),Map.of("rating",6),Map.of("rating",2.7),
+                Map.of("rating","4"),Map.of("rating",5,"text","x".repeat(1001))))
+            change(customer,path,bad).andExpect(status().isBadRequest());
+        change(customer,path,input).andExpect(status().isCreated());
+        change(customer,path,input).andExpect(status().isConflict());
+        mvc.perform(put(root+path).cookie(customer).with(csrf()).contentType("application/json")
+            .content(json.writeValueAsBytes(input))).andExpect(status().isMethodNotAllowed());
+        assertFalse(trips.detail(buyer,id).canReview());
+        mvc.perform(get(root+"hotels/"+property+"/reviews")).andExpect(jsonPath("$.items[0].rating").value(1))
+            .andExpect(jsonPath("$.items[0].text").value("x".repeat(1000)));
+    }
+
+    @Test void verifiedReviewConcurrentPages() throws Exception {
+        setupBooking();
+        // Isolate publication from desk work. Give all eleven reviews the same timestamp.
+        var ids=new ArrayList<UUID>();
+        for(int n=0;n<11;n++) {
+            var id=booked(checkout(arrival.plusDays(n),1,null));
+            db.sql("update booked_stay set state='CHECKED_OUT',checked_out_at=now() where booking_id=?")
+                .param(id).update();
+            ids.add(id);
+        }
+        try(var pool=Executors.newFixedThreadPool(3)) {
+            var tasks=ids.stream().<Callable<Void>>map(id->()->{
+                publications.publish(buyer,id,new com.stayinn.review.Reviews.ReviewInput(5,"Stay "+ids.indexOf(id)));
+                return null;
+            }).toList();
+            for(var result:pool.invokeAll(tasks)) result.get();
+        }
+        var path=root+"hotels/"+property+"/reviews";
+        var texts=new HashSet<String>();
+        for(int page=0;page<=2;page++) {
+            var body=mvc.perform(get(path).param("page",""+page)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(11)).andReturn().getResponse().getContentAsString();
+            var items=json.readTree(body).get("items");
+            assertEquals(page==0?10:page==1?1:0,items.size());
+            for(var item:items) assertTrue(texts.add(item.get("text").asString()));
+        }
+        assertEquals(11,texts.size());
+    }
+
+    @Test void verifiedReviewRaceAndPublicRating() throws Exception {
+        setupBooking();
+        var first=booked(checkout(arrival,1,null));
+        var second=booked(checkout(arrival.plusDays(2),1,null));
+        var third=booked(checkout(arrival.plusDays(4),1,null));
+        var five=new com.stayinn.review.Reviews.ReviewInput(5,null);
+        var four=new com.stayinn.review.Reviews.ReviewInput(4,null);
+        db.sql("update account set full_name='Mira Private' where id=?").param(buyer).update();
+        finishStay(first,arrival);
+        race(()->publications.publish(buyer,first,five),()->publications.publish(buyer,first,five));
+        finishStay(second,arrival.plusDays(2));
+        publications.publish(buyer,second,new com.stayinn.review.Reviews.ReviewInput(4,"Good"));
+        finishStay(third,arrival.plusDays(4));
+        publications.publish(buyer,third,four);
+        var path=root+"hotels/"+property;
+        var body=mvc.perform(get(path+"/reviews")).andExpect(jsonPath("$.totalElements").value(3))
+            .andExpect(jsonPath("$.items[0].firstName").value("Mira")).andExpect(jsonPath("$.items[0].stayMonth").isNotEmpty())
+            .andExpect(jsonPath("$.items[0].rating").value(4)).andExpect(jsonPath("$.items[1].text").value("Good"))
+            .andExpect(jsonPath("$.items[2].rating").value(5)).andReturn().getResponse().getContentAsString();
+        for (var secret:List.of("Private","@","mobile","booking","STY-",buyer.toString(),first.toString()))
+            assertFalse(body.contains(secret));
+        mvc.perform(get(path)).andExpect(jsonPath("$.rating").value("4.3")).andExpect(jsonPath("$.reviewCount").value(3));
+        var start=arrival.plusDays(7);
+        for (String minimum:List.of("4","4.5")) {
+            var results=mvc.perform(get(root+"hotels").param("cityId",city.toString()).param("checkIn",start.toString())
+                .param("checkOut",start.plusDays(1).toString()).param("room","2,0").param("minRating",minimum)
+                .param("sort","rating,desc")).andExpect(status().isOk());
+            if(minimum.equals("4")) results.andExpect(jsonPath("$.items[0].rating").value("4.3"))
+                .andExpect(jsonPath("$.items[0].reviewCount").value(3));
+            else results.andExpect(jsonPath("$.totalElements").value(0));
+        }
+    }
+
     @Test void departureNoRefundAtEleven() throws Exception {
         var id=deskArrival(3);
         atDesk(arrival.plusDays(1),11,0,0);

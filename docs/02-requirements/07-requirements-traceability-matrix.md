@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.18 |
+| Version | 1.19 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-30 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -152,6 +152,10 @@ BR-DSK-03/04 and DEC-271 link API-DSK-05/06 to [Departures](../../backend/src/ma
 
 BR-NSH-01 and FR-NSH-01 link the [sweep](../../backend/src/main/java/com/stayinn/booking/NoShows.java), [settlement](../../backend/src/main/java/com/stayinn/booking/Cancellation.java) and [desk queues](../../backend/src/main/java/com/stayinn/frontdesk/DeskQueries.java) to API-DSK-01/03 and API-BKG-03. In [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java), AC-NSH-01 uses onlineNoShowAndBrowserRecovery. AC-NSH-02 uses bookingUnpaidWeekendNoShow, missedArrivalOneNightPrepaid and missedArrivalTwoRoomDeskAfterMidnight. AC-NSH-03 and the overdue sweep cases of AC-JOB-01 use missedArrivalCheckInWinsBeforeCutoff, missedArrivalRaceAtCutoffAndDebt and bookingNoShowSweepAndCutoff. See [TC-US08-03](../../frontend/e2e/hotel.spec.ts) and [execution evidence](../06-implementation/01-implementation-status.md).
 
+### US09-01 Verified reviews
+
+BR-REV-01/02 and BR-SRC-04 connect [publication](../../backend/src/main/java/com/stayinn/review/Reviews.java) and [V23](../../backend/src/main/resources/db/migration/V23__verified_reviews.sql) to API-REV-01/02, API-BKG-02/03 and API-SRC-01/02. [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java) covers AC-REV-01/02 in verifiedReviewRejectsIncompleteStays and verifiedReviewOwnershipAndContent. For AC-REV-01/03 see verifiedReviewRaceAndPublicRating and verifiedReviewConcurrentPages. See [trip form tests](../../frontend/src/app/features/booking/trips.spec.ts), [TC-US09-01](../../frontend/e2e/reviews.spec.ts) and [execution evidence](../06-implementation/01-implementation-status.md).
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -176,3 +180,4 @@ BR-NSH-01 and FR-NSH-01 link the [sweep](../../backend/src/main/java/com/stayinn
 | 1.16 | 2026-12-30 | Harish R | Trace arrival checks and room assignment to the Partner desk. |
 | 1.17 | 2026-12-30 | Harish R | Trace whole-stay checkout, settlement and overdue occupancy. |
 | 1.18 | 2026-12-30 | Harish R | Trace no-show processing, races and payment collection. |
+| 1.19 | 2026-12-30 | Harish R | Trace review eligibility, publication, privacy and discovery ratings. |

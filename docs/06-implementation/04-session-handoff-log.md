@@ -307,3 +307,9 @@ Short chronological log so each new Codex conversation knows where the previous 
 - On feature/ep08-front-desk-and-no-shows after 5ed945d, 9676e9a (EP08-T01) covers simultaneous moves and exact expiry in RoomSchedule, DateMoves, StayCapacity and SearchInventory. EP08-T02 covers Payments.sweep, V22, AC-DSK-04 and tracking. See DEC-273 and ERR-042 through ERR-044.
 - Backend 180/180, API compatibility, four HTTPS checks and eight regular Chromium cases passed. See 01-implementation-status.md for scope. Local Compose backend rebuilt and healthy. Preserve untracked frontend/public/test/ and existing volumes.
 - Harish R handles merge and the EP-09 branch. Discuss US09-01 before editing. Keep US01-02 after EP-10 and EP-03/04 image boundaries and EP-05 search burst for release testing.
+
+### SES-046 - 2026-12-30 - US09-01 Verified reviews complete · Harish R
+
+- On feature/ep09-reviews-and-reports from 307f504 including SES-045, US09-01-T01 through T06 implement DEC-135 to 139. Last application revision d2bec11. See V23, review/Reviews, booking/Trips, search/PublicHotel, search/HotelSearch, booking/detail.ts and e2e/reviews.spec.ts. The hotel_rating view derives the count and mean without mutable counters.
+- Backend 184/184, Angular 116/116, generated API check, production build, four HTTPS checks, eight regular Chromium cases and isolated TC-US09-01 with restart passed. See 01-implementation-status.md for commands, coverage and copied fixture limitations. Local services healthy, isolated stack stopped. Preserve volumes and untracked frontend/public/test/. Continue heavy checks sequentially with VITEST_MAX_WORKERS=1.
+- Next discuss US09-02 Hotel commission on this branch. Reuse BookingLocks.hotel and the stored commission_rate through moves and settlement. Verify audit and affected Partner delivery. No merge until US09-03 and combined checks. Keep EP-03/04 image boundaries and EP-05 search burst for release testing and US01-02 after EP-10.

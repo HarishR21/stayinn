@@ -27,7 +27,7 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 
 ## Implementation queue
 
-**Next** EP-08 is ready for Harish R to merge. Discuss US09-01 Verified reviews on the new EP-09 branch. See SES-045.
+**Next** Discuss US09-02 Hotel commission on feature/ep09-reviews-and-reports. See SES-046.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -53,7 +53,8 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US08-01 | Done | TC-US08-01 passed. See SES-042 and the verification below. |
 | US08-02 | Done | TC-US08-02 passed. See SES-043 and the verification below. |
 | US08-03 | Done | TC-US08-03 and combined EP-08 verification passed. See SES-044. |
-| US09-01 through US10-02 | Planned | Follow the backlog in order. |
+| US09-01 | Done | V23, API-REV-01/02, discovery ratings, My Trips and TC-US09-01 verified. See SES-046. |
+| US09-02 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
 
@@ -290,3 +291,11 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - backend/mvnw.cmd -B -o -ntp "-Djacoco.append=false" verify passed 180/180 including 97 HotelTests on PostgreSQL 17. scripts/Measure-BackendCoverage.ps1 measured 3072/3190 overall (96.30%) and 2711/2787 business lines (97.27%).
 
 - npm.cmd run api:check passed. Rebuilt only the stayinn-local backend with Compose and preserved volumes. All four infrastructure/deploy.ps1 -SmokeOnly HTTPS routes passed. In frontend, npx.cmd playwright test e2e --workers=1 passed six with ten skips. Repeating administration.spec.ts and partner.spec.ts with the development Admin passed TC-US02-04 and TC-US03-01. Eight isolated or provider-gated cases remain outside this run. No UI changes, new images or live gateway charges.
+
+## US09-01 verification · Harish R · 2026-12-30
+
+- On feature/ep09-reviews-and-reports from 307f504, 22ba50a adds V23, 7939f0f publishes owned reviews, f92f50a connects discovery, ddbff14 adds My Trips and d2bec11 covers tests. DEC-135 through DEC-139 apply. The hotel_rating view aggregates published rows directly. Stay month uses the final local arrival date. Only first name, month, rating and optional text are public.
+- AC-REV-01 to 03 and BR-SRC-04 passed in HotelTests.verifiedReviewRejectsIncompleteStays, verifiedReviewOwnershipAndContent, verifiedReviewRaceAndPublicRating and verifiedReviewConcurrentPages. Includes early and normal checkout, six months later, same-stay races, 11 simultaneous reviews across pages, contact privacy and 4.3 from 5, 4, 4. The pagination fixture sets the checked-out state directly. Eligibility and rating checks exercise actual desk operations.
+- After the interrupted run, backend/mvnw.cmd -B -o -ntp "-Djacoco.append=false" verify passed 184/184 on PostgreSQL. scripts/Measure-BackendCoverage.ps1 includes review logic. Overall 3129/3243 lines (96.48%), business 2763/2836 (97.43%). In frontend, npm.cmd run api:generate and api:check passed. VITEST_MAX_WORKERS=1 npm.cmd test -- --watch=false --coverage passed 116/116, 2908/3074 lines (94.59%), including trips.spec.ts and stay.spec.ts.
+- Local Compose production build and all five service health checks passed. infrastructure/deploy.ps1 -SmokeOnly passed four HTTPS routes. npx.cmd playwright test e2e --workers=1 passed eight with nine gated cases skipped, including the separate review journey.
+- TC-US09-01 passed separately via npx.cmd playwright test e2e/reviews.spec.ts --workers=1 with STAYINN_REVIEW_TEST and STAYINN_REVIEW_RESTART set to 1. At 360 px a fresh Guest published on an isolated copy of a two-room checkout, reloaded after backend restart and saw no second submission. Anonymous API checks verified the increased count and exact public fields. The hotel page displayed markup literally. This copied trip has no settlement history and is unsuitable for report reconciliation. Stopped stayinn-catalog, preserved volumes and confirmed stayinn-local healthy.

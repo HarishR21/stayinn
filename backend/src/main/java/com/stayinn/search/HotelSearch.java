@@ -31,9 +31,9 @@ public class HotelSearch {
     public SearchPage search(Criteria q) {
         var matches = new ArrayList<Match>();
         for (var candidate : inventory.load(q)) {
-            // No review publications exist until the reviews workflow is available.
+            var hotel=candidate.hotel();
             Recommendation.cheapest(q.rooms(),candidate.offers())
-                .ifPresent(choice -> matches.add(new Match(candidate,choice,null,0)));
+                .ifPresent(choice -> matches.add(new Match(candidate,choice,hotel.average(),hotel.reviews())));
         }
         return page(q,matches);
     }

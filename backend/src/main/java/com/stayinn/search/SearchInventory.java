@@ -17,7 +17,7 @@ class SearchInventory {
     private final StayCapacity capacity;
     private final Clock clock;
 
-    record Property(UUID id,String name,String city,String address,String zone,UUID cover) {}
+    record Property(UUID id,String name,String city,String address,String zone,UUID cover,BigDecimal average,int reviews) {}
     record Type(UUID id,UUID hotelId,String name,int maxOccupancy,int maxAdults,int maxChildren,BigDecimal basePrice) {}
     record Feature(UUID target,UUID id,String name) {}
     record Stock(UUID typeId,LocalDate stayDate,int sellable,int held,int sold,BigDecimal price) {}
@@ -37,9 +37,9 @@ class SearchInventory {
         var active = db.sql("select active from city where id=?").param(q.city()).query(Boolean.class).optional();
         if (original==null && !active.orElse(false)) throw Criteria.invalid();
         var selection = """
-            select h.id,h.name,c.name city,h.profile->>'address' address,h.zone,
+            select h.id,h.name,c.name city,h.profile->>'address' address,h.zone,r.average,coalesce(r.reviews,0) reviews,
               (select id from property_image where hotel_id=h.id and type_id is null order by position limit 1) cover
-            from hotel h join city c on c.id=h.city_id where c.id=?
+            from hotel h join city c on c.id=h.city_id left join hotel_rating r on r.hotel_id=h.id where c.id=?
             """;
         if(original==null) selection+=" and exists(select from sellable_hotel s where s.id=h.id)";
         else Objects.requireNonNull(hotelId);

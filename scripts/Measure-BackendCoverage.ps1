@@ -7,7 +7,7 @@ $logic = $report | Where-Object {
     ($_.PACKAGE -eq 'com.stayinn.partner' -and $_.CLASS -match '^PartnerService(\.|$)') -or
     ($_.PACKAGE -eq 'com.stayinn.notification') -or
     ($_.PACKAGE -in 'com.stayinn.hotel','com.stayinn.inventory','com.stayinn.pricing','com.stayinn.search','com.stayinn.coupon' -and $_.CLASS -notmatch 'Controller(\.|$)') -or
-    ($_.PACKAGE -in 'com.stayinn.booking','com.stayinn.frontdesk' -and $_.CLASS -notmatch 'Controller(\.|$)') -or
+    ($_.PACKAGE -in 'com.stayinn.booking','com.stayinn.frontdesk','com.stayinn.review' -and $_.CLASS -notmatch 'Controller(\.|$)') -or
     ($_.PACKAGE -eq 'com.stayinn.config' -and $_.CLASS -eq 'SessionExpiry')
 }
 
