@@ -2200,6 +2200,36 @@ class HotelTests {
             .andExpect(jsonPath("$[0].amounts.occupiedRevenue").value("4000.00")).andExpect(jsonPath("$[0].amounts.retained").value("2000.00"));
     }
 
+    @Autowired javax.sql.DataSource dataSource;
+
+    @Test void bookingNotificationRollbackAndMailRecovery() throws Exception {
+        setupBooking();
+        var input=inputFor(checkout(arrival,1,null));
+        var key=UUID.randomUUID();
+        var rolledBack=bookingTx.execute(tx->{
+            UUID id=bookings.create(buyer,key,input);
+            assertMessages(id,"BOOKING_CONFIRMED",buyer,owner);
+            tx.setRollbackOnly();
+            return id;
+        });
+        assertEquals(0,count("select count(*) from notification_event where target_id=?",rolledBack));
+        UUID id=bookings.create(buyer,key,input);
+        assertEquals(id,bookings.create(buyer,key,input));
+        var sender=mock(org.springframework.mail.MailSender.class);
+        doThrow(new org.springframework.mail.MailSendException("private detail"))
+            .when(sender).send(argThat((org.springframework.mail.SimpleMailMessage m)->m.getTo()[0].equals(buyer+"@example.test")));
+        var worker=new com.stayinn.notification.DeliveryWorker(db,sender,clock,dataSource);
+        while(worker.deliverOne()) { }
+        assertEquals("CONFIRMED",trips.detail(buyer,id).state());
+        assertEquals(1,count("select count(*) from inbox_message where recipient=?",buyer));
+        assertEquals(1,count("select count(*) from notification_delivery where recipient=? and last_error='MailSendException' and attempts=1",buyer));
+        reset(sender);
+        time=Clock.offset(time,Duration.ofMinutes(1));
+        while(worker.deliverOne()) { }
+        assertEquals(1,count("select count(*) from notification_delivery where recipient=? and channel='EMAIL' and attempts=2 and last_error is null and status='SENT'",buyer));
+        assertEquals(1,count("select count(*) from inbox_message where recipient=?",buyer));
+    }
+
     @Test void bookingConcurrentReplayZeroAndCommission() throws Exception {
         setupBooking();
         var code=offer(1,1,"1000000");
@@ -2215,6 +2245,7 @@ class HotelTests {
             assertSettlement(id,"15.00/0.00/0.00/0.00");
             reserve(customer,key,body).andExpect(status().isCreated()).andExpect(jsonPath("$.amountDue").value("0.00"));
             assertEquals(1,count("select count(*) from booking_payment where amount=0 and outcome='SUCCESS' and booking_id=?",id));
+            assertMessages(id,"BOOKING_CONFIRMED",buyer,owner);
             assertEquals(1,count("select count(*) from coupon_use where booking_id=?",id));
             assertEquals(1,count("select count(*) from booking_history where booking_id=?",id));
             assertEquals(4,count("select sum(sold) from nightly_inventory where type_id=?",unit));
