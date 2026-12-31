@@ -36,14 +36,15 @@ import { InboxStore } from './inbox-store';
             <time [attr.datetime]="item.deliveredAt">{{item.deliveredAt | date:'shortTime'}}</time>
           </div>
           @if(item.hotelName && !store.workspace.id()){<strong>{{item.hotelName}}</strong>}
+          @if(item.destination?.startsWith('/my-trips/')){<span class="category">Your stay</span>}
           <p>{{item.body}}</p>
           <div>
-            @if(item.destination){<a [routerLink]="item.destination">View details<span class="sr-only"> for {{item.subject}}</span></a>}
+            @if(item.destination){<a [routerLink]="item.destination">{{item.destination.startsWith('/my-trips/')?'View booking':'View details'}}<span class="sr-only"> for {{item.subject}}</span></a>}
             @if(!item.readAt){<button (click)="store.mark(item.id)" [disabled]="store.busy()">Mark as read</button>}
             @else {<span>Read</span>}
           </div>
         </article>
-      } @empty {<div class="empty"><h2>No notifications yet.</h2><p>{{store.workspace.id()?'Updates for this hotel will appear here.':'New account and activity updates will appear here.'}} Open the bell for your latest messages.</p></div>}
+      } @empty {<div class="empty"><h2>No notifications yet.</h2><p>{{store.workspace.id()?'Updates for this hotel will appear here.':'Your booking and account updates will appear here.'}} Open the bell for your latest messages.</p></div>}
       @if(store.page() || data.totalElements!>10){
         <nav aria-label="Notification pages">
           <button (click)="store.load(store.page()-1)" [disabled]="!store.page() || store.busy()">Previous</button>
@@ -51,7 +52,7 @@ import { InboxStore } from './inbox-store';
           <button (click)="store.load(store.page()+1)" [disabled]="(store.page()+1)*10>=data.totalElements! || store.busy()">Next</button>
         </nav>
       }
-    } @else {<p role="status">Loading notifications…</p>}
+    } @else {<p class="guest-loading" role="status">Loading notifications…</p>}
   `,
   styles:`
     :host{width:min(100%,52rem);min-width:0;margin:1.5rem auto;overflow-wrap:anywhere}
@@ -59,6 +60,7 @@ import { InboxStore } from './inbox-store';
     header{margin-bottom:1.5rem}
     h1{font:800 clamp(1.8rem,4vw,2.6rem)/1.3 'Plus Jakarta Sans Variable',sans-serif;letter-spacing:-.04em}
     h2{font-weight:700;font-size:1.06rem}
+    .category{display:inline-block;margin-top:.55rem;padding:.2rem .55rem;border-radius:.5rem;background:#deefe9;color:#105646;font-weight:650}
     .empty{padding:3rem 1rem;text-align:center;background:var(--wash);border-radius:1rem}
     .day{font-weight:650;color:var(--muted);margin:1.5rem 0 .7rem}
     .empty p{color:var(--muted);max-width:46ch;margin:.75rem auto}

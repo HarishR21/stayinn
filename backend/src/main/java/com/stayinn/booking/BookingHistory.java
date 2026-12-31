@@ -41,7 +41,14 @@ class BookingHistory {
             return;
         }
         String status=change.state().replace('_',' ').toLowerCase(java.util.Locale.ROOT);
+        String body=switch(change.state()) {
+            case "CONFIRMED" -> "Your booking "+change.reference()+" is confirmed.";
+            case "EXPIRED" -> "The payment window for "+change.reference()+" has ended. The booking wasn’t confirmed.";
+            case "CANCELLED" -> "Booking "+change.reference()+" has been cancelled.";
+            case "NO_SHOW" -> "Check-in closed for "+change.reference()+". The first night is charged for each room.";
+            default -> "Booking "+change.reference()+" is now "+status+".";
+        };
         outbox.enqueue("BOOKING_"+change.state(),change.id(),"StayInn booking "+status,
-            "Booking "+change.reference()+" is now marked "+status+".",change.state().equals("EXPIRED")?List.of(change.guest()):List.of(change.guest(),change.owner()));
+            body,change.state().equals("EXPIRED")?List.of(change.guest()):List.of(change.guest(),change.owner()));
     }
 }

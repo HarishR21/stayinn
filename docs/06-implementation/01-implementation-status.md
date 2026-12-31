@@ -406,3 +406,5 @@ GU-09 - Use property images, readable stay dates and context-specific actions an
 GU-10 - Distinguish original dates, new payment deadlines, cancellation costs and refund progress.
 
 GU-11 - Group security settings and explain verification and recovery in plain language.
+
+GU-12 - Link stay updates directly to bookings and clarify price and cancellation errors.
