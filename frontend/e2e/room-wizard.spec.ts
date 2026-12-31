@@ -28,7 +28,16 @@ test('Partner adds numbered and custom rooms and reviews the exact inventory', a
   await field('Room type name').fill('Deluxe');
   await field('Nightly rate (₹)').fill('2500');
   await field('Room description').fill('Garden view');
-  await field('Maximum occupancy').fill('4');
+  await page.setViewportSize({width:1440,height:850});
+  const bottom=async (target:ReturnType<typeof field>)=>target.evaluate(el=>el.getBoundingClientRect().bottom);
+  for(const name of ['Number of rooms','Starting room number','Floor (optional)']){
+    expect(Math.abs(await bottom(field(name))-await bottom(button('Add rooms')))).toBeLessThan(2);
+  }
+  await button('Increase occupancy').click();
+  await expect(field('Maximum children')).toHaveValue('3');
+  await button('Decrease adults').click();
+  await button('Increase occupancy').click();
+  await expect(field('Maximum adults')).toHaveValue('2');
   await field('Maximum adults').fill('3');
   await field('Maximum children').fill('2');
   await field('Maximum occupancy').fill('5');

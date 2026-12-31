@@ -236,3 +236,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-052 - Room count and occupancy in the listing wizard
 
 2026-12-31 · Harish R · The type count was read-only and Add rooms appeared after photos. Changing total occupancy overwrote both guest limits. In features/hotel/rooms.html, room-draft.ts and wizard.ts, put numbering beside type details, preserve customized limits and show incomplete batch errors at the controls. Keep draft state outside the listing request. See room-draft.spec.ts and e2e/room-wizard.spec.ts.
+
+### ERR-053 - Physical room entry consumed a full section
+
+2026-12-31 · Harish R · Shorten numbering, start and floor controls and keep Add rooms in the same desktop row. Reflow within narrow containers. Preserve batch validation and individually edited guest limits. See frontend/e2e/room-wizard.spec.ts.

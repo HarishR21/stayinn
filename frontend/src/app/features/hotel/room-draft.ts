@@ -26,6 +26,13 @@ export class RoomDraft {
     this.adultsEdited = this.childrenEdited = type.rooms.length > 0;
   }
 
+  limit(key:'occupancy'|'adults'|'children',value:number) {
+    if (key==='occupancy') return this.occupancy(value);
+    this.type[key]=value;
+    if (key==='adults') this.adultsEdited=true;
+    else this.childrenEdited=true;
+  }
+
   occupancy(total:number) {
     this.type.occupancy = total;
     if (!this.adultsEdited) this.type.adults = total;

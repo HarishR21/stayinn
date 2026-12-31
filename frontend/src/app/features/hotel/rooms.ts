@@ -34,6 +34,7 @@ export class RoomEditor {
   readonly types=input.required<UnitType[]>();
   readonly options=input.required<Amenity[]>();
   readonly drafts=input(new RoomDrafts());
+  readonly limits=["occupancy","adults","children"] as const;
   readonly capacityError=capacityError;
   private photos=inject(Photos);
 

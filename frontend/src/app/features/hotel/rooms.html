@@ -38,10 +38,10 @@
           <label>Starting room number<input inputmode="numeric" placeholder="101" [(ngModel)]="draft.start" /></label>
         }
         <label>Floor (optional)<input maxlength="40" placeholder="Ground" [(ngModel)]="draft.floor" /></label>
+        <button class="add" (click)="draft.add(types())">Add rooms</button>
       </div>
       <small>{{draft.manual?'Separate numbers with commas. Use 001..010 for a range.':'Enter the first room number. Leading zeros are kept.'}} Add up to 500 at once.</small>
       <div class="actions mt-3">
-        <button class="add" (click)="draft.add(types())">Add rooms</button>
         @if(draft.pending || draft.error){<button class="link" (click)="draft.clear()">Clear entry</button>}
         @if(!draft.manual && draft.range){<span aria-live="polite">Preview · {{draft.range.replace('..',' – ')}}</span>}
       </div>
@@ -58,9 +58,20 @@
     <fieldset>
       <legend>Guest limits per room</legend>
       <div class="columns">
-        <label>Maximum occupancy<input type="number" min="1" required [ngModel]="type.occupancy" (ngModelChange)="draft.occupancy($event)" /></label>
-        <label>Maximum adults<input type="number" min="0" required [max]="type.occupancy!" [(ngModel)]="type.adults" (ngModelChange)="draft.adultsEdited=true" /></label>
-        <label>Maximum children<input type="number" min="0" required [max]="type.occupancy!" [(ngModel)]="type.children" (ngModelChange)="draft.childrenEdited=true" /></label>
+        @for(key of limits;track key){
+          @let caption='Maximum '+key;
+          <div>
+            <label [for]="key+'-'+index">{{caption}}</label>
+            <div class="counter">
+              <button [attr.aria-label]="'Decrease '+key" [disabled]="type[key]<=(key==='occupancy'?1:0)"
+                (click)="draft.limit(key,type[key]-1)">−</button>
+              <input [id]="key+'-'+index" type="number" required [min]="key==='occupancy'?1:0"
+                [max]="key==='occupancy'?null:type.occupancy" [ngModel]="type[key]" (ngModelChange)="draft.limit(key,$event)" />
+              <button [attr.aria-label]="'Increase '+key" [disabled]="key!=='occupancy' && type[key]>=type.occupancy"
+                (click)="draft.limit(key,type[key]+1)">+</button>
+            </div>
+          </div>
+        }
       </div>
       <small>Adults and children together must fit within maximum occupancy. Each limit can be lower.</small>
       @if(capacityError(type);as problem){<p class="error" role="alert">{{problem}}</p>}

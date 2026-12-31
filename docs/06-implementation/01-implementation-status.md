@@ -364,3 +364,7 @@ At 4365639, npx.cmd playwright test e2e --workers=1 passed 17 enabled cases. The
 ## Partner Add Hotel and correction wizard · Harish R · 2026-12-31
 
 On enhance from ff6711d. DEC-278 and ERR-052 cover BR-CAT-05/06/07 and BR-SRC-01. See frontend/src/app/features/hotel/room-draft.ts, rooms.html, wizard.ts and photos.ts. npm.cmd test -- --watch=false --coverage passed 141 tests with 3414/3579 lines (95.38%). Isolated e2e/hotel.spec.ts passed TC-US03-03 and TC-US05-02 before the final validation message adjustment. Final Chromium e2e/room-wizard.spec.ts verified generated and custom numbers, collisions, immediate warning clearance, removal, occupancy preservation, review and Back with a simulated Partner. Checked 320/360/768/1440 px. Production frontend, five local services and four HTTPS smoke checks passed.
+
+## Shared Partner workspace · Harish R · 2026-12-31
+
+On enhance from 38167f9. PW-01 compacts physical room and occupancy entry in Add Hotel and corrections. Browser coverage includes desktop alignment, steppers, mobile fit and custom limits. Harish R requested combined verification after the implementation commits.
