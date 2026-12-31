@@ -1,3 +1,4 @@
+import { Rupees, StayDate, GuestStatus, PartySize } from '../guest-display';
 import { Component, DestroyRef, inject, signal, viewChild, ElementRef } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom, switchMap } from 'rxjs';
@@ -7,26 +8,37 @@ import { MoveDates } from './move-dates';
 import { Breakdown } from '../stay/breakdown';
 
 @Component({
-  imports:[RouterLink,Breakdown,MoveDates],
+  imports:[Rupees, StayDate, GuestStatus, PartySize,RouterLink,Breakdown,MoveDates],
+  styles:`.outcome{padding:1.4rem;border-radius:1.15rem;background:var(--wash);margin:.65rem 0}
+    .confirmed{background:#e6f8f1;color:#084d3b}
+    .confirmed .guest-kicker{color:#10624e}
+    .confirmed h1::before{content:'✓';margin-right:.6rem}
+    .pay-now{border:2px solid var(--action)}
+    .pay-now .primary{min-width:min(100%,13rem);min-height:3rem}
+    .balance{background:white}
+    .balance>strong{color:var(--action)}
+    @media(max-width:480px){.pay-now button{width:100%}}`,
   styleUrls:['./trips.css'],
   template:`
     <a routerLink="/my-trips" [queryParams]="{group:group()}">← My Trips</a>
     @if(error()){
       <p role="alert">{{error()}}</p><button (click)="load()">Retry</button>
     } @else if(trip();as t){
-      @if(t.state==='PENDING_PAYMENT'||t.state==='CONFIRMED'){
-        <p class="step">Step 3 of 3 · Payment and confirmation</p>
-      }
-      <h1>{{t.state==='CONFIRMED'?'Booking confirmed':t.state==='CANCELLED'?'Booking cancelled':'Booking details'}}</h1>
-      <strong>{{t.bookingReference}}</strong> · <span class="badge">{{t.state?.replaceAll('_',' ')}}</span>
+      <header class="outcome" [class.confirmed]="t.state==='CONFIRMED'">
+        <p class="guest-kicker">Booking reference · {{t.bookingReference}}</p>
+        <h1>{{t.state==='CONFIRMED'?'Booking confirmed':t.state==='CANCELLED'?'Booking cancelled':t.state==='PENDING_PAYMENT'?'Complete your booking':'Booking details'}}</h1>
+        @if(t.state==='CONFIRMED'){
+          <p>You’re all set. Keep this reference handy for check-in.</p>
+        } @else {<span class="badge">{{t.state | guestStatus}}</span>}
+      </header>
       <section class="balance">
         <h2>{{t.hotelName}}</h2>
-        <p>Check-in {{t.checkIn}} at 12:00 · Check-out {{t.checkOut}} at 11:00 (hotel time)</p>
+        <p>Check-in {{t.checkIn | stayDate}} at noon · Check-out {{t.checkOut | stayDate}} at 11 am (hotel time)</p>
         @if (t.checkedOutAt) {
           <p>Checked out {{departureTime(t.checkedOutAt,t.zone!)}} · {{t.zone}}</p>
-          <p>Checkout refund ₹{{t.checkoutRefund}}</p>
+          <p>Checkout refund {{t.checkoutRefund | rupees}}</p>
         }
-        <p>Booked total ₹{{t.totalPrice}} · Includes ₹{{t.quote?.gst}} GST</p>
+        <p>Booked total {{t.totalPrice | rupees}} · Includes {{t.quote?.gst | rupees}} GST</p>
         @if(t.selection?.coupon){<p>{{t.datesChanged?"Original coupon":"Coupon"}} · {{t.selection?.coupon}}</p>}
         @if(t.state==='NO_SHOW'){
           <h3>Missed arrival</h3>
@@ -36,17 +48,17 @@ import { Breakdown } from '../stay/breakdown';
           }
         }
         @if(t.retainedCharge!=null){
-          <p>Retained charge ₹{{t.retainedCharge}}</p>
+          <p>Retained charge {{t.retainedCharge | rupees}}</p>
           @if(t.method==='PAY_AT_HOTEL'&&t.amountDue!=='0.00'){<p>Outstanding charge payable to the hotel.</p>}
         }
         @if(t.collected){
           <dl class="settlement">
-            <dt>Collected for stay</dt><dd>₹{{t.collected}}</dd>
-            <dt>Total refund owed, including completed</dt><dd>₹{{t.refundCommitted}}</dd>
-            <dt>Refund completed</dt><dd>₹{{t.refunded}}</dd>
+            <dt>Collected for stay</dt><dd>{{t.collected | rupees}}</dd>
+            <dt>Total refund owed, including completed</dt><dd>{{t.refundCommitted | rupees}}</dd>
+            <dt>Refund completed</dt><dd>{{t.refunded | rupees}}</dd>
           </dl>
         }
-        <strong>Amount due ₹{{t.amountDue}}</strong>
+        <strong>Amount due {{t.amountDue | rupees}}</strong>
         @if(t.method==='ZERO_DUE'){<p>No payment required.</p>}
         @else if(t.method==='ONLINE'){<p>Online payment · Razorpay Test Mode</p>}
         @else if(t.amountDue!=='0.00'){<p>Pay at Hotel</p>}
@@ -77,13 +89,14 @@ import { Breakdown } from '../stay/breakdown';
         </section>
       }
       @if(t.pendingMove;as m){
-        <section aria-labelledby="move-payment">
+        <section class="pay-now" aria-labelledby="move-payment">
           <h2 id="move-payment">Complete your date change</h2>
           <p>Your original dates are still confirmed.</p>
-          <p>Proposed stay {{m.plan?.replacement?.checkIn}} – {{m.plan?.replacement?.checkOut}}</p>
-          <p>New total ₹{{m.plan?.replacement?.totalPrice}} · Razorpay Test Mode</p>
-          <p>Time remaining <strong role="timer">{{remaining()}}</strong></p>
-          <button class="primary" [disabled]="busy()||!seconds()" (click)="pay()">Pay difference ₹{{m.plan?.topUp}}</button>
+          <p>Proposed stay {{m.plan?.replacement?.checkIn | stayDate}} – {{m.plan?.replacement?.checkOut | stayDate}}</p>
+          <p>New total {{m.plan?.replacement?.totalPrice | rupees}} · Razorpay Test Mode</p>
+          <p>@if(seconds()){Time left to pay <strong role="timer">{{remaining()}}</strong>}
+          @else {The payment window has ended. Check your status for the latest update.}</p>
+          <button class="primary" [disabled]="busy()||!seconds()" (click)="pay()">Pay difference {{m.plan?.topUp | rupees}}</button>
           <button [disabled]="busy()" (click)="load()">Check status</button>
           <button [disabled]="busy()" (click)="abandon()">Abandon change</button>
         </section>
@@ -91,15 +104,16 @@ import { Breakdown } from '../stay/breakdown';
       @if(t.canChange){<app-move-dates [trip]="t" (updated)="load()" />}
       @if(t.datesChanged){<p>Dates changed. This stay has used its one date change.</p>}
       @if(t.state==='PENDING_PAYMENT'){
-        <section aria-labelledby="payment-heading">
+        <section class="pay-now" aria-labelledby="payment-heading">
           <h2 id="payment-heading">Complete payment</h2>
-          <p>Time remaining <strong role="timer">{{remaining()}}</strong></p>
-          <p>Retrying will not extend the hold. If you already paid, check the status before trying again.</p>
-          <button class="primary" [disabled]="busy()||!seconds()" (click)="pay()">Pay ₹{{t.totalPrice}}</button>
+          <p>@if(seconds()){Time left to pay <strong role="timer">{{remaining()}}</strong>}
+          @else {The payment window has ended. Check your status for the latest update.}</p>
+          <p>If you’ve already paid, check your payment status before trying again. The deadline stays the same.</p>
+          <button class="primary" [disabled]="busy()||!seconds()" (click)="pay()">Pay {{t.totalPrice | rupees}}</button>
           <button [disabled]="busy()" (click)="load()">Check status</button>
         </section>
       } @else if(t.state==='EXPIRED'){
-        <p role="status">Your hold expired. Any late payment will be refunded in full.</p>
+        <p role="status">Your payment window has ended. Your booking wasn’t confirmed. Any payment received after the deadline will be refunded in full.</p>
       }
       @if(paymentMessage()){<p role="status">{{paymentMessage()}}</p>}
       @if(t.method==='ONLINE'){
@@ -110,12 +124,12 @@ import { Breakdown } from '../stay/breakdown';
           @else {
             @for(entry of history();track entry.paymentId||entry.attemptId){
               <div class="payment">
-              <p><strong>₹{{entry.amount}} · {{entry.status}}</strong> · {{entry.paymentId||entry.orderId||entry.attemptId}}</p>
+              <p><strong>{{entry.amount | rupees}} · {{entry.status}}</strong> · {{entry.paymentId||entry.orderId||entry.attemptId}}</p>
               @if(entry.applied===false){<p>This payment was not applied to the stay. It is refunded separately.</p>}
               @for(part of entry.refunds;track part.refundId){
                 @if(part.reason==='NO_SHOW'){<strong>Missed arrival refund</strong>}
                 <div class="portion">
-                  <p>Refund ₹{{part.amount}} · {{part.status}} · {{part.refundId}}</p>
+                  <p>Refund {{part.amount | rupees}} · {{part.status}} · {{part.refundId}}</p>
                   <small>{{part.reason?.replaceAll('_',' ')}} @if(part.providerId){ · Razorpay {{part.providerId}} }</small>
                   @if(part.status==='FAILED'){
                     <p role="alert">Refund failed. Your booking status is unchanged. Keep this refund reference for support.</p>
@@ -124,7 +138,7 @@ import { Breakdown } from '../stay/breakdown';
                   }
                 </div>
               } @empty {
-                @if(entry.refundId){<p>Refund ₹{{entry.refundAmount}} · {{entry.refundStatus}} · {{entry.refundId}}</p>}
+                @if(entry.refundId){<p>Refund {{entry.refundAmount | rupees}} · {{entry.refundStatus}} · {{entry.refundId}}</p>}
               }
               </div>
             } @empty {<p>No payment attempts yet.</p>}
@@ -139,15 +153,15 @@ import { Breakdown } from '../stay/breakdown';
       @for(room of t.quote?.rooms;track $index;let i=$index){
         <article>
           <h2>Room {{i+1}} · {{room.name}}</h2>
-          @if(t.selection?.stay?.rooms?.[i];as party){<p>{{party.adults}} adults · {{party.children}} children</p>}
-          <strong>₹{{room.totalPrice}}</strong>
+          @if(t.selection?.stay?.rooms?.[i];as party){<p>{{party.adults | party:party.children}}</p>}
+          <strong>{{room.totalPrice | rupees}}</strong>
           <night-breakdown [room]="room"/>
         </article>
       }
       @if(t.canCancel){
         <h2>Cancellation policy</h2>
         @if(t.state==='PENDING_PAYMENT'){
-          <p>Cancel this unpaid hold at no charge. Any payment received later will be refunded.</p>
+          <p>You can cancel this booking at no charge. Any payment received later will be refunded.</p>
         } @else {
           <p>Cancel more than 24 hours before local noon on arrival for no charge. Later cancellations and no-shows cost the first night for every room. Cancellation closes at check-in or 23:59 on arrival, whichever comes first.</p>
         }
@@ -157,17 +171,17 @@ import { Breakdown } from '../stay/breakdown';
           <p>{{t.hotelName}} · {{t.bookingReference}}</p>
           @if(amounts();as value){
             @if(value.collected){
-              <p>Collected for this stay ₹{{value.collected}}</p>
-              <p>Already refunded or committed ₹{{value.previouslyCommitted}}</p>
+              <p>Collected for this stay {{value.collected | rupees}}</p>
+              <p>Already refunded or committed {{value.previouslyCommitted | rupees}}</p>
             }
-            <p>Retained charge ₹{{value.retained}}</p>
-            <p>Refund ₹{{value.refund}}</p>
-            <p>Amount due ₹{{value.amountDue}}</p>
+            <p>Retained charge {{value.retained | rupees}}</p>
+            <p>Refund {{value.refund | rupees}}</p>
+            <p>Amount due {{value.amountDue | rupees}}</p>
             @if(value.portions?.length){
               <h3>Return to original payments</h3>
               <ul aria-label="Refund allocation">
                 @for(part of value.portions;track part.paymentId){
-                  <li>₹{{part.amount}} · {{part.paymentId}}</li>
+                  <li>{{part.amount | rupees}} · {{part.paymentId}}</li>
                 }
               </ul>
             }
@@ -186,7 +200,7 @@ import { Breakdown } from '../stay/breakdown';
           <button [disabled]="busy()" (click)="cancelDialog.close();load()">Close</button>
         </dialog>
       }
-    } @else {<p role="status">Loading booking…</p>}
+    } @else {<p role="status" class="guest-loading">Loading booking…</p>}
   `
 })
 export default class TripDetail {

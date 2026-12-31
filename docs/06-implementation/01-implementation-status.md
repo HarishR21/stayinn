@@ -398,3 +398,5 @@ GU-05 - Show arrival times and a direct path to room selection alongside gallery
 GU-06 - Distinguish selected rooms and display price changes in guest language.
 
 GU-07 - Offer explicit payment choices and show the ten-minute deadline for online payment.
+
+GU-08 - Show a clear booking reference, deadline and payment recovery guidance.
