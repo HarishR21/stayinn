@@ -1,6 +1,6 @@
 # Implementation status
 
-Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 31 December 2026 evening
+Updated 2026-12-31 | Planning baseline v1.0 approved | Application delivery due 31 December 2026 evening
 
 | Area | Status | Next action |
 |---|---|---|
@@ -23,11 +23,11 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | [Project README](../../README.md) | Local setup and tests documented | Add public URLs after release verification. |
 | Backup and recovery | Deferred until features are complete | Verify restore before release under DEC-164 |
 | Implementation scaffold | Local stack verified | Jenkins verification files present. Complete rollout and rollback in US01-02. |
-| Business modules, portals, seed and hosting | Identity, account administration, Partner approval, catalogs, hotel controls, inventory, discovery, pricing, coupons, online, desk and zero-due bookings, My Trips, cancellation, refunds, date changes, arrivals, departures and no-shows verified locally | Reviews, reports, remaining features, seed and hosting pending. |
+| Business modules, portals, seed and hosting | EP-02 through EP-09 and US10-01 verified locally | Scheduled work controls, deployment, seed and hosting pending. |
 
 ## Implementation queue
 
-**Next** Harish R merges feature/ep09-reviews-and-reports into development and creates feature/ep10-inbox-and-scheduled-work from updated development for US10-01 Notification center. See SES-048.
+**Next** Continue US10-02 Scheduled work controls on feature/ep10-inbox-and-scheduled-work. See SES-049.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -56,6 +56,8 @@ Updated 2026-12-30 | Planning baseline v1.0 approved | Application delivery due 
 | US09-01 | Done | V23, API-REV-01/02, discovery ratings, My Trips and TC-US09-01 verified. See SES-046. |
 | US09-02 | Done | API-COM-01/02, audit history, Partner delivery and rate snapshots verified. See SES-047. |
 | US09-03 | Done | V25, API-RPT-01 to 04, Admin dashboard and combined EP-09 verification passed. See SES-048. |
+| US10-01 | Done | API-NTF-01 to 03, AC-NTF-01 to 04 and TC-US10-01 verified locally. See SES-049. |
+| US10-02 | Next | Verify seven schedules, history, recovery, retention and private Admin control under API-JOB-01. |
 | US10-01 through US10-02 | Planned | Follow the backlog in order. |
 | US01-02 | Deferred | Resume from updated development after EP-10. OQ-02 and TC-US01-02 remain open. |
 | US11-01 and US11-02 | Planned | Start release rehearsal after verified deployment is merged. |
@@ -318,3 +320,13 @@ Branch `feature/ep02-identity-and-session` from 9f0d52f. Tasks T01–T12 f93ae43
 - backend/mvnw.cmd -B -o -ntp "-Djacoco.append=false" verify passed 193/193 including 110 HotelTests. scripts/Measure-BackendCoverage.ps1 measured 3264/3378 overall (96.63%) and 2875/2948 business lines (97.52%). npm.cmd run api:generate and api:check passed. With VITEST_MAX_WORKERS=1, npm.cmd test -- --watch=false --coverage passed 124/124 and 3079/3248 lines (94.79%) after ERR-045. Reports reached 97.14%.
 - Production build and five local Compose service checks passed. infrastructure/deploy.ps1 -SmokeOnly passed four HTTPS routes. npx.cmd playwright test e2e --workers=1 passed eight regular Chromium cases with nine environment-gated skips.
 - Combined isolated Chromium run passed 2/2 in 1.1 minutes. TC-US03-03 in e2e/hotel.spec.ts enabled TC-US09-02 and TC-US09-03 together for a fresh hotel. Verified commission delivery, two confirmed arrivals, 0 of 40 occupied room-nights, filter changes, keyboard controls, widths 360/768/1440 and Guest/Partner denial. TC-US09-01 in e2e/reviews.spec.ts used the separate copied checkout and checked publication across a backend restart. Stopped stayinn-catalog with volumes preserved. All five stayinn-local services remained healthy.
+
+## US10-01 Notification center · Harish R · 2026-12-31
+
+- On feature/ep10-inbox-and-scheduled-work from bb6950f, b23e4cf adds desk events and matrix tests, c0f17d9 covers delivery and recovery, 824a4c1 adds API-NTF-01 to 03 and the client, 25b897b adds the bell and /notifications and 09f3257 completes payment, manual refund and browser checks. Reused V8. DEC-148 to 153, DEC-157 and DEC-274 apply.
+- AC-NTF-01 covers the 18 BR-NTF-01 rows and paired outcomes. NotificationChecks compares exact email and inbox obligations. See PartnerTests.restrictedAccessAndReview and HotelTests.independentReviewAndRetainedPreview, suspensionProtectsSalesAndKeepsOperationalData, onlineRetryAndPrepaidCancellation, onlineRefundRejectionAndRetry, onlineExpiryRacesCaptureAndRecovery, moveDeskPreviewConsentAndSuspension, bookingConcurrentReplayZeroAndCommission, departureManualReceiptAndOwnership, missed-arrival and commissionAccessHistoryAndDelivery cases. Zero-value success and desk collection notify the Guest. A completed manual refund has no pending provider phase.
+- AC-NTF-02/03 passed in bookingNotificationRollbackAndMailRecovery, concurrentWorkersDeliverOncePerRecipientAndChannel and independentChannelsAndRetryDeadlines. A rolled-back booking left no event. SMTP failure retained confirmation and inbox delivery. Verified the 60, 300 and 900 second retry intervals, terminal failure and successful recovery. Logical deduplication cannot exclude a duplicate email after SMTP acceptance followed by a crash.
+- AC-NTF-04 passed in inboxPagingOwnershipAndReadIsolation, pollingDoesNotExtendAdminIdleTime and features/notifications/notifications.spec.ts. Verified recipient isolation, tied timestamps, page controls, CSRF, restricted access, repeated reads, cancellation on logout and failure recovery.
+- backend/mvnw.cmd -B -o -ntp clean verify "-Djacoco.append=false" passed 196/196. scripts/Measure-BackendCoverage.ps1 measured 3303/3417 overall (96.66%) and 2910/2983 business lines (97.55%). npm.cmd run api:generate and api:check passed. VITEST_MAX_WORKERS=1 npm.cmd test -- --watch=false --coverage passed 128/128, 3167/3341 lines (94.79%), notifications 94.62%. See ERR-047.
+- Compose production build, five local services and four HTTPS checks via infrastructure/deploy.ps1 -SmokeOnly passed. STAYINN_RESTART_CHECK=1 npx.cmd playwright test e2e --workers=1 passed eight regular cases with nine gated skips. TC-US10-01 in registration.spec.ts and partner.spec.ts verified Guest authentication mail exclusion, Mailpit, restricted access, restart, four messages, read persistence, keyboard and Admin isolation at 360/768/1440 px.
+- Isolated npx.cmd playwright test e2e/hotel.spec.ts e2e/reviews.spec.ts -g TC-US0[39]-0[13] --workers=1 passed 2/2 with hotel, commission, report, review and review restart flags. Verified Guest booking and Partner commission links, date move, platform reports and review persistence. Stopped stayinn-catalog with volumes intact. Hosted SMTP verification remains with deployment.

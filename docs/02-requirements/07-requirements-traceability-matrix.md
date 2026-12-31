@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.21 |
+| Version | 1.22 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-30 |
+| Last Updated | 2026-12-31 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
 | Related Docs | [Decision register](../06-implementation/02-decisions-and-flows-log.md), [Rules](02-business-rules.md), [SRS](01-srs.md), [identity](03-auth-and-rbac-matrix.md), [NFRs](04-non-functional-requirements.md), [API catalog](../04-modules-and-api/02-api-specification.md), [acceptance](06-acceptance-criteria.md) |
 
@@ -164,6 +164,10 @@ BR-COM-01 to 03, FR-COM-01/02 and UC-16 link API-COM-01/02 to [Commissions](../.
 
 BR-RPT-01 through 03 and BR-COM-01 through 03 link [V25](../../backend/src/main/resources/db/migration/V25__reporting_facts.sql), [Operations](../../backend/src/main/java/com/stayinn/reporting/Operations.java) and [CityAccounts](../../backend/src/main/java/com/stayinn/reporting/CityAccounts.java) to API-RPT-01 through 04. In [HotelTests](../../backend/src/test/java/com/stayinn/HotelTests.java), see reportAuthorizationAndFilters for AC-RPT-01, reportCapacityAndWeightedTotals and reportRecognizesConsumedNightsAndRounding for AC-RPT-02, reportArrivalCohorts for AC-RPT-03, bookingUnpaidWeekendNoShow and bookingCancellationTimeBoundaries for AC-RPT-04, and commissionEarlyRefundAndRetention and onlineRetryAndPrepaidCancellation for AC-RPT-05. See the [dashboard tests](../../frontend/src/app/features/reports/reports.spec.ts), [TC-US09-03](../../frontend/e2e/hotel.spec.ts) and [verification record](../06-implementation/01-implementation-status.md).
 
+### US10-01 Notification center
+
+BR-NTF-01 to 03 and FR-NTF-01 to 03 link the [delivery worker and inbox](../../backend/src/main/java/com/stayinn/notification/) to API-NTF-01 to 03 and the [Angular notification center](../../frontend/src/app/features/notifications/). For AC-NTF-01 see [NotificationChecks](../../backend/src/test/java/com/stayinn/NotificationChecks.java), HotelTests and PartnerTests. AC-NTF-02/03 use bookingNotificationRollbackAndMailRecovery, concurrentWorkersDeliverOncePerRecipientAndChannel and independentChannelsAndRetryDeadlines. AC-NTF-04 uses inboxPagingOwnershipAndReadIsolation, pollingDoesNotExtendAdminIdleTime, notifications.spec.ts and TC-US10-01 in [registration](../../frontend/e2e/registration.spec.ts), [Partner review](../../frontend/e2e/partner.spec.ts) and [hotel booking](../../frontend/e2e/hotel.spec.ts). See [execution evidence](../06-implementation/01-implementation-status.md).
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -191,3 +195,4 @@ BR-RPT-01 through 03 and BR-COM-01 through 03 link [V25](../../backend/src/main/
 | 1.19 | 2026-12-30 | Harish R | Trace review eligibility, publication, privacy and discovery ratings. |
 | 1.20 | 2026-12-30 | Harish R | Trace commission controls, audit, Partner deliveries and settlement snapshots. |
 | 1.21 | 2026-12-31 | Harish R | Trace platform reporting, historical metrics and city reconciliation. |
+| 1.22 | 2026-12-31 | Harish R | Trace notification producers, delivery failures, inbox operations and authorized navigation. |
