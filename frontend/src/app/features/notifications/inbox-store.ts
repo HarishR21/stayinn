@@ -1,3 +1,4 @@
+import { Router } from '@angular/router';
 import { Workspace } from '../partner/workspace';
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { forkJoin, map, Subscription } from 'rxjs';
@@ -7,6 +8,7 @@ import { GuestAccess } from '../../core/guest-access';
 @Injectable({providedIn:'root'})
 export class InboxStore {
   readonly workspace=inject(Workspace);
+  private router=inject(Router);
   private api=inject(NotificationsService);
   private access=inject(GuestAccess);
   private fetch?:Subscription;
@@ -20,7 +22,8 @@ export class InboxStore {
 
   constructor() {
     effect(cleanup=>{
-      if(this.access.session()?.status!=='ACTIVE') return;
+      // During resolution the session can be active before the target hotel is known.
+      if(this.access.session()?.status!=='ACTIVE' || this.router.currentNavigation()) return;
       this.workspace.id();
       untracked(()=>this.load(0));
       const timer=setInterval(()=>this.load(),30000);

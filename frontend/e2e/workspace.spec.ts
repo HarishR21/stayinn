@@ -4,6 +4,7 @@ test.use({baseURL:'https://localhost:8443'});
 
 test('Shared Partner switches context, queues and hotel-only notifications',async({page})=>{
   const hotels=['Lake View','Bay House'].map((name,i)=>({name,id:String(i+1),city:'Goa',status:'APPROVED',roomCount:4}));
+  const scopes:(string|null)[]=[];
   const read=new Set<string>();
   const messages=['1','2',''].map((id,i)=>({id:String(i),hotel:id,hotelName:hotels[i]?.name,
     subject:['Lake update','Bay update','Account update'][i],deliveredAt:'2026-12-30T12:00:00Z'}));
@@ -16,12 +17,13 @@ test('Shared Partner switches context, queues and hotel-only notifications',asyn
       expiresAt:new Date(Date.now()+3600000).toISOString()});
     if(path.startsWith('notifications')){
       const scope=url.searchParams.get('hotelId');
+      scopes.push(scope);
       const items=messages.filter(m=>!scope || m.hotel===scope);
       if(path.endsWith('mark-all-read')) for(const item of items)read.add(item.id);
       return reply({items:items.map(m=>({...m,readAt:read.has(m.id)?date:null})),
         totalElements:items.length,unreadCount:items.filter(m=>!read.has(m.id)).length});
     }
-    if(path==='hotels')return reply({items:hotels,page:0,size:10,totalElements:2});
+    if(path==='hotel-submissions')return reply({items:hotels,page:0,size:10,totalElements:2});
     const hotel=hotels.find(h=>h.id===path.split('/')[1]);
     if(path.endsWith('front-desk'))return reply({hotel:{...hotel,zone:'Asia/Kolkata'},now:'2026-12-31T04:00:00Z',
       items:[],counts:{ARRIVALS:0,DEPARTURES:0,CURRENT:0,BALANCES:0}});
@@ -33,6 +35,10 @@ test('Shared Partner switches context, queues and hotel-only notifications',asyn
   const link=(name:string)=>nav.getByRole('link',{name,exact:true});
   const main=page.getByRole('main');
   await page.setViewportSize({width:1440,height:850});
+  await page.goto('/partner/hotels/1/overview');
+  await expect(page.getByRole('button',{name:'Notifications, 1 unread'})).toBeVisible();
+  expect(scopes.length).toBeGreaterThan(0);
+  expect(scopes.every(scope=>scope==='1')).toBe(true);
   await page.goto('/partner/dashboard');
   await expect(main).toContainText('3 unread');
   await expect(link('List another hotel')).toHaveCount(0);

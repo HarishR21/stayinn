@@ -244,3 +244,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-054 - Optional occupancy in the generated client
 
 2026-12-31 · Harish R · Angular strict templates rejected arithmetic on optional UnitType.occupancy. Use a numeric fallback for the stepper and a nullable HTML maximum. Keep the raw field bound so required validation still reports an empty input.
+
+### ERR-055 - Account inbox requested during hotel route resolution
+
+2026-12-31 · Harish R · Chromium showed a global request between session refresh and the resolved hotel on direct entry. Wait for navigation to finish before starting inbox polling. The workspace browser test uses the hotel-submissions endpoint and checks every inbox request on direct entry.
