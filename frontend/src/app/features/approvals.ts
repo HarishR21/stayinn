@@ -4,7 +4,7 @@ import { catchError, forkJoin, of } from 'rxjs';
 import { HotelsService, Page, PartnersService, Portfolio } from '../api';
 import { GuestAccess } from '../core/guest-access';
 
-@Injectable({providedIn:'root'})
+@Injectable()
 export class Approvals {
   private hotels=inject(HotelsService);
   private partners=inject(PartnersService);

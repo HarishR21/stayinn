@@ -46,7 +46,7 @@ export interface Selection { type:CalendarRow; night:CalendarNight }
         </tbody>
       </table>
     </div>
-    @if (!pricing() && selected(); as current) {
+    @if (pricing() ? null : selected(); as current) {
       @let n=current.night;
       <section class="panel" aria-live="polite">
         <h2>{{current.type.name}} · {{n.date | date:'EEE, d MMM y'}}</h2>

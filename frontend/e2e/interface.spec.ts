@@ -62,7 +62,7 @@ for (const role of ['PARTNER', 'ADMIN']) {
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
     await page.getByRole('button',{name:'Menu',exact:true}).click();
-    await workspace.getByRole('link',{name:admin?'Inbox':'Notifications'}).click();
+    await workspace.getByRole('link',{name:'Notifications'}).click();
     await expect(page).toHaveURL(/notifications$/);
     await expect(page.getByRole('dialog')).toBeHidden();
   });

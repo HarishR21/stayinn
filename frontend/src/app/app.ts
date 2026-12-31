@@ -13,6 +13,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 
 @Component({
   selector: 'app-root',
+  providers:[Approvals],
   imports: [Switcher, NgTemplateOutlet, RouterLink, RouterLinkActive, RouterOutlet, NotificationBell],
   templateUrl: './app.html',
   styleUrl: './app.css',

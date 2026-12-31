@@ -29,12 +29,12 @@ import { NightlyRates } from './rates';
         }
       </nav>
       @if(mode==='rates'){<p>Choose a room type and night to review or change nightly pricing.</p>}
-      @if(mode==='maintenance'){<p>Choose a night to block rooms for maintenance or release existing blocks.</p>}
+      @if(mode==='maintenance'){<p>Choose a room to schedule maintenance or manage its existing blocks.</p>}
       @if (busy()) { <p role="status">Loading availability…</p> }
       @if (error()) { <p class="error" role="alert">{{error()}}</p> }
       @if (message()) { <p role="status">{{message()}}</p> }
       @if (calendar(); as data) {
-        <p class="lead">{{data.hotelName}} · {{data.zone}} · Next 30 nights</p>
+        <p class="lead">{{data.hotelName}} · {{data.zone}} {{mode==='maintenance'?'':'· Next 30 nights'}}</p>
         @if (data.status==='SUSPENDED') { <p>Sales are suspended. You can still manage maintenance.</p> }
         @if (data.types?.length) {
           @if(mode==='maintenance'){

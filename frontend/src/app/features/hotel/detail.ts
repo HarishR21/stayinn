@@ -1,3 +1,4 @@
+import { Approvals } from '../approvals';
 import { Component, inject, signal } from '@angular/core';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -88,6 +89,7 @@ import { Commission } from './commission';
     </section>`
 })
 export default class Detail {
+  private approvals=inject(Approvals,{optional:true});
   private api=inject(HotelsService);
   private auth=inject(AuthService);
   private access=inject(GuestAccess);
@@ -144,6 +146,7 @@ export default class Detail {
       if (revision===this.revision) {
         this.reason='';
         this.reject=false;
+        this.approvals?.reload();
         await this.load();
       }
     } catch (e) { if (revision===this.revision) this.fail(e); }

@@ -27,7 +27,6 @@
     <a class="explore" routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{exact:true}">Explore stays</a>
     @if (access.signedIn()) {
       @if (portal()) {
-          (click)="collapsed.set(!collapsed())">{{collapsed()?'Show':'Hide'}} menu</button>
         <button class="mobile toggle" aria-haspopup="dialog" (click)="drawer.showModal()">Menu</button>
       }
       @if (access.restricted()) {

@@ -1,3 +1,4 @@
+import { Approvals } from '../approvals';
 import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators as V } from '@angular/forms';
@@ -19,6 +20,7 @@ import { GuestAccess } from '../../core/guest-access';
   `
 })
 export default class PartnerQueue {
+  private approvals=inject(Approvals,{optional:true});
   private api=inject(PartnersService);
   private auth=inject(AuthService);
   private access=inject(GuestAccess);
@@ -83,6 +85,7 @@ export default class PartnerQueue {
       this.selected.set(null);
     }
     if (this.notice()) {
+      this.approvals?.reload();
       const page=this.result()?.page ?? 0;
       await this.load(this.result()?.items?.length===1 ? Math.max(0,page-1) : page,false);
     }
