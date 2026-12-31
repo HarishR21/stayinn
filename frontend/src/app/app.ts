@@ -1,3 +1,4 @@
+import { Approvals } from './features/approvals';
 import { icon } from './workspace-icons';
 import { AuthService } from './api';
 import { firstValueFrom } from 'rxjs';
@@ -49,15 +50,24 @@ export class App {
     if (session?.status !== 'ACTIVE') return null;
     return session.role === 'ADMIN' ? 'Admin' : session.role === 'PARTNER' ? 'Partner' : null;
   });
+  protected approvals=inject(Approvals);
+  protected badge(url:string){
+    const data=this.approvals.data();
+    if(url==='/admin/partner-applications') return data?.applications?.totalElements;
+    if(url==='/admin/hotel-submissions') return data?.hotels?.totalElements;
+    return undefined;
+  }
   protected readonly tools = computed(() => this.portal() === 'Admin' ? [
+    ['/admin/dashboard','Dashboard'],
+    ['/admin/partner-applications','Partner applications'],
     ['/admin/hotel-submissions','Hotel submissions'],
-    ['/admin/partner-applications','Applications'],
     ['/admin/accounts','Accounts'],
-    ['/admin/catalogs','Catalogs'],
+    ['/admin/hotels','Hotels'],
+    ['/admin/catalogs','Cities & amenities'],
     ['/admin/coupons','Coupons'],
     ['/admin/reports','Reports'],
     ...(this.access.session()?.manualJobs ? [['/admin/jobs','Scheduled jobs']] : []),
-    ['/notifications','Inbox'],
+    ['/notifications','Notifications'],['/profile','My profile'],
   ] : this.workspace.links());
   protected group(label:string){
     const groups:Record<string,string>={

@@ -2,7 +2,7 @@ import { AfterViewInit, Component, computed, ElementRef, input, OnChanges, OnDes
 import Chart from 'chart.js/auto';
 import { ReportDetails, Performance } from '../../api';
 
-export type View='occupancy'|'prices'|'arrivals'|'cities';
+export type View='occupancy'|'revenue'|'prices'|'arrivals'|'cities';
 type Series={label:string,values:(string|undefined)[]};
 
 export function chartSeries(view:View,rows:ReportDetails):{labels:string[],series:Series[]} {
@@ -31,6 +31,7 @@ export function chartSeries(view:View,rows:ReportDetails):{labels:string[],serie
   const series:Series[]=[];
   for(const {name,days} of hotels.values()){
     if(view==='occupancy') series.push({label:name,values:labels.map(d=>days.get(d)?.occupancy)});
+    else if(view==='revenue') series.push({label:name,values:labels.map(d=>days.get(d)?.occupiedRevenue)});
     else {
       series.push({label:name+' · ADR',values:labels.map(d=>days.get(d)?.adr)});
       series.push({label:name+' · RevPAR',values:labels.map(d=>days.get(d)?.revPar)});
@@ -57,7 +58,7 @@ export function coordinates(series:Series[]){
   template:`
     <figure>
       <figcaption>{{title()}}</figcaption>
-      <div class="plot"><canvas #canvas role="img" [attr.aria-label]="title()+'. Detailed values in the table below.'"></canvas></div>
+      <div class="plot"><canvas #canvas role="img" [attr.aria-label]="title()+'. See platform reports for detailed values.'"></canvas></div>
       <div class="legend">
         @for(s of data().series;track $index){
           <button type="button" (click)="toggle($index)" [attr.aria-pressed]="visible($index)">
@@ -102,7 +103,7 @@ export class ReportChart implements AfterViewInit,OnChanges,OnDestroy {
     const view=this.view();
     const {labels,series}=this.data();
     const {points,unit}=coordinates(series);
-    const cash=view==='prices'||view==='cities';
+    const cash=view==='revenue'||view==='prices'||view==='cities';
     const format=(s:string)=>cash?'₹'+s:s+'%';
     this.chart=new Chart(this.canvas().nativeElement,{
       type:view==='cities'?'bar':'line',

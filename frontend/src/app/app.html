@@ -13,6 +13,7 @@
        [routerLinkActiveOptions]="{paths:'exact',queryParams:'ignored',fragment:'ignored',matrixParams:'ignored'}" (click)="drawer.close()">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon(item[0])"/></svg>
       <span>{{item[1]}}</span>
+      @if(badge(item[0]);as count){<span class="count">{{count}}</span>}
     </a>
   }
 </ng-template>
