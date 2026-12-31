@@ -264,3 +264,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-059 - Shared booking stylesheet exceeded the warning budget
 
 2026-12-31 · Harish R · The production build warned about 4.39 kB of CSS shared between My Trips, payment details and date changes. Load the list layout only in Trips and keep the existing style budget.
+
+### ERR-060 - Room summary and mobile header wording review
+
+2026-12-31 · Harish R · Local Chromium review found a remaining reference to rooms being held, singular guest grammar and a new navigation display rule overriding mobile visibility. Clarify when prices can change, use a singular hint and let mobile navigation hide secondary links as intended. See stay.spec.ts.

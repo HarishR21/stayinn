@@ -17,7 +17,7 @@
         <label>Mobile number (+91)<input formControlName="mobile" maxlength="10" inputmode="numeric" required></label>
         @if(extra()>0){
           <label>Additional guest names (optional)<textarea formControlName="occupants" rows="2"></textarea></label>
-          <small>One name per line, up to {{extra()}} additional guests.</small>
+          <small>{{extra()===1?'You can add one more guest.':'Enter one name per line for up to '+extra()+' more guests.'}}</small>
         }
         <label>Special requests (optional)<textarea formControlName="requests" maxlength="500" rows="2"></textarea></label>
       </fieldset>

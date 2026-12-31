@@ -78,13 +78,13 @@
         <div class="total">
           <h3>Stay total {{q.totalPrice | rupees}}</h3>
           <p>Includes {{q.gst | rupees}} GST</p>
-          <small>Prices may change. No rooms are held.</small>
+          <small>Prices and availability may change before you book.</small>
           @if(previous()){
             <p role="alert">The price changed. Previous total {{previous() | rupees}}. New total {{q.totalPrice | rupees}}. Review the nightly amounts.</p>
           }
           @if(guest()){
             @if(reviewing()){
-              <p>Check your dates and rooms before checkout. Your booking isn’t confirmed yet.</p>
+              <p>Check your dates and room choices before checkout.</p>
               <button (click)="review()">Recheck price</button>
               @if(request && !checking()){
                 <stay-checkout [quote]="q" [stay]="request" [coupon]="applied()?.code" (recheck)="review()"/>

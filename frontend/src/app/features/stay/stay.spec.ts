@@ -170,6 +170,8 @@ describe('Stay details and quote',()=>{
     expect(api.quote).toHaveBeenCalledOnce();
     expect(f.componentInstance.reviewing()).toBe(true);
     expect(f.nativeElement.textContent).toContain('Review your stay');
+    expect(f.nativeElement.textContent).toContain('Prices and availability may change');
+    expect(f.nativeElement.textContent).not.toMatch(/rooms are held|quote only/i);
   });
 
   it('wraps gallery navigation and retries review pages',()=>{
