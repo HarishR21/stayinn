@@ -27,7 +27,7 @@ Updated 2026-12-31 | Planning baseline v1.0 approved | Application delivery due 
 
 ## Implementation queue
 
-**Next** Harish R reviews the first UI pass on enhance before merge. See DEC-276 and SES-051. Keep US01-02 after enhancement.
+**Next** Harish R reviews the second UI pass on enhance before merge. See DEC-277 and SES-052. Keep US01-02 after enhancement.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -358,3 +358,5 @@ Isolated Chromium passed TC-US03-02/03, TC-US05-02, TC-US06-01/02 and TC-US09-01
 Second pass on enhance from c971129, DEC-277. See frontend/src/app/features/home.html, home.ts, booking-guide.ts and about.ts. Four temporary JPEGs support the homepage and city cards. Additional city lookups resolve photographed destinations beyond page one. A single availability search uses the first active catalog city and default one-night stay for two adults. No results or a failed lookup hides featured listings. The FAQ and editorial sections stay available. The local sourcing checklist remains untracked.
 
 Guest and workspace content · features/search and stay expose amenity lists, capacity comparisons, policies and empty search recovery. Auth and My Trips explain next actions. Notifications group each page by local day. Partner onboarding retains profile access, queues explain review scope and reports distinguish room-nights from arrivals. Angular passed 136/136 (3344/3534 lines, 94.62%). Production frontend built and infrastructure/deploy.ps1 -SmokeOnly passed four HTTPS checks. The running frontend contains the four new JPEGs and excludes test fixtures and collages.
+
+At 4365639, npx.cmd playwright test e2e --workers=1 passed 17 enabled cases. The isolated catalog, coupons, hotel and reviews suites passed TC-US03-02/03, TC-US05-02, TC-US06-01/02 and TC-US09-01. Three gated online payment journeys were skipped. Stopped stayinn-catalog with volumes preserved and confirmed all five stayinn-local services healthy. See SES-052 and ERR-051.
