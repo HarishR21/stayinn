@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.24 |
+| Version | 1.25 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-31 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -222,4 +222,4 @@ As an operator I can start a populated local demo with docker compose up --build
 | 1.22 | 2026-12-31 | Harish R | Trace notification producers, delivery failures, inbox operations and authorized navigation. |
 | 1.23 | 2026-12-31 | Harish R | Trace seven schedules, recovery, private execution, observability and retention. |
 | 1.24 | 2026-12-31 | Harish R | Trace workspace navigation, occupancy and administrator directory controls. |
-| 1.2 | 2026-12-31 | Harish R | Apply DEC-286 to local demo seeding. |
+| 1.25 | 2026-12-31 | Harish R | Apply DEC-286 to local demo seeding. |

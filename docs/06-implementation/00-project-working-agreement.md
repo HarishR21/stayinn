@@ -1,6 +1,6 @@
 # Project working agreement
 
-Approved 2026-12-29 | Version 1.5 | Planning baseline approved
+Approved 2026-12-29 | Version 1.6 | Planning baseline approved
 
 ## Requirements and decisions
 
@@ -43,4 +43,4 @@ DEC-286 supersedes DEC-224 only for local US11-03 on feature/ep11-seeder-and-rel
 | 1.3 | 2026-12-29 | Harish R | Define complete story delivery, branches, tracking, local runs and manual deployment. |
 | 1.4 | 2026-12-29 | Harish R | Record user-managed epic branches and merges with separate story commits. |
 | 1.5 | 2026-12-29 | Harish R | Allow the EP-01 scaffold merge and defer deployment verification under DEC-224. |
-| 1.2 | 2026-12-31 | Harish R | Apply DEC-286 to local demo seeding. |
+| 1.6 | 2026-12-31 | Harish R | Apply DEC-286 to local demo seeding. |

@@ -386,4 +386,6 @@ Short chronological log so each new Codex conversation knows where the previous 
 
 ### SES-059 - 2026-12-31 - Harish R
 
-Agreed US11-03 scope and sequencing under DEC-286. Next implement and verify isolated Compose startup with relative dates, external credentials and supplied photos.
+- Implemented US11-03 on feature/ep11-seeder-and-release-verification from 3398e7a. DEC-286 allows local automatic seeding ahead of US01-02. See compose.yaml, infrastructure/demo.yml, scripts/seeder/README.md and backend/src/main/resources/demo.
+- The demo on https://localhost:8445 uses separate volumes and ignored settings. The existing stack on 8443 was preserved. Rebuild skipped existing business data. See the status log for test scope and ERR-065 for startup fixes.
+- Next discuss pending US01-02 and OQ-02. Leave Jenkins, deployment, release loading, EP-03/04 image boundaries and EP-05 search burst checks deferred. Harish R handles branch integration.

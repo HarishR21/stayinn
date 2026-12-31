@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | DEL-004 |
 | Status | Approved |
-| Version | 1.0 |
+| Version | 1.1 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-29 |
+| Last Updated | 2026-12-31 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
 | Related Docs | [Decision register](../06-implementation/02-decisions-and-flows-log.md), [Operations](../03-architecture/06-deployment-and-operations.md), [verification](02-testing-and-qa-strategy.md), [open choices](../01-product/05-assumptions-and-open-questions.md) |
 
@@ -50,4 +50,4 @@ DEC-286 supersedes DEC-224 only for local US11-03 on feature/ep11-seeder-and-rel
 |---|---|---|---|
 | 0.1 | 2026-12-29 | Harish R | Round 15 final-stage data constraints and application handover. |
 | 1.0 | 2026-12-29 | Harish R | Approve the implementation baseline under DEC-219. |
-| 1.2 | 2026-12-31 | Harish R | Apply DEC-286 to local demo seeding. |
+| 1.1 | 2026-12-31 | Harish R | Apply DEC-286 to local demo seeding. |

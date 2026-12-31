@@ -4,9 +4,9 @@
 |---|---|
 | Doc ID | DEL-006 |
 | Status | Approved |
-| Version | 1.1 |
+| Version | 1.2 |
 | Owner | StayInn Project Owner |
-| Last Updated | 2026-12-29 |
+| Last Updated | 2026-12-31 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
 | Related Docs | [Decision register](../06-implementation/02-decisions-and-flows-log.md), [Working agreement](../06-implementation/00-project-working-agreement.md), [backlog](05-product-backlog.md), [QA](02-testing-and-qa-strategy.md) |
 

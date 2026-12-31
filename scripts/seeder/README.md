@@ -27,3 +27,4 @@ node --env-file=.env frontend/e2e/demo.mjs
 ```
 
 The optional --cancel argument changes a Guest booking. Use it only on a disposable copy. Compare booking counts and references before and after restarting the backend. Check the log for the skip message. Counts by state can change when real deadlines pass.
+On fresh loads, one Suite category is sold out nine days after the seed date and has one room left the following night. Early departures include examples with and without refunds. These examples are verified by DemoSeedTests. Normal bookings can change availability.
