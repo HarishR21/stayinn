@@ -21,6 +21,27 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 @AutoConfigureMockMvc
 class BackendApplicationTests {
     @Autowired MockMvc mvc;
+    @Autowired com.stayinn.jobs.JobRuns jobs;
+    @Autowired org.springframework.jdbc.core.simple.JdbcClient db;
+
+    @Test void failedRunSurvivesAndRetryHasIndependentHistory() {
+        var job=com.stayinn.jobs.JobRuns.Job.AUTH_CLEANUP;
+        var origin=com.stayinn.jobs.JobRuns.Origin.SCHEDULED;
+        var failed=jobs.execute(job,origin,null,w->{throw new IllegalStateException("private");});
+        var retry=jobs.execute(job,origin,null,w->{w.processed();w.skipped();});
+        org.junit.jupiter.api.Assertions.assertEquals("FAILED",failed.outcome());
+        org.junit.jupiter.api.Assertions.assertEquals("SUCCEEDED",retry.outcome());
+        org.junit.jupiter.api.Assertions.assertEquals(2,db.sql("""
+            select count(*) from scheduled_job_run where finished_at is not null and duration_ms>=0 and
+                ((id=? and failed=1) or (id=? and processed=1 and skipped=1))
+            """).params(failed.runId(),retry.runId()).query(Integer.class).single());
+        db.sql("""
+            insert into scheduled_job_run(id,job_name,origin,started_at,outcome)
+            values (gen_random_uuid(),'AUTH_CLEANUP','SCHEDULED',now()-interval '2 hours','RUNNING')
+            """).update();
+        org.junit.jupiter.api.Assertions.assertEquals(1,jobs.recoverHistory());
+        org.junit.jupiter.api.Assertions.assertEquals(0,jobs.recoverHistory());
+    }
 
     @RestController
     @io.swagger.v3.oas.annotations.Hidden
