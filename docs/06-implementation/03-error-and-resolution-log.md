@@ -252,3 +252,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-056 - Returning Partner journey assumed a portfolio landing
 
 2026-12-31 · Harish R · After reactivation a two-property owner signs in to the dashboard. TC-US04-01 now asserts the dashboard and follows Manage hotels before opening the property card. Existing inventory, rate and maintenance assertions remain in place.
+
+### ERR-057 - Search check matched editorial cards during navigation
+
+2026-12-31 · Harish R · TC-US05-01 could match three homepage articles before search completed. Identify the result by its exact hotel heading so price, image and availability checks apply to the submitted listing.

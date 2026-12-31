@@ -700,7 +700,7 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
     await secondRoom.getByLabel('Children').fill('1');
     await expect(guest.locator('stay-search summary')).toContainText('2 rooms · 3 guests');
     await button(guest,'Search hotels').click();
-    const card=guest.locator('article');
+    const card=guest.locator('article').filter({has:guest.getByRole('heading',{name,exact:true})});
     await expect(card).toContainText('Standard');
     await expect(card).toContainText('Suite');
     await expect(card).toContainText('7364.66');
