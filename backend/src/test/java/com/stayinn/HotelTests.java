@@ -2222,6 +2222,10 @@ class HotelTests {
         while(worker.deliverOne()) { }
         assertEquals("CONFIRMED",trips.detail(buyer,id).state());
         assertEquals(1,count("select count(*) from inbox_message where recipient=?",buyer));
+        mvc.perform(get(root+"notifications").cookie(customer))
+            .andExpect(jsonPath("$.items[0].destination").value("/my-trips/"+id));
+        mvc.perform(get(root+"notifications").cookie(partner))
+            .andExpect(jsonPath("$.items[?(@.destination == '/partner/hotels/"+property+"/front-desk')]").isNotEmpty());
         assertEquals(1,count("select count(*) from notification_delivery where recipient=? and last_error='MailSendException' and attempts=1",buyer));
         reset(sender);
         time=Clock.offset(time,Duration.ofMinutes(1));

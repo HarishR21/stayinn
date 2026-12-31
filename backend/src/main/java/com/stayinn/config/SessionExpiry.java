@@ -23,7 +23,8 @@ class SessionExpiry extends OncePerRequestFilter {
                     !now.isBefore(last.plusSeconds(session.getMaxInactiveInterval())))) {
                 session.invalidate();
                 SecurityContextHolder.clearContext();
-            } else {
+            } else if (!("GET".equals(request.getMethod()) && "/api/v1/notifications".equals(request.getRequestURI()))) {
+                // Background inbox polling must never extend the idle deadline.
                 session.setAttribute("lastActivity",now);
             }
         }
