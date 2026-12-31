@@ -6,13 +6,13 @@
 
 StayInn is a hotel booking platform for India. Guests compare stays and book rooms, hotel partners manage inventory and the front desk, and platform admins approve listings and monitor revenue.
 
-**Local application.** Register, verify your email, sign in by password or email code and manage your profile. Admins can manage accounts, properties, coupons and hotel commission. Guests can book eligible stays, manage trips, cancel and review completed stays. Online checkout uses Razorpay Test Mode. Verified deployment and public hosting remain pending.
+The [seeded local demo](#seeded-local-demo) includes accounts for all three roles. You can also register, verify your email and sign in with a password or email code. Online checkout uses Razorpay Test Mode and requires test credentials. See [Delivery and known gaps](#delivery-and-known-gaps) for deployment status.
 
 [Documentation index](docs/README.md) · [Product backlog](docs/05-delivery/05-product-backlog.md) · [Implementation status](docs/06-implementation/01-implementation-status.md)
 
-## Planned experience
+## Application features
 
-| Role | What the application will support |
+| Role | What the application supports |
 |---|---|
 | Guest | Search by city, dates and guests per room. Compare GST-inclusive totals, apply a coupon, book, pay in test mode or at the hotel when eligible, manage trips and review completed stays. |
 | Hotel Partner | Submit properties, manage room types and physical rooms, set nightly rates, block maintenance dates, view 30 days of availability and handle arrivals and departures. |
@@ -143,7 +143,7 @@ docker @dc ps
 
 Open [StayInn](https://localhost:8443), [About](https://localhost:8443/about), [Swagger UI](https://localhost:8443/swagger-ui.html) or [OpenAPI](https://localhost:8443/v3/api-docs). The contract includes registration, password and OTP login, CSRF, session, profile editing, password recovery, invitations and account controls. [Mailpit](http://localhost:8025) is local only. Stop with `docker @dc stop` and repeat the startup command to resume. Keep the named volumes and original passwords.
 
-See [the settings template](.env.example). The HTTPS fixtures use infrastructure/certs/localhost.crt and localhost.key. HTTPS_PORT and MAILPIT_PORT select loopback ports. DB_USER and DB_PASSWORD initialize PostgreSQL. Compose supplies DB_URL, the development profile, SMTP_HOST and SMTP_PORT. MINIO_ROOT_USER, MINIO_ROOT_PASSWORD and MINIO_BUCKET initialize private development storage. The pinned Bitnami legacy MinIO package is for isolated development only. Supply hosted storage, SMTP, OTP, test payment and demo credentials separately when those features arrive.
+See [the settings template](.env.example). The HTTPS fixtures use infrastructure/certs/localhost.crt and localhost.key. HTTPS_PORT and MAILPIT_PORT select loopback ports. DB_USER and DB_PASSWORD initialize PostgreSQL. Compose supplies DB_URL, the development profile, SMTP_HOST and SMTP_PORT. MINIO_ROOT_USER, MINIO_ROOT_PASSWORD and MINIO_BUCKET initialize private development storage. The pinned Bitnami legacy MinIO package is for isolated development only. Mailpit receives local verification codes. Configure hosted storage, email delivery and credentials separately for each deployment.
 
 ## Try live hotel search
 
@@ -397,7 +397,7 @@ Landing image from [Unsplash](https://images.unsplash.com/photo-1571896349842-33
 2. Under **Room types**, add a name, description and nightly rate. Review both suggested limits after entering maximum occupancy. Choose room amenities and up to five photos. A new type starts with no rooms.
 3. Under **Physical rooms**, add a number such as A-101 and an optional floor. Edit the room to transfer it to another type at this hotel or change its active status. Confirm the change. Check both counts under **Room types**.
 4. Inactive rooms reserve their number. Deactivating a type stops new sales while preserving individual room flags. A stale revision requires cancelling the edit and selecting **Refresh inventory**. Changes that would displace an existing stay are refused.
-5. The isolated hotel browser test includes TC-US04-01. It uses public/test/room-valid.png if available and falls back to public/bright-hotel.png. Local test originals under public/test are excluded from the application build. Commitment tests use PostgreSQL fixtures pending the live booking and desk stories.
+5. The isolated hotel browser test includes TC-US04-01. It uses public/test/room-valid.png if available and falls back to public/bright-hotel.png. Local test originals under public/test are excluded from the application build. PostgreSQL fixtures exercise inventory changes that could affect existing bookings.
 
 ## Availability and maintenance
 
@@ -417,7 +417,7 @@ Landing image from [Unsplash](https://images.unsplash.com/photo-1571896349842-33
 
 One implementation conversation covers one [user story](docs/05-delivery/05-product-backlog.md). Each completed story must leave a runnable application and preserve earlier workflows. See the [definition of done](docs/05-delivery/06-definition-of-done.md) and [traceability matrix](docs/02-requirements/07-requirements-traceability-matrix.md).
 
-Harish R creates one branch per epic from `development`. Commit each verified story on that branch. Harish R merges completed epics into `development`. The [EP-01 exception](docs/05-delivery/05-product-backlog.md) allows the verified scaffold to merge before Guest registration. US01-02 follows EP-10 and must pass before EP-11. Use `main` for releases and `fix/*` for corrections. The planned [Jenkins pipeline](docs/03-architecture/06-deployment-and-operations.md) starts manually from any branch. Starting the run approves deployment of the selected commit to the selected target only if all checks pass.
+Harish R creates one branch per epic from `development` and merges completed User stories. Under [DEC-286](docs/06-implementation/00-project-working-agreement.md#us11-03-automated-demo-seeding), local demo seeding (US11-03) can run independently of Jenkins. Verified deployment (US01-02) remains a prerequisite for release rehearsal and hosted publication (US11-01 and US11-02).
 
 | State | Scope |
 |---|---|
@@ -431,9 +431,11 @@ Harish R creates one branch per epic from `development`. Commit each verified st
 | Local | Partner availability calendar, nightly overrides, maintenance scheduling, release history and daily inventory preparation |
 | Local | Guest discovery and quotes, bookings, payments, changes and cancellation, front desk, reviews, commission, reports and notification center |
 | Local | Seven scheduled sweeps, startup recovery, job history and private Admin controls |
-| Pending | Verified Jenkins deployment, final seed data and public hosting |
+| Verified locally | Automated demo seeding, demo sign-in, Swagger UI and OpenAPI documentation |
+| Public checks | The homepage, cities API and OpenAPI document returned HTTP 200 during the 31 December 2026 HTTPS checks |
+| Pending verification | Jenkins deployment, full release rehearsal, tunnel origin certificate validation, hosted storage and hosted seed data |
 
-The delivery target is **31 December 2026 evening, India time**. The [risk register](docs/05-delivery/03-risk-register.md) flags the schedule. Hosting and hosted storage still need verification. The [final dataset](docs/05-delivery/04-deliverables-and-seed-data.md) will cover Chennai, Coimbatore and Bengaluru. Use isolated fixtures for development until then.
+On a fresh database, the [demo seeder](scripts/seeder/README.md) creates 12 searchable hotels across Chennai, Coimbatore and Bengaluru, with three room types per hotel. It also creates 1 Admin, 2 Partners, 150 Guests, 3 coupons and 2,400 bookings spanning two months before and after the first load. See the [implementation status](docs/06-implementation/01-implementation-status.md) for verification results.
 
 ## Project references
 
