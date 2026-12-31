@@ -1,0 +1,20 @@
+:host{display:block;margin-top:1.5rem}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.filters{grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}
+.cards{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr));margin-top:1rem}
+.cards button{--tone:#155db6;display:flex;flex-direction:column;gap:.4rem;text-align:left;cursor:pointer;padding:1rem;background:white;border:1px solid var(--line);border-top:4px solid var(--tone);border-radius:1rem;overflow-wrap:anywhere}
+.cards button:hover{box-shadow:var(--shadow)}
+.cards strong{font-size:1.4rem}
+.cards b{color:var(--tone);font-size:.85rem}
+.cards b:before{content:'● ';font-size:.75rem}
+button[data-state=DEPARTING]{--tone:#945700}
+button[data-state=VACANT]{--tone:#087354}
+button[data-state=OVERDUE]{--tone:#ac2535}
+button[data-state=MAINTENANCE]{--tone:#45546c}
+button[data-state=INACTIVE]{--tone:#646b75;background:#f1f4f9}
+.cards span,.names{white-space:pre-line}
+.cards.list{grid-template-columns:1fr}
+.list button{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));align-items:center;border-top:0;border-left:4px solid var(--tone)}
+dialog{overflow-wrap:anywhere;line-height:1.7}
+dialog h3{font-weight:700;margin-top:1rem}
+dialog button{padding-inline:0}

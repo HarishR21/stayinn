@@ -2,8 +2,15 @@
   <a class="link" [routerLink]="['/partner/hotels',hotel]">Hotel details</a>
   <div class="actions">
     <h1>Front desk</h1>
-    <button matButton="outlined" [disabled]="busy()" (click)="load(queue,page)">Refresh</button>
+    @if(!board()){<button matButton="outlined" [disabled]="busy()" (click)="load(queue,page)">Refresh</button>}
   </div>
+  <div class="actions" role="group" aria-label="Front desk view">
+    <button class="link" [attr.aria-pressed]="!board()" (click)="board.set(false);load(queue,page)">Bookings</button>
+    <button class="link" [attr.aria-pressed]="board()" (click)="board.set(true)">Room occupancy</button>
+  </div>
+  @if(board()){
+    <room-occupancy [hotel]="hotel" (booking)="viewBooking($event)" />
+  } @else {
   @if (message()) { <p class="notice" role="status">{{message()}}</p> }
   @if (error()) { <p class="error" role="alert">{{error()}}</p> }
   @else if (busy() && !active()) { <p role="status">Loading front desk…</p> }
@@ -68,6 +75,7 @@
       </div>
     }
   }
+  }
 </section>
 <dialog #dialog aria-labelledby="desk-title" (cancel)="busy()?$event.preventDefault():active.set(null)">
   @if (active(); as row) {
@@ -84,6 +92,10 @@
           @for(o of r.options;track o.id){ <option [value]="o.id">{{o.number}}</option> }
         </select>
       </label>
+      <label>Guests in room {{i+1}} (optional)
+        <textarea rows="2" [disabled]="busy()" [(ngModel)]="names[r.commitmentId!]" placeholder="One full name per line"></textarea>
+      </label>
+      @if(invalid(r)){<p class="error" role="alert">Enter up to {{r.adults! + r.children!}} names, each up to 100 characters.</p>}
     }
     <p class="notice">Stay ₹{{row.total}} · <strong>Due ₹{{row.due}}</strong></p>
     @if (row.due!=='0.00' && !problem() && (!row.eligible || choices().length)) {
