@@ -14,4 +14,5 @@ export interface SessionInfo {
     status?: string;
     idleMinutes?: number;
     expiresAt?: string;
+    manualJobs?: boolean;
 }

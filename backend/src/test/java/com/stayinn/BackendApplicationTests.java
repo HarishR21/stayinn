@@ -17,7 +17,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 
 @Import({TestcontainersConfiguration.class, BackendApplicationTests.Probe.class})
-@SpringBootTest
+@org.springframework.test.context.ActiveProfiles("demo")
+@SpringBootTest(properties="stayinn.jobs.manual=true")
 @AutoConfigureMockMvc
 class BackendApplicationTests {
     @Autowired MockMvc mvc;
@@ -78,6 +79,7 @@ class BackendApplicationTests {
     @Test
     void exportContract() throws Exception {
         var bytes = mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.paths['/api/v1/scheduled-jobs/{jobName}/runs'].post.operationId").value("runSweep"))
             .andExpect(jsonPath("$.openapi").exists()).andExpect(jsonPath("$.paths['/probe']").doesNotExist())
             .andReturn().getResponse().getContentAsByteArray();
         Files.write(Path.of("target/openapi.json"), bytes);
