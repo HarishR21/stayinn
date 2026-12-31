@@ -14,12 +14,13 @@ import { AuthService, BookingInput, BookingsService, GuestProfile, QuoteRequest,
     dialog { width:min(94vw,42rem); max-height:92dvh; overflow-wrap:anywhere; }
     form { margin-top:1rem; }
     .methods label { padding:.85rem; border:1px solid var(--line); border-radius:.8rem; display:flex; align-items:center; gap:.6rem; }
-    .methods input { width:1rem; margin:0; }
+    .methods input { accent-color:var(--action); width:1rem; margin:0; }
     .methods label:has(input:checked) { background:var(--wash); border-color:var(--action); }
     .policy p { margin:.4rem 0; }
     .itinerary { background:var(--wash); line-height:1.8; }
     .balance h3 { font-size:1.35rem; }
     fieldset { min-width:0; }
+    @media(max-width:480px){dialog{padding:1rem}.methods label{min-height:44px}input,textarea{font-size:1rem}}
     .step { color:var(--action); font-size:.86rem; font-weight:700; }
     .itinerary { margin:1rem 0; padding:1rem; border:1px solid var(--line); border-radius:.8rem; font-size:.92rem; }
     legend { font-weight:750; font-size:1.1rem; }

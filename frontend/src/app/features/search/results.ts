@@ -81,7 +81,7 @@ import { SearchBox } from './search-box';
               <small>Total for your stay</small>
               <strong>{{hotel.totalPrice | rupees}}</strong>
               <small>Includes {{hotel.gst | rupees}} GST</small>
-              <a class="primary rounded-xl p-3 text-center" [routerLink]="['/hotels',hotel.hotelId]"
+              <a class="primary rounded-xl p-3 text-center" [attr.aria-label]="'View details for '+hotel.name" [routerLink]="['/hotels',hotel.hotelId]"
                 queryParamsHandling="preserve">View details</a>
             </div>
           </article>

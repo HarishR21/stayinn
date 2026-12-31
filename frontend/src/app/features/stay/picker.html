@@ -23,7 +23,7 @@
 @if(loading()){<p role="status">Checking room choices…</p>}
 @for(row of options(); track row.room; let i=$index){
   <section [attr.aria-label]="'Room '+row.room+' choices'">
-    <h3>Room {{row.room}} · {{stay.rooms[i].adults}} adults, {{stay.rooms[i].children}} children</h3>
+    <h3>Room {{row.room}} · {{stay.rooms[i].adults | party:stay.rooms[i].children}}</h3>
     @for(option of row.options; track option.roomTypeId){
       @let info=type(option);
       @let chosen=stay.choices[i]===option.roomTypeId;

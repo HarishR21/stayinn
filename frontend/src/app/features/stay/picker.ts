@@ -1,4 +1,4 @@
-import { Rupees } from '../guest-display';
+import { Rupees, PartySize } from '../guest-display';
 import { Component, inject, input, output, signal, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -31,7 +31,7 @@ export function fromSearch(params:ParamMap):Selection {
 
 @Component({
   selector:'stay-picker',
-  imports:[Rupees,FormsModule,Gallery,Breakdown],
+  imports:[Rupees,PartySize,FormsModule,Gallery,Breakdown],
   styleUrls:['../search/search.css','stay.css'],
   styles:`.choice{align-items:start;border-radius:1.1rem}
     .choice .badge{margin-bottom:.5rem}

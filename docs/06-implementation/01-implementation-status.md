@@ -408,3 +408,5 @@ GU-10 - Distinguish original dates, new payment deadlines, cancellation costs an
 GU-11 - Group security settings and explain verification and recovery in plain language.
 
 GU-12 - Link stay updates directly to bookings and clarify price and cancellation errors.
+
+GU-13 - Adapt trip facts and checkout fields to small screens and distinguish hotel links for screen readers.

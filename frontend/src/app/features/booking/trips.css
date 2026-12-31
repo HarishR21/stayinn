@@ -56,3 +56,4 @@ fieldset label:has(input:checked) { color:var(--action); background:var(--wash);
 .trip h2{margin-top:.35rem}
 .trip .facts{margin-bottom:.6rem}
 @media(max-width:640px){.trip{grid-template-columns:minmax(0,1fr)}.trip .cover{height:10rem}.trip .cover:not(:has(img:not([hidden]))){height:4rem}.trip a{width:100%;text-align:center}.trip .summary{padding:1rem}}
+@media(max-width:480px){nav button{min-height:44px}.trip .facts div{flex:1 1 7rem}.trip .facts div:first-child{flex-basis:100%}.settlement{gap:.5rem}.payment{overflow-wrap:anywhere}}

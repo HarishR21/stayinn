@@ -21,7 +21,7 @@ import { BookingsService, Trip, TripPage } from '../../api';
     } @else if(data();as page){
       @for(trip of page.items;track trip.bookingId){
         <article class="trip">
-          <div class="cover">
+          <div class="cover" aria-hidden="true">
             @if(trip.cover){<img #photo [src]="'/api/v1/images/'+trip.cover" loading="lazy" alt="" (error)="photo.hidden=true" />}
             <span>{{trip.checkIn | stayDate}}</span>
           </div>
@@ -29,6 +29,7 @@ import { BookingsService, Trip, TripPage } from '../../api';
           <span class="badge" [class.ready]="trip.state==='CONFIRMED'||trip.state==='CHECKED_IN'" [class.waiting]="trip.state==='PENDING_PAYMENT'">{{trip.state | guestStatus}}</span>
           <h2>{{trip.hotelName}}</h2>
           <p>{{trip.checkIn | stayDate}} → {{trip.checkOut | stayDate}} · {{trip.quote?.rooms?.length}} {{trip.quote?.rooms?.length===1?'room':'rooms'}}</p>
+          @if(guests(trip);as count){<p>{{count}} {{count===1?'guest':'guests'}}</p>}
           @if(trip.method==='PAY_AT_HOTEL' && trip.state==='CONFIRMED'){<p>Pay at the hotel</p>}
           @if(trip.pendingMove){<p>Your date change needs payment.</p>}
           <dl class="facts">
@@ -67,6 +68,9 @@ export default class Trips {
     PAST:'Completed stays appear here after checkout. Open a booking to share a review.',
     OTHERS:'Cancelled stays, missed check-ins and bookings whose payment window has ended appear here.',
   };
+  guests(trip:Trip){
+    return trip.selection?.stay?.rooms?.reduce((total,room)=>total+room.adults+room.children,0);
+  }
   action(trip:Trip){
     if(trip.state==='PENDING_PAYMENT'||trip.pendingMove) return 'Continue to payment';
     if(trip.canReview) return 'Write a review';

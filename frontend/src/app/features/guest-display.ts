@@ -43,7 +43,7 @@ export class GuestStatus implements PipeTransform {
 
 @Pipe({name:'party'})
 export class PartySize implements PipeTransform {
-  transform(adults=0,children=0){
+  transform(adults?:number|null,children?:number|null){
     return [adults && adults+(adults===1?' adult':' adults'),children && children+(children===1?' child':' children')]
       .filter(Boolean).join(' · ');
   }
