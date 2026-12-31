@@ -361,3 +361,15 @@ Short chronological log so each new Codex conversation knows where the previous 
 - c642c99 connects the workspace. 049d208, 72207bf and 7ee5faf address optional occupancy, dashboard test coverage and inbox timing. 1a98deb and 6bf2105 update the real hotel journey. See ERR-054 through ERR-057.
 - Verification complete through 6bf2105. Maven 204, Angular 149, regular Chromium 19 and isolated Chromium six passed across runs. Three opt-in payment journeys skipped. See 01-implementation-status.md. Local services healthy, isolated stack stopped with volumes preserved.
 - Harish R reviews the shared workspace on enhance before merging. No push or merge. Preserve the local image checklist and fixtures. No staff roles or deployment changes. US01-02 stays after UI review. Keep EP-03/04 image boundaries and EP-05 burst checks for release testing.
+
+### SES-055 - 2026-12-31 - Guest experience · Harish R
+
+- Continue ui/enhance-guest-dashboard from d46ab90. GU-01 through GU-14 implement DEC-281. See frontend/src/app/features/guest-display.ts, booking, search, stay and frontend/e2e/guest-experience.spec.ts. The Trip response adds an optional published cover. Generated client updated in 353d1e0. See ERR-058 through ERR-061 and the status tracker for verification details.
+- Preserve the deferred release checks, US01-02 after UI review and existing local image fixtures. No push or merge.
+
+- Verification through 3862823 passed 204 backend and 152 Angular tests, 20 regular and six isolated browser cases across runs, four HTTPS checks and the production build. The isolated stack is stopped with volumes retained. Local frontend healthy. Three opt-in payment journeys remain unexecuted. Harish R reviews the guest branch before merging.
+
+### SES-056 - 2026-12-31 - Guest landing and profile dialogs · Harish R
+
+- On ui/enhance-guest-dashboard, 9656c3b updates guest sessions and navigation, d462619 adds shared profile dialogs and separates deactivation, 09bc6ee checks restored guests. See frontend/src/app/features/auth, DEC-282, ERR-062 and the status tracker for the focused verification.
+- Review Explore stays and Profile on local HTTPS. Keep DEC-232 permissions. Leave the merge to Harish R. Existing release checks and US01-02 remain deferred.

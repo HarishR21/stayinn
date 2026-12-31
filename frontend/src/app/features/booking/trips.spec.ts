@@ -79,7 +79,7 @@ describe('My Trips',()=>{
     expect(c.departure()).toBe('2028-03-01');
     await c.review();
     f.detectChanges();
-    expect(f.nativeElement.textContent).toContain('Refund ₹1500.00');
+    expect(f.nativeElement.textContent).toContain('Refund ₹1,500.00');
     expect(f.nativeElement.textContent).toContain('no longer reduces');
     await c.confirm();
     expect(changeDates).not.toHaveBeenCalled();
@@ -104,7 +104,7 @@ describe('My Trips',()=>{
     const f=TestBed.createComponent(TripDetail);
     await f.whenStable();
     f.detectChanges();
-    expect(f.nativeElement.textContent).toContain('Pay difference ₹1500.00');
+    expect(f.nativeElement.textContent).toContain('Pay difference ₹1,500.00');
     expect(f.nativeElement.querySelectorAll('[role=timer]')).toHaveLength(1);
     await f.componentInstance.abandon();
     expect(abandonMove).toHaveBeenCalledWith('a','m');
@@ -126,7 +126,7 @@ describe('My Trips',()=>{
     api.listBookings.mockReturnValueOnce(of({items:[]}));
     await c.load('PAST');
     f.detectChanges();
-    expect(f.nativeElement.textContent).toContain('No stays');
+    expect(f.nativeElement.textContent).toContain('No past stays');
   });
 
   it('shows only the returned booking and maps its state back to the right group',async()=>{
@@ -158,9 +158,9 @@ describe('My Trips',()=>{
     dialog.showModal=vi.fn();
     await f.componentInstance.preview();
     f.detectChanges();
-    expect(dialog.textContent).toContain('Already refunded or committed ₹100.00');
+    expect(dialog.textContent).toContain('Refunded or being processed ₹100.00');
     expect(dialog.querySelector('[aria-label="Refund allocation"]').textContent)
-      .toMatch(/2000\.00.*top-up.*1400\.00.*original/s);
+      .toMatch(/2,000\.00.*top-up.*1,400\.00.*original/s);
     expect(dialog.querySelector('button.danger').disabled).toBe(true);
     dialog.querySelector('input').click();
     f.detectChanges();
@@ -200,7 +200,7 @@ describe('My Trips',()=>{
     expect(el.querySelectorAll('.portion')).toHaveLength(2);
     expect(el.querySelector('[role=alert]').textContent).toContain('Refund failed');
     expect(el.textContent).toContain('rfnd_test');
-    expect(el.textContent).toContain('Retained charge ₹500.00');
+    expect(el.textContent).toContain('Charge for this stay ₹500.00');
     expect(el.textContent).toContain('Booking cancelled');
   });
 
@@ -212,7 +212,7 @@ describe('My Trips',()=>{
     f.nativeElement.querySelector('dialog').showModal=vi.fn();
     await f.componentInstance.preview();
     f.detectChanges();
-    expect(f.nativeElement.textContent).toContain('reserved coupon will be released');
+    expect(f.nativeElement.textContent).toContain('count towards your coupon limit');
     expect(f.nativeElement.textContent).toContain('no charge');
   });
 

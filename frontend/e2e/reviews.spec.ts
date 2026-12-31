@@ -31,7 +31,8 @@ test('TC-US09-01 Publish from Past stays and read as a visitor',async({page,play
   },{timeout:45000}).toBe(true);
   await page.getByLabel('Verification code',{exact:true}).fill(code);
   await page.getByRole('button',{name:'Verify and create account'}).click();
-  await expect(page.getByText(email)).toBeVisible({timeout:10000});
+  await expect(page).toHaveURL('/',{timeout:10000});
+  await expect(page.getByText(/Welcome back, StayInn/i)).toBeVisible();
 
   // Copy a two-room trip projection for this test account. Leave the original stay and inventory alone.
   const hotel=execFileSync('docker',['exec','-i','stayinn-catalog-db-1','sh','-c',
@@ -58,7 +59,7 @@ test('TC-US09-01 Publish from Past stays and read as a visitor',async({page,play
     const url='/api/v1/hotels/'+hotel;
     const before=await (await visitor.get(url)).json();
     await page.goto('/my-trips?group=PAST');
-    await page.getByRole('link',{name:'View booking'}).click();
+    await page.getByRole('link',{name:'Write a review'}).click();
     const publish=page.getByRole('button',{name:'Publish review'});
     await expect(publish).toBeDisabled();
     await page.getByRole('radio',{name:'5'}).check();

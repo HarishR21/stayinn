@@ -40,6 +40,23 @@ describe('Guest checkout',()=>{
     expect(c.details()).toEqual(expect.objectContaining({occupants:['Two'],requests:'Quiet',method:'PAY_AT_HOTEL'}));
   });
 
+  it('labels the next payment step and keeps the deadline out of pay-at-hotel checkout',async()=>{
+    const {c,f,dialog}=await setup();
+    expect(dialog.textContent).not.toContain('10 minutes');
+    const choices=dialog.querySelectorAll('input[type=radio]');
+    expect(choices[0].checked).toBe(true);
+    choices[1].click();
+    f.detectChanges();
+    expect(c.form.controls.online.value).toBe(true);
+    expect(dialog.textContent).toContain('Continue to payment');
+    expect(dialog.textContent).toContain('10 minutes');
+    expect(dialog.textContent).toContain('No real money');
+    expect(dialog.textContent).not.toMatch(/hold rooms|quote/i);
+    choices[0].click();
+    f.detectChanges();
+    expect(dialog.textContent).toContain('Confirm booking');
+  });
+
   it('reserves long stays online and supports a shorter online selection',async()=>{
     const {c,f}=await setup();
     c.form.patchValue({consent:true,online:true});
@@ -53,7 +70,7 @@ describe('Guest checkout',()=>{
     const {c,f,auth}=await setup();
     f.componentRef.setInput('stay',{...stay,checkOut:'2027-01-05'});
     f.detectChanges();
-    expect(f.nativeElement.textContent).toContain('online payment');
+    expect(f.nativeElement.textContent).toContain('10 minutes');
     f.componentRef.setInput('quote',{...quote,totalPrice:'0.00'});
     f.componentRef.setInput('coupon','FREE');
     f.detectChanges();
@@ -75,7 +92,7 @@ describe('Guest checkout',()=>{
     expect(api.createBooking).toHaveBeenCalledTimes(1);
     pending.error({status:0});
     await attempt;
-    expect(c.message()).toContain('uncertain');
+    expect(c.message()).toContain('Check My Trips');
     await c.submit();
     expect(api.createBooking.mock.calls[1][0]).toBe(api.createBooking.mock.calls[0][0]);
     expect(navigate).toHaveBeenCalledWith(['/my-trips','book']);

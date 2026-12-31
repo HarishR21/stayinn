@@ -11,15 +11,22 @@ import { Filters, filters } from './discovery';
   imports:[FormsModule],
   styleUrl:'search.css',
   styles:[`
-    label,button { margin-top:1rem; }
+    label,button { margin-top:.75rem; }
+    .check{margin-top:.35rem;min-height:2.5rem}
+    fieldset{border-top:1px solid var(--line);padding-top:.4rem}
+    .range{display:grid;gap:.5rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .range input{padding-inline:.45rem;width:100%}
     .check { display:flex; align-items:center; gap:.6rem; overflow-wrap:anywhere; }
     .check input { width:1.2rem; height:1.2rem; min-height:0; flex-shrink:0; }
     h2 { font-size:1.2rem; font-weight:700; }
   `],
   template:`
     <h2>Filters</h2>
+    <p class="text-sm text-slate-600">Price for the whole stay, including GST</p>
+    <div class="range">
     <label>Minimum total (₹)<input inputmode="decimal" [(ngModel)]="draft.minPrice" (ngModelChange)="price.next(true)"/></label>
     <label>Maximum total (₹)<input inputmode="decimal" [(ngModel)]="draft.maxPrice" (ngModelChange)="price.next(true)"/></label>
+    </div>
     @if(error()){ <p role="alert">{{error()}}</p> }
     <label>Minimum rating
       <select [(ngModel)]="draft.minRating" (ngModelChange)="changed()">

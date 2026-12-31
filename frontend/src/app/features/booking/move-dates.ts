@@ -1,16 +1,18 @@
+import { Rupees, StayDate } from '../guest-display';
 import { Component, computed, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { firstValueFrom, switchMap } from 'rxjs';
 import { AuthService, BookingsService, MovePreview, Trip } from '../../api';
 
 @Component({
+  imports:[Rupees, StayDate],
   selector:'app-move-dates',
   styleUrls:['./trips.css'],
   template:`
     <button (click)="open()">Change dates</button>
     <dialog #modal aria-labelledby="move-title" (cancel)="cancel($event)">
       <h2 id="move-title">Change dates</h2>
-      <p>Move this stay once. Your rooms, guests and number of nights stay the same.</p>
-      <p>Confirmed dates {{trip().checkIn}} – {{trip().checkOut}}</p>
+      <p>You can change dates once. Your rooms, guests and number of nights stay the same.</p>
+      <p>Confirmed dates {{trip().checkIn | stayDate}} – {{trip().checkOut | stayDate}}</p>
       <label>New check-in
         <input type="date" [disabled]="busy()" [value]="arrival()" (input)="select($any($event.target).value)">
       </label>
@@ -23,24 +25,24 @@ import { AuthService, BookingsService, MovePreview, Trip } from '../../api';
       @if(preview()?.plan;as p){
         <h3>Review your new stay</h3>
         <dl class="settlement">
-          <dt>Original total</dt><dd>₹{{p.original?.totalPrice}}</dd>
+          <dt>Original total</dt><dd>{{p.original?.totalPrice | rupees}}</dd>
           @if(p.coupon){
-            <dt>{{p.coupon}} discount</dt><dd>₹{{p.oldDiscount}} → ₹{{p.newDiscount}}</dd>
+            <dt>{{p.coupon}} discount</dt><dd>{{p.oldDiscount | rupees}} → {{p.newDiscount | rupees}}</dd>
           }
-          <dt>New GST</dt><dd>₹{{p.replacement?.gst}}</dd>
-          <dt>New total</dt><dd>₹{{p.replacement?.totalPrice}}</dd>
+          <dt>New GST</dt><dd>{{p.replacement?.gst | rupees}}</dd>
+          <dt>New total</dt><dd>{{p.replacement?.totalPrice | rupees}}</dd>
         </dl>
         @if(p.coupon && p.newDiscount==='0.00'){<p>The coupon no longer reduces this price.</p>}
-        @if(p.deskBalance!=null){<p>Pay at Hotel · ₹{{p.deskBalance}} due on arrival</p>}
+        @if(p.deskBalance!=null){<p>Pay at Hotel · {{p.deskBalance | rupees}} due on arrival</p>}
         @else if(p.topUp!=='0.00'){
-          <p>Pay ₹{{p.topUp}} more. Your original dates remain confirmed until payment succeeds.
+          <p>Pay {{p.topUp | rupees}} more. Your original dates remain confirmed until payment succeeds.
             Complete payment within 10 minutes and before your original check-in.</p>
-        } @else if(p.refund!=='0.00'){<p>Refund ₹{{p.refund}} to your original payment after the move.</p>}
+        } @else if(p.refund!=='0.00'){<p>Refund {{p.refund | rupees}} to your original payment once your dates change.</p>}
         @else {<p>No additional payment or refund.</p>}
         <label><input type="checkbox" [checked]="consent()" [disabled]="busy()"
           (change)="consent.set($any($event.target).checked)"> I accept the new dates and price</label>
         <button class="primary" [disabled]="busy()||!consent()" (click)="confirm()">
-          {{p.topUp==='0.00'?'Confirm date change':'Hold dates for payment'}}
+          {{p.topUp==='0.00'?'Confirm date change':'Continue to payment'}}
         </button>
       }
       @if(error()){<p role="alert">{{error()}}</p>}
@@ -87,7 +89,7 @@ export class MoveDates {
     } catch(e:any){
       this.select(this.arrival());
       this.error.set(e.status===409?'Availability or price changed. Review the change again.':
-        'Could not confirm the move. Check My Trips before retrying.');
+        'We couldn’t confirm your new dates. Check My Trips before trying again.');
     } finally { this.busy.set(false); }
   }
   async review(){

@@ -7,6 +7,11 @@ test('TC-US02-01 and TC-US02-02 registration, password and email sign-in', async
   test.setTimeout(process.env.STAYINN_RESTART_CHECK === '1' ? 270000 : 150000);
   const email = randomUUID()+'@example.test';
   const password = randomUUID()+'Aa1!';
+  const openProfile = async () => {
+    await expect(page).toHaveURL('/');
+    await expect(page.getByText(/Welcome back, (StayInn|Returning)/i)).toBeVisible();
+    await page.getByRole('link',{name:'Profile',exact:true}).click();
+  };
   await page.goto('/');
   await page.getByRole('link',{name:'Register'}).click();
   await expect(page.getByRole('heading',{level:1})).toHaveText('Create your account');
@@ -41,6 +46,7 @@ test('TC-US02-01 and TC-US02-02 registration, password and email sign-in', async
   }).toBe(true);
   await page.getByLabel('Verification code',{exact:true}).fill(code);
   await page.getByRole('button',{name:'Verify and create account'}).click();
+  await openProfile();
   await expect(page.getByText(email)).toBeVisible({timeout:10000});
   await expect(page.getByText('+910123456789')).toBeVisible();
   const cookie = (await page.context().cookies()).find(c=>c.name==='SESSION');
@@ -73,6 +79,7 @@ test('TC-US02-01 and TC-US02-02 registration, password and email sign-in', async
     await expect(page.getByRole('alert')).toHaveText('Incorrect email or password.');
     await page.locator('input#password').fill(password);
     await page.getByRole('button',{name:'Sign in',exact:true}).click();
+    await openProfile();
     await expect(page.getByText(email)).toBeVisible();
     await test.step('TC-US10-01 Guest authentication mail stays outside the inbox',async()=>{
       await page.getByRole('button',{name:'Notifications, 0 unread'}).click();
@@ -104,6 +111,7 @@ test('TC-US02-01 and TC-US02-02 registration, password and email sign-in', async
     }).toBe(true);
     await page.getByLabel('Sign-in code',{exact:true}).fill(loginCode);
     await page.getByRole('button',{name:'Verify and sign in'}).click();
+    await openProfile();
     await expect(page.getByText(email)).toBeVisible();
     await page.getByRole('button',{name:'Sign out'}).click();
     await expect(page).toHaveURL('/');
@@ -138,6 +146,7 @@ test('TC-US02-01 and TC-US02-02 registration, password and email sign-in', async
       await type(page.getByLabel('Email address'),email);
       await type(page.locator('input#password'),secret);
       await enter(page.getByRole('button',{name:'Sign in',exact:true}));
+      await openProfile();
       await expect(page.getByText(email)).toBeVisible();
     };
     const choose = async (secret:string) => {
@@ -149,7 +158,14 @@ test('TC-US02-01 and TC-US02-02 registration, password and email sign-in', async
     await page.goto('/login');
     await signIn(password);
     await enter(page.getByRole('button',{name:'Edit',exact:true}));
-    await expect(page.getByLabel('Full name')).toBeVisible();
+    const editor = page.getByRole('dialog',{name:'Edit profile'});
+    await expect(editor.getByLabel('Full name')).toBeFocused();
+    await editor.getByLabel('Full name').fill('Discard this edit');
+    await page.keyboard.press('Escape');
+    await expect(editor).toBeHidden();
+    await expect(page.getByRole('button',{name:'Edit',exact:true})).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(editor.getByLabel('Full name')).toHaveValue('StayInn Guest');
     await fits();
     await type(page.getByLabel('Full name'),'Returning Guest');
     await type(page.getByLabel('Mobile number'),'0011223344');
@@ -159,7 +175,15 @@ test('TC-US02-01 and TC-US02-02 registration, password and email sign-in', async
     await expect(page.getByText('Returning Guest')).toBeVisible();
     await expect(page.getByText('+910011223344')).toBeVisible();
     await enter(page.getByRole('button',{name:'Change password'}));
-    await type(page.getByLabel('Current password'),password);
+    const security = page.getByRole('dialog',{name:'Change password'});
+    await expect(security.getByLabel('Current password')).toBeFocused();
+    await fits();
+    await security.getByLabel('Current password').fill('discard');
+    await security.getByRole('button',{name:'Cancel'}).click();
+    await expect(security).toBeHidden();
+    await enter(page.getByRole('button',{name:'Change password'}));
+    await expect(security.getByLabel('Current password')).toHaveValue('');
+    await type(security.getByLabel('Current password'),password);
     const changed = randomUUID()+'Aa1!';
     await choose(changed);
     await enter(page.getByRole('button',{name:'Save password'}));

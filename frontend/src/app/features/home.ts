@@ -1,9 +1,10 @@
+import { Rupees, StayDate } from './guest-display';
 import { DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toSignal, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink, convertToParamMap } from '@angular/router';
 import { catchError, forkJoin, map, of, shareReplay, switchMap } from 'rxjs';
-import { CatalogService, City } from '../api';
+import { AuthService, BookingsService, CatalogService, City } from '../api';
 import { GuestAccess } from '../core/guest-access';
 import { Discovery, defaults } from './search/discovery';
 import { SearchBox } from './search/search-box';
@@ -20,12 +21,21 @@ function matches(city:City, place:typeof destinations[number]) {
 }
 
 @Component({
-  imports: [SearchBox, RouterLink, DatePipe, BookingGuide],
+  imports: [Rupees, StayDate, SearchBox, RouterLink, DatePipe, BookingGuide],
   styleUrl: 'home.css',
   templateUrl: 'home.html',
 })
 export default class Home {
   protected access = inject(GuestAccess);
+  private auth=inject(AuthService);
+  private bookings=inject(BookingsService);
+  protected personal=toSignal(toObservable(this.access.session).pipe(switchMap(session=>{
+    if(session?.role!=='GUEST'||session.status!=='ACTIVE') return of(null);
+    return forkJoin({
+      name:this.auth.myProfile().pipe(map(p=>p.fullName?.trim().split(/\s+/)[0]),catchError(()=>of(undefined))),
+      next:this.bookings.listBookings('UPCOMING','',0).pipe(map(p=>p.items?.[0]),catchError(()=>of(undefined)))
+    });
+  })));
   private discovery = inject(Discovery);
   private catalog = inject(CatalogService).listCities('', undefined, 0, 10).pipe(
     switchMap(page => {

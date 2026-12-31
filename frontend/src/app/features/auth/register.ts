@@ -4,6 +4,7 @@ import { MatButton } from '@angular/material/button';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom, Observable } from 'rxjs';
 import { AuthService, Challenge, RegistrationInput } from '../../api';
+import { GuestAccess } from '../../core/guest-access';
 import { resumeUrl } from '../stay/resume';
 import { GuestForm } from './guest-form';
 
@@ -21,7 +22,7 @@ import { GuestForm } from './guest-form';
               <label for="code">Verification code</label>
               <input class="code" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
                 [formControl]="code" required aria-describedby="expiry" />
-              <small id="expiry">{{remaining() ? 'Code expires in ' + remaining() + 's' : 'Code expired. Request a new one.'}}</small>
+              <small id="expiry">{{remaining() ? 'Code expires in ' + remaining() + 's' : 'This code has expired. Request a new code.'}}</small>
             </div>
             <button matButton="filled" [disabled]="busy() || code.invalid || !remaining()">
               {{busy() ? 'Please wait…' : 'Verify and create account'}}
@@ -30,7 +31,7 @@ import { GuestForm } from './guest-form';
               (click)="resend()">{{cooldown() ? 'Resend code in ' + cooldown() + 's' : 'Resend code'}}</button>
             <button type="button" class="link" [disabled]="busy()" (click)="restart()">Start again</button>
           </form>
-          @if (expired()) { <p role="alert">Registration expired. Start again.</p> }
+          @if (expired()) { <p role="alert">Your sign-up time has ended. Please start again.</p> }
         } @else {
           <guest-form [partner]="partner" [busy]="busy()" (submitted)="register($event)" />
           <p class="mt-5 text-center">
@@ -48,6 +49,7 @@ import { GuestForm } from './guest-form';
 export default class Register {
   readonly stay=inject(ActivatedRoute).snapshot.queryParamMap.get('stay');
   readonly partner = inject(ActivatedRoute).snapshot.data['partner'] === true;
+  private access = inject(GuestAccess);
   private api = inject(AuthService);
   private router = inject(Router);
   private host = inject(ElementRef);
@@ -115,11 +117,12 @@ export default class Register {
   verify() {
     if (this.code.invalid || !this.code.value || !this.remaining()) return;
     return this.run(async () => {
-      await firstValueFrom(this.api.verifyGuest(this.challenge()!.registrationId!, {code:this.code.value}));
+      const session = await firstValueFrom(this.api.verifyGuest(this.challenge()!.registrationId!, {code:this.code.value}));
       this.code.reset();
       this.api.csrf().subscribe({error:()=>{}});
+      this.access.startSession(session);
       const review=resumeUrl(this.router,this.stay,!this.partner);
-      await this.router.navigateByUrl(review??(this.partner ? '/partner/application' : '/profile'),{replaceUrl:true});
+      await this.router.navigateByUrl(review??(this.partner ? '/partner/application' : '/'),{replaceUrl:true});
     });
   }
 

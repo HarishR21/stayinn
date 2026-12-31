@@ -44,11 +44,11 @@ describe('Account flows', () => {
     expect(login.error()).toBe('Try again');
     await login.submit();
     expect(login.password.value).toBe('');
-    expect(navigate).toHaveBeenCalledWith('/profile',{replaceUrl:true});
+    expect(navigate).toHaveBeenCalledWith('/',{replaceUrl:true});
   });
 
   it('enforces resend and expiry timers and resets codes when switching methods',async () => {
-    const {api} = setup();
+    const {api,navigate,access} = setup();
     const login = TestBed.createComponent(Login).componentInstance;
     login.email.setValue('guest@example.test');
     login.select(true);
@@ -64,12 +64,14 @@ describe('Account flows', () => {
     login.code.setValue('001234');
     await login.submit();
     expect(api.verifyLoginCode).toHaveBeenCalledWith('login',{code:'001234'});
+    expect(navigate).toHaveBeenCalledWith('/',{replaceUrl:true});
+    expect(access.session()?.role).toBe('GUEST');
     login.select(false);
     expect(login.challenge()).toBeNull();
   });
 
   it('replaces a registration code, verifies once and supports starting again',async () => {
-    const {api} = setup();
+    const {api,navigate,access} = setup();
     const register = TestBed.createComponent(Register).componentInstance;
     const password = crypto.randomUUID();
     const input = {fullName:'Test',email:'guest@example.test',mobile:'0123456789',password,confirmPassword:password};
@@ -84,6 +86,8 @@ describe('Account flows', () => {
     register.code.setValue('012345');
     await register.verify();
     expect(api.verifyGuest).toHaveBeenCalledOnce();
+    expect(navigate).toHaveBeenCalledWith('/',{replaceUrl:true});
+    expect(access.session()?.role).toBe('GUEST');
     vi.advanceTimersByTime(900000);
     expect(register.expired()).toBe(true);
     register.restart();
@@ -119,7 +123,7 @@ describe('Account flows', () => {
   it('guards protected and public routes using the live account state',async () => {
     const {api} = setup();
     expect(await TestBed.runInInjectionContext(guestGuard)).toBe(true);
-    expect(String(await TestBed.runInInjectionContext(visitorGuard))).toBe('/profile');
+    expect(String(await TestBed.runInInjectionContext(visitorGuard))).toBe('/');
     api.currentSession.mockReturnValueOnce(failed(401));
     expect(String(await TestBed.runInInjectionContext(guestGuard))).toBe('/login?expired=1');
     api.currentSession.mockReturnValue(of({...info(),status:'DEACTIVATED'}));

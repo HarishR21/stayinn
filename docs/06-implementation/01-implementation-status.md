@@ -380,3 +380,45 @@ At 049d208 Angular passed 146 tests. Follow-up unit coverage exercises rendered 
 Implementation c642c99 with corrections through 7ee5faf and browser coverage through 6bf2105. After committing the implementation, Maven clean verify passed 204 tests. Generated client consistency and TypeScript checks passed. Angular passed 149 tests with 3580/3755 lines covered (95.33%). The production Compose build, four HTTPS checks and all 19 enabled regular Chromium journeys passed together on the final regular run. Five-second profile checks timed out on earlier runs. Their original timeouts were preserved.
 
 All six enabled isolated catalog, hotel, coupon, booking and review journeys passed across runs, including both hotel cases after ERR-056 and ERR-057. The three opt-in online payment journeys were skipped. Chromium also verified room controls at 320, 360, 768 and 1440 px, direct hotel-only notification requests and switching within Notifications. All five local services healthy. Isolated catalog stopped with volumes preserved. Master unchanged.
+
+## Guest experience · Harish R · 2026-12-31
+
+On ui/enhance-guest-dashboard from d46ab90 after Partner merge. GU-01 through GU-14 follow DEC-281. Combined verification follows the implementation commits.
+
+GU-01 · Link to the booking FAQs and keep the developer documentation route available. Add shared loading and card styles with reduced motion support.
+
+GU-02 - Group decimal prices without rounding and expose the public hotel cover on owned bookings.
+
+GU-03 - Use the signed-in guest profile and first upcoming booking with independent fallbacks.
+
+GU-04 - Emphasize full stay totals, ratings and photos with accessible mobile price actions.
+
+GU-05 - Show arrival times and a direct path to room selection alongside gallery and hotel details.
+
+GU-06 - Distinguish selected rooms and display price changes in guest language.
+
+GU-07 - Offer explicit payment choices and show the ten-minute deadline for online payment.
+
+GU-08 - Show a clear booking reference, deadline and payment recovery guidance.
+
+GU-09 - Use property images, readable stay dates and context-specific actions and empty states.
+
+GU-10 - Distinguish original dates, new payment deadlines, cancellation costs and refund progress.
+
+GU-11 - Group security settings and explain verification and recovery in plain language.
+
+GU-12 - Link stay updates directly to bookings and clarify price and cancellation errors.
+
+GU-13 - Adapt trip facts and checkout fields to small screens and distinguish hotel links for screen readers.
+
+GU-14 - Exercise deadlines, monetary precision, responsive trips and public cover access before combined verification.
+
+### Guest verification · Harish R · 2026-12-31
+
+On ui/enhance-guest-dashboard at 3862823 the final Angular run passed 152 tests with 3607/3786 lines (95.27%). Maven clean verify passed 204 tests. Client generation, API drift and TypeScript checks passed. Chromium completed all 20 enabled regular cases in one run, including guest-experience.spec.ts. Six enabled isolated cases passed across runs. The sign-in restoration check passed separately after ERR-061. Three opt-in payment-provider journeys were skipped. The original five-second password recovery check passed on rerun.
+
+Desktop and mobile visual checks used mock guest data with repository images. The last guest copy and mobile header edits after visual review are covered by the final build and Angular rerun. The full browser suites used the previous frontend image. No release-only image boundaries or burst tests ran. No changes to the master or booking rules.
+
+### 2026-12-31 · Guest landing and shared profile controls · Done
+
+DEC-282 and ERR-062 on ui/enhance-guest-dashboard through 09bc6ee. All 44 focused Angular tests (auth, partner and stay) and both Playwright journeys (registration.spec.ts and administration.spec.ts, TC-US02-01 through TC-US02-04) passed. Production frontend built and stayinn-local frontend healthy. Unrelated suites and the isolated review journey were not run.

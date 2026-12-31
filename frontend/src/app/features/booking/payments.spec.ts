@@ -46,7 +46,9 @@ describe('Online payment',()=>{
     fixture.detectChanges();
     await c.pay();
     expect(api.startPayment).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.textContent).toContain('REQUESTED');
+    expect(fixture.nativeElement.textContent).toContain('Refund ₹5,000.00 · Requested');
+    expect(fixture.nativeElement.textContent).toContain('Your payment window has ended');
+    expect(fixture.nativeElement.textContent).not.toContain('REQUESTED');
     expect(fixture.nativeElement.querySelector('[role=timer]')).toBeNull();
   });
 

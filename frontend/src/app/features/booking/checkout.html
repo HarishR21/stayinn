@@ -3,9 +3,9 @@
   <p class="step">Step 2 of 3 · Guest details and review</p>
   <h2 id="checkout-title">Review and book</h2>
   <div class="itinerary">
-  <p>{{stay().checkIn}} → {{stay().checkOut}} · {{nights()}} night(s)</p>
+  <p>{{stay().checkIn | stayDate}} → {{stay().checkOut | stayDate}} · {{nights()}} {{nights()===1?'night':'nights'}}</p>
   @for(room of quote().rooms; track $index; let i=$index){
-    <p>Room {{i+1}} · {{room.name}} · {{stay().rooms[i].adults}} adults · {{stay().rooms[i].children}} children</p>
+    <p>Room {{i+1}} · {{room.name}} · {{stay().rooms[i].adults | party:stay().rooms[i].children}}</p>
   }
   </div>
   @if(profile(); as guest){
@@ -17,27 +17,38 @@
         <label>Mobile number (+91)<input formControlName="mobile" maxlength="10" inputmode="numeric" required></label>
         @if(extra()>0){
           <label>Additional guest names (optional)<textarea formControlName="occupants" rows="2"></textarea></label>
-          <small>One name per line, up to {{extra()}} additional guests.</small>
+          <small>{{extra()===1?'You can add one more guest.':'Enter one name per line for up to '+extra()+' more guests.'}}</small>
         }
         <label>Special requests (optional)<textarea formControlName="requests" maxlength="500" rows="2"></textarea></label>
       </fieldset>
       @if(!free() && nights()<=3){
-        <label><input type="checkbox" formControlName="online">Pay online with Razorpay (test mode)</label>
+        <fieldset class="methods">
+          <legend>How would you like to pay?</legend>
+          <label><input type="radio" formControlName="online" [value]="false"> Pay at the hotel</label>
+          <label><input type="radio" formControlName="online" [value]="true"> Pay online with Razorpay (test mode)</label>
+        </fieldset>
       }
       <div class="balance">
         <strong>Payment summary</strong>
-        <h3>{{free()?'Nothing to pay':nights()>3||form.controls.online.value?'Pay online':'Pay at Hotel'}} · ₹{{quote().totalPrice}}</h3>
+        <h3>{{free()?'Nothing to pay':nights()>3||form.controls.online.value?'Pay online':'Pay at Hotel'}} · {{quote().totalPrice | rupees}}</h3>
         @if(!free() && (nights()>3||form.controls.online.value)){
-          <p>Complete online payment within 10 minutes to confirm. Test mode uses no real money.</p>
+          <p>After you continue, you’ll have 10 minutes to pay and confirm your booking.</p>
+          <small>Razorpay test mode · No real money will be charged.</small>
+        } @else if(!free()){
+          <p>Pay when you arrive. You can confirm your booking now.</p>
         }
-        <p>Includes ₹{{quote().gst}} GST @if(coupon()){ · {{coupon()}} applied }</p>
+        <p>Includes {{quote().gst | rupees}} GST @if(coupon()){ · {{coupon()}} applied }</p>
       </div>
-      <p class="policy">Cancel more than 24 hours before local noon on arrival for no charge. Later cancellations and no-shows cost the first night for every room. Cancellation closes at check-in or 23:59 on arrival, whichever comes first.</p>
+      <div class="policy">
+        <strong>Cancellation policy</strong>
+        <p>Cancel free more than 24 hours before noon on your arrival date. Later cancellations and missed check-ins cost the first night for each room.</p>
+        <p>You can cancel until you check in or 11:59 pm on arrival day, whichever comes first. All times are local to the hotel.</p>
+      </div>
       <label><input type="checkbox" formControlName="consent">I accept the cancellation policy and this total.</label>
-      @if(!stale()){<button matButton="filled" [disabled]="busy()">{{!free()&&(nights()>3||form.controls.online.value)?'Hold rooms for 10 minutes':'Confirm booking'}}</button>}
+      @if(!stale()){<button matButton="filled" [disabled]="busy()">{{!free()&&(nights()>3||form.controls.online.value)?'Continue to payment':'Confirm booking'}}</button>}
     </form>
   }
-  @if(busy()){<p role="status">Please wait…</p>}
+  @if(busy()){<p role="status">{{profile()?'Submitting your booking…':'Loading your details…'}}</p>}
   @if(message()){<p class="error" role="alert">{{message()}}</p><a routerLink="/my-trips">Check My Trips</a>}
   @if(stale()){
     <button matButton="filled" (click)="checkout.close();recheck.emit()">Refresh selection and price</button>

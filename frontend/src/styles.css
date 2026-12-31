@@ -55,3 +55,14 @@ body { color:var(--ink); }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { transition-duration:0s !important; animation-duration:0s !important; }
 }
+
+/* Shared guest surfaces and loading states. */
+.guest-panel { background:white; border:1px solid var(--line); border-radius:1.2rem; box-shadow:var(--shadow); }
+.guest-kicker { color:var(--action); font-size:.78rem; font-weight:750; letter-spacing:.09em; text-transform:uppercase; }
+.guest-loading { padding:1rem; color:var(--muted); }
+.guest-loading::after { content:''; display:block; height:6.5rem; margin-top:1rem; border-radius:.85rem;
+  background:linear-gradient(100deg,var(--wash) 25%,#e2ecf8 45%,var(--wash) 60%); background-size:200% 100%; }
+@media(prefers-reduced-motion:no-preference){
+  .guest-loading::after { animation:guest-load 1.8s ease infinite; }
+  @keyframes guest-load { to { background-position:200% 0; } }
+}

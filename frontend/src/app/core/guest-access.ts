@@ -28,6 +28,11 @@ export class GuestAccess {
     this.session.set(null);
   }
 
+  startSession(info:SessionInfo) {
+    this.clear();
+    this.observe(info);
+  }
+
   private observe(info:SessionInfo) {
     const absolute = Date.parse(info.expiresAt!);
     const idle = Date.now() + info.idleMinutes! * 60000;
@@ -118,5 +123,6 @@ export async function adminGuard() {
 
 export function visitorGuard() {
   const router = inject(Router);
-  return inject(GuestAccess).refresh().then(active => !active || router.parseUrl('/profile'));
+  const access = inject(GuestAccess);
+  return access.refresh().then(active => !active || router.parseUrl(access.session()?.role==='GUEST' ? '/' : '/profile'));
 }

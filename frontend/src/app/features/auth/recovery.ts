@@ -26,7 +26,7 @@ import { PasswordForm } from './password-form';
             <p class="lead" role="alert">This link is invalid or expired. Open the latest email or request a new link.</p>
             <a routerLink="/forgot-password" class="link">Request a new link</a>
           } @else {
-            <p class="lead">Use a different password from your current one.</p>
+            <p class="lead">Choose a password that’s different from your current one.</p>
             <password-form [reset]="true" [busy]="busy()" (saved)="complete($event)" />
           }
         } @else if (sent()) {
@@ -37,7 +37,7 @@ import { PasswordForm } from './password-form';
           <button type="button" class="link" (click)="sent.set(false)">Try again</button>
         } @else {
           <h1>Forgot your password?</h1>
-          <p class="lead">Enter your account email to receive a reset link.</p>
+          <p class="lead">Enter the email you use to sign in. We’ll send you a link to reset your password.</p>
           <form (submit)="$event.preventDefault(); request()" novalidate>
             <div>
               <label for="resetEmail">Email address</label>

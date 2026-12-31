@@ -1,3 +1,4 @@
+import { Rupees, StayDate, PartySize } from '../guest-display';
 import { Component, computed, inject, signal, ElementRef, viewChild } from '@angular/core';
 import { Reviews } from './reviews';
 import { Gallery } from './gallery';
@@ -14,7 +15,7 @@ import { Checkout } from '../booking/checkout';
 import { StayService } from './stay-service';
 
 @Component({
-  imports:[RouterLink,Gallery,Reviews,Picker,Breakdown,Checkout],
+  imports:[Rupees, StayDate, PartySize,RouterLink,Gallery,Reviews,Picker,Breakdown,Checkout],
   styleUrls:['../search/search.css','stay.css'],
   templateUrl:'stay.html'
 })
@@ -38,7 +39,7 @@ export default class Stay {
           rooms:body.rooms.map(({adults,children})=>({adults,children})),choices:body.rooms.map(r=>r.roomTypeId)}});
       void this.router.navigate([path],{queryParams:{stay}});
     } catch {
-      this.authError.set('Allow storage for this tab to keep your selection during sign-in.');
+      this.authError.set('Your browser couldn’t save your room choices. Allow site storage, then try again.');
     }
   }
   readonly hotel=signal<HotelPage|null>(null);
@@ -85,7 +86,7 @@ export default class Stay {
         if(!result.original||!result.discount||result.code!==code.toUpperCase()||!q?.quoteId||
            !q.totalPrice||!q.gst||q.hotelId!==this.id||q.checkIn!==body.checkIn||q.checkOut!==body.checkOut||
            q.rooms?.length!==body.rooms.length||q.rooms.some((r,i)=>r.roomTypeId!==body.rooms[i].roomTypeId||!r.nights?.length)){
-          this.couponError.set('The preview was incomplete. Please retry.');
+          this.couponError.set('We couldn’t calculate your savings. Try applying the coupon again.');
           return;
         }
         if(signature(result.original)!==signature(original)){
@@ -153,7 +154,7 @@ export default class Stay {
         value.hotelId!==this.id || value.checkIn!==this.request?.checkIn || value.checkOut!==this.request?.checkOut ||
         value.rooms.length!==this.request?.rooms.length ||
         value.rooms.some((r,i)=>r.roomTypeId!==this.request?.rooms[i].roomTypeId||!r.nights?.length)){
-        this.quoteError.set('The quote was incomplete. Please check again.');
+        this.quoteError.set('We couldn’t calculate the full price. Please try again.');
         return;
       }
       this.quote.set(value);

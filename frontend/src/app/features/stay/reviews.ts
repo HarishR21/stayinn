@@ -1,21 +1,23 @@
+import { StayDate } from '../guest-display';
 import { Component, input, inject, signal, OnInit } from '@angular/core';
 import { ReviewPage } from '../../api';
 import { StayService } from './stay-service';
 
 @Component({
+  imports:[StayDate],
   selector:'stay-reviews',
   styleUrls:['../search/search.css','stay.css'],
   template:`
     <h2>Guest reviews</h2>
-    <p>Guests can share a review after checking out. Ratings are out of five.</p>
+    <p>Reviews come from guests who stayed here. Ratings are out of five.</p>
     @if(error()){
       <p role="alert">Could not load reviews.</p>
-      <button (click)="load(page)">Retry reviews</button>
+      <button (click)="load(page)">Try again</button>
     } @else if(data(); as reviews) {
       @for(review of reviews.items; track $index) {
         <article>
           <strong><span aria-hidden="true" class="text-amber-700">★ </span>{{review.firstName}} · {{review.rating}} / 5</strong>
-          <p>{{review.stayMonth}}</p>
+          <p>{{review.stayMonth | stayDate}}</p>
           @if(review.text){<p class="feedback">{{review.text}}</p>}
         </article>
       } @empty { <p>No guest reviews yet.</p> }

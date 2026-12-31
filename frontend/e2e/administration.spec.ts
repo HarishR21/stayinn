@@ -28,6 +28,10 @@ test('TC-US02-04 invite, activate, deactivate and restore access',async ({page})
     await page.getByLabel('Email address').fill(email);
     await page.locator('#password').fill(secret);
     await button('Sign in').click();
+    if (email === member) {
+      await expect(page).toHaveURL('/');
+      await page.getByRole('link',{name:'Profile',exact:true}).click();
+    }
     await expect(page.getByText(email)).toBeVisible();
   };
   const logout = async ()=>{
@@ -45,6 +49,8 @@ test('TC-US02-04 invite, activate, deactivate and restore access',async ({page})
   const verified=page.waitForResponse(r=>/\/api\/v1\/registrations\/[^/]+\/verify$/.test(r.url()));
   await button('Verify and create account').click();
   expect((await verified).status()).toBe(200);
+  await expect(page).toHaveURL('/');
+  await page.getByRole('link',{name:'Profile',exact:true}).click();
   await expect(page).toHaveURL('/profile');
   await expect(page.getByText('+911234567890')).toBeVisible();
   await expect(page.getByRole('link',{name:'Scheduled jobs'})).toHaveCount(0);

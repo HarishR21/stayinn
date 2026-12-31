@@ -1,9 +1,19 @@
 <section class="welcome">
-  <p>Hotels across India</p>
+  @if(personal()?.name;as first){<p class="hello">Welcome back, {{first}}</p>}
+  @else {<p>Hotels across India</p>}
   <h1>Find your place.<br />Feel at home.</h1>
   <span>Compare rooms and prices with GST included.</span>
 </section>
 <stay-search #search />
+@if(personal()?.next;as trip){
+  <a class="next guest-panel" [routerLink]="['/my-trips',trip.bookingId]">
+    @if(trip.cover){<img [src]="'/api/v1/images/'+trip.cover" alt="" (error)="photo.hidden=true" #photo />}
+    <div><span class="guest-kicker">Your next stay</span><h2>{{trip.hotelName}}</h2>
+      <p>{{trip.checkIn | stayDate}} – {{trip.checkOut | stayDate}}</p>
+    </div>
+    <strong>Manage booking →</strong>
+  </a>
+}
 <section class="guide">
   <h2>Where will you go next?</h2>
   <div class="cards">
@@ -40,7 +50,7 @@
           }
           <h3>{{hotel.name}}</h3>
           <p>{{hotel.reviewCount ? hotel.rating+' / 5 · '+hotel.reviewCount+(hotel.reviewCount===1?' review':' reviews') : 'New'}}</p>
-          <strong>₹{{hotel.totalPrice}}</strong> including GST
+          <strong>{{hotel.totalPrice | rupees}}</strong> including GST
         </a>
       }
     </div>

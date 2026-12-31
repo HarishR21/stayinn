@@ -76,17 +76,17 @@
   </div>
   @if(!access.signedIn()){
     <div><strong>Your stay</strong>
-      <a routerLink="/login">Access your bookings</a>
+      <a routerLink="/login">Sign in to My Trips</a>
       <a routerLink="/register">Join StayInn</a>
     </div>
   } @else if(!access.restricted()){
     <div><strong>Your account</strong>
       <a routerLink="/profile">Account settings</a>
-      <a [routerLink]="workspace.inbox()">Recent updates</a>
+      <a [routerLink]="workspace.inbox()">Your updates</a>
     </div>
   }
-  <div><strong>Resources</strong>
+  <div><strong>Booking help</strong>
+    <a routerLink="/about" fragment="booking-help">Booking FAQs</a>
     @if(!access.signedIn()){ <a routerLink="/register/partner">Become a partner</a> }
-    <a href="/swagger-ui.html">API documentation <span aria-hidden="true">↗</span></a>
   </div>
 </footer>

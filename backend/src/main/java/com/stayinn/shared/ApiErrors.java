@@ -53,15 +53,15 @@ public class ApiErrors {
         error.setDetail(switch (failure.getMessage()) {
             case "ACTIVE_BOOKINGS" -> "Complete or cancel active stays before deactivating this account.";
             case "DESK_NIGHTS" -> "Pay at Hotel is available for up to three nights.";
-            case "PAYMENT_METHOD" -> "Check the payment option against the current balance.";
+            case "PAYMENT_METHOD" -> "Choose a payment option for the amount due.";
             case "HOTEL_UNAVAILABLE" -> "This property is no longer accepting bookings.";
             case "SOLD_OUT" -> "These rooms sold out. Choose other rooms or dates.";
-            case "PRICE_CHANGED" -> "The price changed. Review the latest quote before booking.";
-            case "GUEST_OVERLAP" -> "You already have an overlapping stay at this hotel.";
+            case "PRICE_CHANGED" -> "The price has changed. Check the new total before you book.";
+            case "GUEST_OVERLAP" -> "You already have a booking at this hotel for some of these dates. Check My Trips.";
             case "IDEMPOTENCY_CONFLICT" -> "This submission already created a different booking. Check My Trips.";
-            case "PREVIEW_STALE" -> "The cancellation preview changed or expired. Request a new preview.";
+            case "PREVIEW_STALE" -> "Your cancellation details need updating. Check the charges again before you cancel.";
             case "INVALID_TRANSITION" -> "Cancellation is no longer available for this stay.";
-            case "STAY_DATES" -> "Check the dates and the 22:00 same-day booking cutoff.";
+            case "STAY_DATES" -> "Check your dates. For arrival today, book before 10 pm local hotel time.";
             case "INVALID_COUPON" -> "Check the code, discount, dates and limits.";
             case "COUPON_EXISTS" -> "That coupon code already exists.";
             case "COUPON_STALE" -> "This coupon changed. Refresh and review its latest terms.";

@@ -124,7 +124,7 @@ describe('Stay details and quote',()=>{
     stay.update(null);
     expect(old.observed).toBe(false);
     stay.update(request);
-    expect(stay.quoteError()).toContain('incomplete');
+    expect(stay.quoteError()).toContain('full price');
     stay.update(request);
     expect(stay.quoteError()).toContain('Sold out');
     expect(stay.quote()).toBeNull();
@@ -170,6 +170,8 @@ describe('Stay details and quote',()=>{
     expect(api.quote).toHaveBeenCalledOnce();
     expect(f.componentInstance.reviewing()).toBe(true);
     expect(f.nativeElement.textContent).toContain('Review your stay');
+    expect(f.nativeElement.textContent).toContain('Prices and availability may change');
+    expect(f.nativeElement.textContent).not.toMatch(/rooms are held|quote only/i);
   });
 
   it('wraps gallery navigation and retries review pages',()=>{
@@ -225,7 +227,7 @@ describe('Stay details and quote',()=>{
     stay.apply('SAVE');
     stay.apply('NEXT');
     expect(pending.observed).toBe(false);
-    expect(stay.couponError()).toContain('incomplete');
+    expect(stay.couponError()).toContain('savings');
     const changed={...quote,totalPrice:'5500.00'};
     api.preview.mockReturnValueOnce(of({code:'SAVE',original:changed,quote,discount:'1.00'}));
     api.quote.mockReturnValueOnce(of(changed));

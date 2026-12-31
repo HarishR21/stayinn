@@ -58,13 +58,29 @@ describe('Account recovery', () => {
     expect(save).toHaveBeenLastCalledWith({currentPassword:'',next:input.next});
   });
 
+  it.each(['GUEST','PARTNER','ADMIN'] as const)('offers profile actions for %s with role-specific deactivation',async role=>{
+    const {access} = setup();
+    access.session.set({role,status:'ACTIVE'});
+    const fixture = TestBed.createComponent(Profile);
+    await fixture.componentInstance.load();
+    fixture.componentInstance.profile.set({...profile,id:'123'});
+    fixture.detectChanges();
+    const root = fixture.nativeElement;
+    expect(root.querySelectorAll('button[aria-haspopup="dialog"]').length).toBe(role==='ADMIN' ? 2 : 3);
+    expect(!!root.querySelector('section.deactivation')).toBe(role!=='ADMIN');
+  });
+
   it('cancels edits, preserves the form on error, then saves only permitted fields',async ()=>{
     const {api} = setup();
     const fixture = TestBed.createComponent(Profile);
     const view = fixture.componentInstance;
     await view.load();
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('dialog[aria-labelledby="editor-title"]');
+    dialog.showModal = vi.fn();
     view.edit();
     fixture.detectChanges();
+    expect(dialog.showModal).toHaveBeenCalledOnce();
     expect(view.details.value.mobile).toBe('0123456789');
     view.details.patchValue({mobile:'1'});
     await view.save();
@@ -86,8 +102,12 @@ describe('Account recovery', () => {
     const fixture = TestBed.createComponent(Profile);
     const view = fixture.componentInstance;
     await view.load();
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('dialog[aria-labelledby="editor-title"]');
+    dialog.showModal = vi.fn();
     view.toggleChange(true);
     fixture.detectChanges();
+    expect(dialog.showModal).toHaveBeenCalledOnce();
     api.changePassword.mockReturnValueOnce(error(400));
     await view.change(input);
     expect(view.error()).toBe('Please retry');

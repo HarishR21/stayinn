@@ -243,7 +243,7 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
         await button(guest,'Review change').click();
         await move.getByLabel('I accept the new dates and price').check();
         await button(guest,'Confirm date change').click();
-        await expect(guest.getByText(/Dates changed. This stay/)).toBeVisible();
+        await expect(guest.getByText(/Your dates have been updated/)).toBeVisible();
         await guest.goto('/hotels/'+hotel+'?'+params);
         await button(guest,'Select Suite for room 1').click();
         await expect(button(guest,'Remove Suite for room 1')).toBeVisible();
@@ -324,9 +324,9 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
         },{intervals:[2000,5000],timeout:330000}).toBe('NO_SHOW');
         await guest.reload();
         await expect(guest.getByRole('heading',{name:'Missed arrival'})).toBeVisible();
-        const charge=(await guest.getByText(/Retained charge ₹/).innerText()).split('₹')[1];
+        const charge=(await guest.getByText(/Charge for this stay ₹/).innerText()).split('₹')[1];
         await page.getByRole('button',{name:/No-shows/}).click();
-        await expect(page.locator('.stay')).toContainText('First night ₹'+charge);
+        await expect(page.locator('.stay')).toContainText('First night ₹'+charge.replaceAll(',',''));
         await fits(page);
         await button(page,'Record payment').click();
         await expect(button(page,'Confirm payment')).toBeDisabled();
@@ -385,8 +385,8 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
         await page.getByRole('button',{name:/Current stays/}).click();
         await expect(page.getByText('No stays match this queue.')).toBeVisible();
         await guest.reload();
-        await expect(guest.getByText('CHECKED OUT',{exact:true})).toBeVisible();
-        await expect(guest.getByText('Checkout refund ₹'+amount)).toBeVisible();
+        await expect(guest.getByText('Completed',{exact:true})).toBeVisible();
+        await expect(guest.getByText('Checkout refund ₹'+Number(amount).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}))).toBeVisible();
       });
       await guest.close();
     });
@@ -703,7 +703,7 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
     const card=guest.locator('article').filter({has:guest.getByRole('heading',{name,exact:true})});
     await expect(card).toContainText('Standard');
     await expect(card).toContainText('Suite');
-    await expect(card).toContainText('7364.66');
+    await expect(card).toContainText('7,364.66');
     await expect(card).toContainText('789.07');
     await expect.poll(()=>card.locator('img').evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
     await fits(guest);
@@ -723,11 +723,11 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
     await expect(guest.getByText(/No matching stays/)).toBeVisible();
     await guest.goBack();
     await expect(guest).toHaveURL(shared);
-    await expect(card).toContainText('7364.66');
+    await expect(card).toContainText('7,364.66');
     await test.step('TC-US05-02 Inspect the gallery and select the last Standard manually',async()=>{
       await guest.getByRole('link',{name:'View details'}).click();
       await expect(guest.getByText('No guest reviews yet.')).toBeVisible();
-      await expect(guest.locator('aside#summary')).toContainText('Select a room type');
+      await expect(guest.locator('aside#summary')).toContainText('Choose a room');
       const enlarge=guest.getByRole('button',{name:/Enlarge .* photo/}).first();
       await enlarge.click();
       await expect(guest.getByRole('dialog')).toBeVisible();
@@ -736,15 +736,15 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
       await expect(button(guest,'Remove Standard for room 1')).toBeVisible();
       await expect(button(guest,'Select Standard for room 2')).toHaveCount(0);
       await button(guest,'Select Suite for room 2').click();
-      await expect(guest.locator('#summary')).toContainText('7364.66');
+      await expect(guest.locator('#summary')).toContainText('7,364.66');
       await guest.locator('#summary summary').first().click();
-      await expect(guest.locator('#summary details').first()).toContainText('2075.09');
+      await expect(guest.locator('#summary details').first()).toContainText('2,075.09');
       await fits(guest);
       await guest.locator('stay-picker').getByLabel('Adults').first().fill('9');
       await expect(guest.locator('stay-picker [role=alert]')).toContainText('Sold out');
-      await expect(guest.locator('#summary')).not.toContainText('7364.66');
+      await expect(guest.locator('#summary')).not.toContainText('7,364.66');
       await guest.getByRole('link',{name:'Back to results'}).click();
-      await expect(card).toContainText('7364.66');
+      await expect(card).toContainText('7,364.66');
       await guest.setViewportSize({width:360,height:850});
     });
     await button(page,'Edit room D-007').click();
@@ -756,7 +756,7 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
     await expect(guest.getByText(/No matching stays/)).toBeVisible();
     await button(guest,'Filters (1)').click();
     await guest.getByRole('dialog').getByText('Clear filters').click();
-    await expect(card).toContainText('10081.12');
+    await expect(card).toContainText('10,081.12');
     await guest.close();
   });
   await visitor.dispose();
@@ -792,6 +792,10 @@ test('TC-US05-02 Restore an exact stay after registration and password login',as
   for(const register of [true,false]) {
     const guest=await browser.newPage({baseURL:'https://localhost:8444'});
     const button=(name:string)=>guest.getByRole('button',{name,exact:true});
+    let submissions=0;
+    guest.on('request',req=>{
+      if(req.method()==='POST' && new URL(req.url()).pathname==='/api/v1/bookings') submissions++;
+    });
     await guest.goto('/hotels/'+hotel+'?'+search);
     await button('Select Suite for room 1').click();
     await expect(button('Remove Suite for room 1')).toBeVisible();
@@ -800,7 +804,7 @@ test('TC-US05-02 Restore an exact stay after registration and password login',as
     await expect(summary).toContainText('Stay total');
     const total=await summary.locator('.total h3').innerText();
     await guest.getByLabel('Check-out',{exact:true}).fill(date(3));
-    await expect(summary).toContainText(date(3));
+    await expect(summary).toContainText(new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(date(3))));
     await expect(summary.locator('.total h3')).not.toHaveText(total);
     await guest.getByLabel('Check-out',{exact:true}).fill(checkOut);
     await expect(summary.locator('.total h3')).toHaveText(total);
@@ -829,9 +833,11 @@ test('TC-US05-02 Restore an exact stay after registration and password login',as
     }
     await expect(summary).toContainText('Review your stay');
     await expect(summary).toContainText('Room 2 · Suite');
-    await expect(summary).toContainText('0 adults · 1 children');
+    const second=summary.locator('article').filter({hasText:'Room 2 · Suite'});
+    await expect(second.getByText('1 child',{exact:true})).toBeVisible();
     await expect(summary.locator('.total h3')).toHaveText(total);
-    await expect(summary).toContainText('No booking has been created');
+    await expect(button('Continue to checkout')).toBeVisible();
+    expect(submissions).toBe(0);
     expect(await guest.evaluate(()=>sessionStorage.getItem('stayinn.pendingStay'))).toBeNull();
     await button('Recheck price').click();
     await expect(summary).toContainText('Review your stay');

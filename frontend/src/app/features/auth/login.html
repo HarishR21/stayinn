@@ -2,8 +2,8 @@
   <div class="courtyard room" aria-hidden="true"><strong>Pick up where you left off.</strong></div>
   <div class="panel">
     <h1>Welcome back</h1>
-    <p class="lead">{{stay ? 'Sign in with a Guest account to review your room choices and the latest price.' : 'Access your bookings, messages and account settings.'}}</p>
-    @if (deactivated) { <p role="status">Account deactivated. Contact an Admin to restore access.</p> }
+    <p class="lead">{{stay ? 'Sign in to review your rooms and the latest price.' : 'Sign in to see your trips, messages and account details.'}}</p>
+    @if (deactivated) { <p role="status">Account deactivated. Contact StayInn to restore access.</p> }
     @if (activated) { <p role="status">Admin account activated. Sign in with your new password.</p> }
     @if (changed) {
       <p role="status">Password updated. Sign in with your new password.</p>
@@ -42,7 +42,7 @@
       <a class="link justify-self-end" routerLink="/forgot-password">Forgot password?</a>
       <button matButton="filled" [disabled]="busy()">{{busy() ? 'Signing in…' : 'Sign in'}}</button>
       } @else if (challenge()) {
-        <p role="status">If this account is eligible, we sent a six-digit code. Use the latest email.</p>
+        <p role="status">If you can sign in with this email, look for a six-digit code in your inbox. Use the most recent one.</p>
         <div>
           <label for="code">Sign-in code</label>
           <input id="code" class="code" [formControl]="code" inputmode="numeric" autocomplete="one-time-code"

@@ -39,4 +39,5 @@ export interface Trip {
     checkoutRefund?: string;
     zone?: string;
     canReview?: boolean;
+    cover?: string;
 }

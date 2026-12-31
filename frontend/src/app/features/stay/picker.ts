@@ -1,3 +1,4 @@
+import { Rupees, PartySize } from '../guest-display';
 import { Component, inject, input, output, signal, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -30,8 +31,15 @@ export function fromSearch(params:ParamMap):Selection {
 
 @Component({
   selector:'stay-picker',
-  imports:[FormsModule,Gallery,Breakdown],
+  imports:[Rupees,PartySize,FormsModule,Gallery,Breakdown],
   styleUrls:['../search/search.css','stay.css'],
+  styles:`.choice{align-items:start;border-radius:1.1rem}
+    .choice .badge{margin-bottom:.5rem}
+    .choice .rate strong{font-size:1.25rem;display:block}
+    .choice dl{background:var(--wash);padding:.8rem;border-radius:.75rem}
+    .choice dl div{flex:auto}
+    .choice .amenities li{font-size:.85rem;padding:.3rem .55rem}
+    .choice button{width:100%}`,
   templateUrl:'picker.html'
 })
 export class Picker implements OnInit {
@@ -88,7 +96,7 @@ export class Picker implements OnInit {
     this.loading.set(false);
     if(data.length!==this.stay.rooms.length||data.some((r,i)=>r.room!==i+1||!r.options?.length)){
       this.stay.choices=this.stay.rooms.map(()=>'');
-      this.error.set('Sold out for this request. Try different dates, room counts or search filters.');
+      this.error.set('Sold out for these dates or group size. Try different dates or adjust the guests in each room.');
       return;
     }
     const retained=data.map((row,i)=>row.selected && row.selected===this.stay.choices[i] &&

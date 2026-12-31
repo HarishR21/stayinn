@@ -24,3 +24,8 @@ input[readonly] { color:var(--muted); }
 .account dd { font-weight:600; }
 .overview { border-left:3px solid var(--accent); padding:.25rem 1rem; margin-bottom:1.5rem; font-size:.92rem; }
 .overview p { color:var(--muted); margin-top:.35rem; }
+.account .security{padding:1.15rem;border:1px solid var(--line);border-radius:1rem;margin:1rem 0}
+.account .security .link{padding-left:0;margin-top:.45rem}
+.account .overview{border:0;background:#edf8f5;border-radius:1rem;padding:1rem}
+.account .overview strong{color:#075f45}
+@media(min-width:620px){.account dl{display:grid;grid-template-columns:9rem minmax(0,1fr);align-items:baseline;gap:.85rem}.account dd{margin:0}}
