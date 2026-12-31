@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | API-001 |
 | Status | Approved |
-| Version | 1.18 |
+| Version | 1.19 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-31 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -120,7 +120,7 @@ API-INV-01 through 06 require an active owner and APPROVED or SUSPENDED hotel. L
 | API-INV-04 | GET | `/api/v1/hotels/{hotelId}/rooms` | P | List physical rooms by type, floor and activity. |
 | API-INV-05 | POST | `/api/v1/hotels/{hotelId}/rooms` | P | Add a unique physical number to a type at this hotel. |
 | API-INV-06 | PATCH | `/api/v1/rooms/{roomId}` | P | Edit, transfer within hotel or deactivate subject to continuity checks. |
-| API-INV-07 | GET | `/api/v1/hotels/{hotelId}/availability-calendar` | P | Return all 30 local dates and BR-INV-06 values per type. |
+| API-INV-07 | GET | `/api/v1/hotels/{hotelId}/availability-calendar` | P | Return all 30 local dates and BR-INV-06 values per type. Include active and upcoming maintenance blocks with physical room, type, start, exclusive end and reason. |
 | API-INV-08 | GET | `/api/v1/rooms/{roomId}/maintenance-blocks` | P | Inspect scheduled blocks and their dates. |
 | API-INV-09 | POST | `/api/v1/rooms/{roomId}/maintenance-blocks` | P | Block a dated interval with reason or return authorized conflict details. |
 | API-INV-10 | POST | `/api/v1/maintenance-blocks/{blockId}/release` | P | End a block early and recalculate affected nights. |
@@ -262,3 +262,4 @@ For US08-03, awaitingSweep indicates an arrival whose cutoff passed before settl
 | 1.16 | 2026-12-30 | Harish R | Define Admin commission history, validation and concurrency. |
 | 1.17 | 2026-12-31 | Harish R | Define report filters, recognition dates and consistent dashboard responses. |
 | 1.18 | 2026-12-31 | Harish R | Document private job names, input restrictions, run outcomes and session capability. |
+| 1.19 | 2026-12-31 | Harish R | Document explicit administrator search, maintenance blocks and current room occupants. |

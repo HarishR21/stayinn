@@ -4,7 +4,7 @@
 |---|---|
 | Doc ID | REQ-007 |
 | Status | Approved |
-| Version | 1.23 |
+| Version | 1.24 |
 | Owner | StayInn Project Owner |
 | Last Updated | 2026-12-31 |
 | Source Reference | [Master sections 01 to 05](../requirements/hotel-booking-platform.md) |
@@ -176,6 +176,12 @@ BR-JOB-01/02 and FR-JOB-01/02 connect [Schedules, Sweeps, JobRuns and JobControl
 - AC-JOB-03 uses manualJobAuthorizationAndDeadlines, AdministrationTests.productionOmitsManualRunsEvenWithFlag, jobs.spec.ts and [TC-US10-02](../../frontend/e2e/administration.spec.ts).
 - AC-NFR-06/07 use [BackendApplicationTests](../../backend/src/test/java/com/stayinn/BackendApplicationTests.java) validationAndServerErrorsAreSafe, everyWorkerReportsDurationAndResult and failedRunSurvivesAndRetryHasIndependentHistory, plus PartnerTests.abandonedDeliveryAndCleanupPreserveInboxAndAudit. See [runtime checks](../06-implementation/01-implementation-status.md).
 
+## Shared operational workspaces
+
+- DEC-283 links the unified API-INV-07 inventory tabs and hotel context to [workspace navigation](../../frontend/e2e/workspace.spec.ts) and [inventory workflows](../../frontend/e2e/hotel.spec.ts).
+- DEC-284 extends US08-01. API-DSK-04 and API-DSK-07 use [Arrivals](../../backend/src/main/java/com/stayinn/booking/Arrivals.java) and [DeskQueries](../../backend/src/main/java/com/stayinn/frontdesk/DeskQueries.java). See HotelTests.deskAccessSearchAndReceipt, [room board tests](../../frontend/src/app/features/partner/occupancy.spec.ts) and TC-US08-01.
+- DEC-285 links API-USR-04 and the existing review, notification and report APIs to AdministrationTests.filteringOwnershipAndDecisionAudit, [dashboard tests](../../frontend/src/app/features/admin-dashboard.spec.ts) and [TC-US02-04](../../frontend/e2e/administration.spec.ts).
+
 ## Revision history
 
 | Version | Date | Author | Change |
@@ -205,3 +211,4 @@ BR-JOB-01/02 and FR-JOB-01/02 connect [Schedules, Sweeps, JobRuns and JobControl
 | 1.21 | 2026-12-31 | Harish R | Trace platform reporting, historical metrics and city reconciliation. |
 | 1.22 | 2026-12-31 | Harish R | Trace notification producers, delivery failures, inbox operations and authorized navigation. |
 | 1.23 | 2026-12-31 | Harish R | Trace seven schedules, recovery, private execution, observability and retention. |
+| 1.24 | 2026-12-31 | Harish R | Trace workspace navigation, occupancy and administrator directory controls. |

@@ -373,3 +373,8 @@ Short chronological log so each new Codex conversation knows where the previous 
 
 - On ui/enhance-guest-dashboard, 9656c3b updates guest sessions and navigation, d462619 adds shared profile dialogs and separates deactivation, 09bc6ee checks restored guests. See frontend/src/app/features/auth, DEC-282, ERR-062 and the status tracker for the focused verification.
 - Review Explore stays and Profile on local HTTPS. Keep DEC-232 permissions. Leave the merge to Harish R. Existing release checks and US01-02 remain deferred.
+
+### SES-057 - 2026-12-31 - Shared Admin and Partner workspaces · Harish R
+
+- Branch ui/enhance-admin-partner-workspaces from ba4b26d through bafef29. See DEC-283 to DEC-285, ERR-063/064, README.md, API-001 and REQ-007. Updated frontend/src/app, backend/src/main and V27__room_occupants.sql. Keep the migration with the new frontend.
+- Verification in 01-implementation-status.md covers backend results across runs, 158 Angular tests, 20 regular browser cases and isolated catalog, two-room desk and hotel inventory journeys. The final inventory rerun passed. Keep the regular site running on 8443. Review and merge remain with Harish R. US01-02 and the release-only real-image boundaries and search burst checks remain deferred.
