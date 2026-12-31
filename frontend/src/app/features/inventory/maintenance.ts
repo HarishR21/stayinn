@@ -91,7 +91,8 @@ export class MaintenancePanel implements OnChanges {
   readonly saving=signal(false);
   private sequence=0;
 
-  ngOnChanges() {
+  ngOnChanges(changes?:import('@angular/core').SimpleChanges) {
+    if(changes?.['preferred']) this.roomId=this.preferred();
     const {type,night}=this.selection();
     this.starts=night.date!;
     this.ends=followingDate(this.starts);

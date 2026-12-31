@@ -8,7 +8,8 @@
     <strong>{{workspace.hotel()?'Hotel':portal()}} workspace</strong>
   </div>
   @for (item of tools(); track item[0]) {
-    <a [attr.aria-label]="item[1]" [title]="item[1]" [routerLink]="item[0]" routerLinkActive="current" ariaCurrentWhenActive="page"
+    @if(group(item[1]);as heading){ <small>{{heading}}</small> }
+    <a [class.current]="inventoryTab(item[1])" [attr.aria-label]="item[1]" [title]="item[1]" [routerLink]="item[0]" routerLinkActive="current" ariaCurrentWhenActive="page"
        [routerLinkActiveOptions]="{paths:'exact',queryParams:'ignored',fragment:'ignored',matrixParams:'ignored'}" (click)="drawer.close()">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon(item[0])"/></svg>
       <span>{{item[1]}}</span>

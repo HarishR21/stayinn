@@ -59,6 +59,17 @@ export class App {
     ...(this.access.session()?.manualJobs ? [['/admin/jobs','Scheduled jobs']] : []),
     ['/notifications','Inbox'],
   ] : this.workspace.links());
+  protected group(label:string){
+    const groups:Record<string,string>={
+      'Overview':'Operations','Rooms & room types':'Inventory','Hotel details':'Property',
+      'Dashboard':'Overview','Partner applications':'Approvals','Accounts':'Management','Reports':'Analytics',
+      'Scheduled jobs':'System','Notifications':this.portal()==='Admin' && !this.access.session()?.manualJobs?'System':'',
+    };
+    return groups[label];
+  }
+  protected inventoryTab(label:string){
+    return label==='Availability & rates' && ['rates','maintenance'].includes(this.workspace.section());
+  }
   private router = inject(Router);
   private initial = true;
 

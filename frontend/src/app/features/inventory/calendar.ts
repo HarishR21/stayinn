@@ -28,11 +28,16 @@ export interface Selection { type:CalendarRow; night:CalendarNight }
                     [attr.aria-pressed]="selected()?.type?.id===type.id && selected()?.night?.date===night.date"
                     [attr.aria-label]="type.name+' '+night.date+', '+night.free+' free, '+night.sold+' sold, '+(night.overridden?'override ':'base ')+night.price+' INR'"
                     (click)="choose.emit({type,night})">
+                    @if(pricing()){
+                      <strong>₹{{night.price}}</strong>
+                      <span [class.override]="night.overridden">{{night.overridden?'Override':'Base rate'}}</span>
+                    } @else {
                     <strong>{{night.soldOut?'Sold out':night.free+' free'}}</strong>
                     <span>{{night.sold}} sold · {{night.held}} held</span>
                     <span>{{night.blocked}} blocked</span>
                     <span>₹{{night.price}}</span>
                     @if (night.overridden) { <strong class="override">Override</strong> }
+                    }
                   </button>
                 </td>
               }
@@ -41,7 +46,7 @@ export interface Selection { type:CalendarRow; night:CalendarNight }
         </tbody>
       </table>
     </div>
-    @if (selected(); as current) {
+    @if (!pricing() && selected(); as current) {
       @let n=current.night;
       <section class="panel" aria-live="polite">
         <h2>{{current.type.name}} · {{n.date | date:'EEE, d MMM y'}}</h2>
@@ -59,6 +64,7 @@ export interface Selection { type:CalendarRow; night:CalendarNight }
     }`
 })
 export class CalendarGrid {
+  readonly pricing=input(false);
   readonly rows=input.required<CalendarRow[]>();
   readonly selected=input<Selection|null>(null);
   readonly choose=output<Selection>();

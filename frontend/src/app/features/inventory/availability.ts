@@ -10,6 +10,11 @@ import { NightlyRates } from './rates';
 
 @Component({
   imports:[RouterLink,CalendarGrid,MaintenancePanel,NightlyRates],
+  styles: `.inventory-tabs{display:flex;gap:.3rem;flex-wrap:wrap;padding:.3rem;background:#e5edf8;border-radius:.85rem;width:fit-content;margin:1.2rem 0}
+    .inventory-tabs a{font-weight:650;font-size:.9rem;padding:.7rem .85rem;border-radius:.65rem}
+    .inventory-tabs [aria-current]{background:white;color:var(--action);box-shadow:0 2px 5px #112b5014}
+    .block-row{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;padding:.75rem 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+    .block-row button{margin-left:auto}`,
   styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css'],
   template:`
     <section class="directory">
@@ -17,7 +22,12 @@ import { NightlyRates } from './rates';
         <a class="link" [routerLink]="['/partner/hotels',id]">Back to hotel</a>
         <a class="link" [routerLink]="['/partner/hotels',id,'rooms']">Manage rooms</a>
       </div>
-      <h1>{{mode==='rates'?'Rates & pricing':mode==='maintenance'?'Maintenance':'Availability'}}</h1>
+      <h1>Availability & rates</h1>
+      <nav class="inventory-tabs" aria-label="Inventory">
+        @for(tab of tabs;track tab[0]){
+          <a [routerLink]="['/partner/hotels',id,tab[0]]" [attr.aria-current]="mode===tab[0]?'page':null">{{tab[1]}}</a>
+        }
+      </nav>
       @if(mode==='rates'){<p>Choose a room type and night to review or change nightly pricing.</p>}
       @if(mode==='maintenance'){<p>Choose a night to block rooms for maintenance or release existing blocks.</p>}
       @if (busy()) { <p role="status">Loading availability…</p> }
@@ -27,14 +37,32 @@ import { NightlyRates } from './rates';
         <p class="lead">{{data.hotelName}} · {{data.zone}} · Next 30 nights</p>
         @if (data.status==='SUSPENDED') { <p>Sales are suspended. You can still manage maintenance.</p> }
         @if (data.types?.length) {
-          <availability-grid [attr.inert]="writing || savingRate?'':null" [rows]="data.types!" [selected]="selected()"
+          @if(mode==='maintenance'){
+            <section class="panel">
+              <h2>Active & upcoming blocks</h2>
+              @for(block of data.blocks;track $index){
+                <div class="block-row">
+                  <strong>Room {{block.number}}</strong>
+                  <span>{{block.starts! > data.today! ? 'Upcoming' : 'Active'}} · {{block.starts}} to {{block.ends}}</span>
+                  <span>{{block.reason}}</span>
+                  <button class="link" (click)="inspect(data,block.roomId!,block.typeId!,block.starts!)" [disabled]="writing">Manage</button>
+                </div>
+              } @empty {<p>No rooms are blocked for maintenance.</p>}
+            </section>
+            <h2>Schedule or release a block</h2>
+            <label>Room type<select #typePicker [disabled]="writing" [value]="selected()?.type?.id" (change)="pick(data,typePicker.value)">
+              @for(type of data.types;track type.id){<option [value]="type.id">{{type.name}}</option>}
+            </select></label>
+          } @else {
+          <availability-grid [pricing]="mode==='rates'" [attr.inert]="writing || savingRate?'':null" [rows]="data.types!" [selected]="selected()"
             (choose)="selected.set($event);message.set('')"/>
+          }
           @if (selected(); as day) {
-            @if(mode!=='maintenance'){
+            @if(mode==='rates'){
             <nightly-rates [data]="data" [selection]="day" [attr.inert]="writing?'':null"
               (writing)="savingRate=$event" (saved)="load($event)"/>
             }
-            @if(mode!=='rates'){
+            @if(mode==='maintenance'){
             <room-maintenance [attr.inert]="savingRate?'':null" [data]="data" [selection]="day" [preferred]="preferred"
               (writing)="writing=$event" (saved)="preferred=$event.room;load($event.message)"/>
             }
@@ -47,7 +75,8 @@ import { NightlyRates } from './rates';
 export default class AvailabilityPage {
   private api=inject(InventoryService);
   private access=inject(GuestAccess);
-  readonly mode=inject(ActivatedRoute).snapshot?.data?.['mode'];
+  readonly tabs=[['availability','Availability'],['rates','Pricing'],['maintenance','Maintenance']];
+  readonly mode=inject(ActivatedRoute).snapshot?.data?.['mode']??'availability';
   private sequence=0;
   id='';
   preferred='';
@@ -67,6 +96,18 @@ export default class AvailabilityPage {
       this.id=params.get('id')!;
       void this.load();
     });
+  }
+
+  pick(data:AvailabilityCalendar,id:string,date?:string){
+    const type=data.types?.find(t=>t.id===id);
+    const night=type?.nights?.find(n=>n.date===date)??type?.nights?.[0];
+    if(type && night) this.selected.set({type,night});
+  }
+
+  inspect(data:AvailabilityCalendar,room:string,type:string,date:string){
+    this.preferred=room;
+    this.pick(data,type,date);
+    setTimeout(()=>document.querySelector('room-maintenance select')?.scrollIntoView({block:'center'}));
   }
 
   async load(message='') {
