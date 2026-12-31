@@ -268,3 +268,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-060 - Room summary and mobile header wording review
 
 2026-12-31 · Harish R · Local Chromium review found a remaining reference to rooms being held, singular guest grammar and a new navigation display rule overriding mobile visibility. Clarify when prices can change, use a singular hint and let mobile navigation hide secondary links as intended. See stay.spec.ts.
+
+### ERR-061 - Restored room selection used the old plural label
+
+2026-12-31 · Harish R · The isolated TC-US05-02 assertion expected “0 adults · 1 children”. Match “1 child” in the second room and check that review made no booking submission. Keep the exact total and inventory checks.

@@ -792,6 +792,10 @@ test('TC-US05-02 Restore an exact stay after registration and password login',as
   for(const register of [true,false]) {
     const guest=await browser.newPage({baseURL:'https://localhost:8444'});
     const button=(name:string)=>guest.getByRole('button',{name,exact:true});
+    let submissions=0;
+    guest.on('request',req=>{
+      if(req.method()==='POST' && new URL(req.url()).pathname==='/api/v1/bookings') submissions++;
+    });
     await guest.goto('/hotels/'+hotel+'?'+search);
     await button('Select Suite for room 1').click();
     await expect(button('Remove Suite for room 1')).toBeVisible();
@@ -829,9 +833,11 @@ test('TC-US05-02 Restore an exact stay after registration and password login',as
     }
     await expect(summary).toContainText('Review your stay');
     await expect(summary).toContainText('Room 2 · Suite');
-    await expect(summary).toContainText('0 adults · 1 children');
+    const second=summary.locator('article').filter({hasText:'Room 2 · Suite'});
+    await expect(second.getByText('1 child',{exact:true})).toBeVisible();
     await expect(summary.locator('.total h3')).toHaveText(total);
-    await expect(summary).toContainText('No booking has been created');
+    await expect(button('Continue to checkout')).toBeVisible();
+    expect(submissions).toBe(0);
     expect(await guest.evaluate(()=>sessionStorage.getItem('stayinn.pendingStay'))).toBeNull();
     await button('Recheck price').click();
     await expect(summary).toContainText('Review your stay');
