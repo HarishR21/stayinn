@@ -57,6 +57,18 @@ class BackendApplicationTests {
     @Autowired org.springframework.session.SessionRepository<?> sessions;
     @Autowired org.flywaydb.core.Flyway flyway;
 
+    @Autowired com.stayinn.jobs.Sweeps sweeps;
+    @Autowired io.micrometer.core.instrument.MeterRegistry registry;
+
+    @Test void everyWorkerReportsDurationAndResult() {
+        for(var job:com.stayinn.jobs.JobRuns.Job.values()) {
+            var result=sweeps.run(job,com.stayinn.jobs.JobRuns.Origin.STARTUP,null);
+            org.junit.jupiter.api.Assertions.assertEquals("SUCCEEDED",result.outcome(),job.name());
+            org.junit.jupiter.api.Assertions.assertTrue(registry.get("stayinn.job.duration")
+                .tags("job",job.name(),"outcome","SUCCEEDED").timer().count()>0);
+        }
+    }
+
     @Test
     void migrationRerunPreservesJdbcSession() {
         verifyPersistence(sessions);
@@ -98,7 +110,8 @@ class BackendApplicationTests {
     }
 
     @Test
-    void validationAndServerErrorsAreSafe() throws Exception {
+    @org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
+    void validationAndServerErrorsAreSafe(org.springframework.boot.test.system.CapturedOutput logs) throws Exception {
         for (String value : new String[]{"", "sensitive"}) {
             int expected = value.isEmpty() ? 400 : 500;
             var result = mvc.perform(post("/probe").with(user("fixture")).with(csrf())
@@ -108,6 +121,8 @@ class BackendApplicationTests {
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("sensitive"))));
             String id = result.andReturn().getResponse().getHeader("X-Correlation-ID");
             result.andExpect(jsonPath("$.correlationId").value(id));
+            org.junit.jupiter.api.Assertions.assertTrue(logs.getAll().lines().anyMatch(line->
+                line.contains(id) && line.contains("completed with status "+expected) && !line.contains("sensitive")));
             if (expected == 400) result.andExpect(jsonPath("$.fieldErrors[0].field").value("name"));
         }
     }

@@ -287,6 +287,34 @@ class PartnerTests {
             && m.getSubject().equals("StayInn Partner application submitted")));
     }
 
+    @Autowired com.stayinn.jobs.Sweeps sweeps;
+
+    @Test void abandonedDeliveryAndCleanupPreserveInboxAndAudit() throws Exception {
+        submit();
+        var event=db.sql("select id from notification_event where target_id=?").param(application).query(UUID.class).single();
+        // Lose the claim before commit, as when PostgreSQL closes a disconnected worker session.
+        tx.executeWithoutResult(status->{
+            db.sql("select id from notification_delivery where event_id=? for update").param(event).query(Long.class).list();
+            db.sql("update notification_delivery set status='SENT' where event_id=?").param(event).update();
+            status.setRollbackOnly();
+        });
+        var origin=com.stayinn.jobs.JobRuns.Origin.STARTUP;
+        var job=com.stayinn.jobs.JobRuns.Job.NOTIFICATIONS;
+        assertEquals("SUCCEEDED",sweeps.run(job,origin,null).outcome());
+        assertEquals(1,count("select count(*) from inbox_message where recipient=?",user));
+        db.sql("update notification_delivery set status='PENDING' where event_id=? and channel='INBOX'").param(event).update();
+        sweeps.run(job,origin,null);
+        db.sql("insert into password_reset values (?,?::bytea,?)")
+            .params(user,new byte[]{1,2,3},java.sql.Timestamp.from(now)).update();
+        now=now.plus(Duration.ofDays(31));
+        var cleanup=sweeps.run(com.stayinn.jobs.JobRuns.Job.AUTH_CLEANUP,origin,null);
+        assertTrue(cleanup.processed()>0);
+        assertEquals(0,count("select count(*) from password_reset where account_id=?",user));
+        assertEquals(1,count("select count(*) from inbox_message where recipient=?",user));
+        assertTrue(count("select count(*) from auth_audit where account_id=?",user)>0);
+        assertEquals(1,count("select count(*) from scheduled_job_run where id=?",cleanup.runId()));
+    }
+
     @Test void independentChannelsAndRetryDeadlines() throws Exception {
         submit();
         assertEquals(2,count("select count(*) from notification_delivery where recipient=?",user));

@@ -908,6 +908,8 @@ class HotelTests {
         refunds.dispatch();
         verify(gateway,times(1)).refund(item.paymentId(),item.refundId(),amount);
         time=Clock.offset(time,Duration.ofMinutes(6));
+        refunds.submitNew();
+        verify(gateway,never()).refunds(item.paymentId());
         refunds.dispatch();
         refunds.dispatch();
         verify(gateway,times(1)).refunds(item.paymentId());
@@ -1292,13 +1294,17 @@ class HotelTests {
         var token=cancellation.preview(buyer,id).previewId();
         time=Clock.fixed(trip.expiresAt(),ZoneOffset.UTC);
         try(var pool=Executors.newFixedThreadPool(3)) {
-            var first=pool.submit(()->holds.expireDue(buyer));
-            var second=pool.submit(()->holds.expireDue(buyer));
+            var first=pool.submit(()->sweeps.run(com.stayinn.jobs.JobRuns.Job.PAYMENT_HOLDS,
+                com.stayinn.jobs.JobRuns.Origin.STARTUP,null));
+            var second=pool.submit(()->sweeps.run(com.stayinn.jobs.JobRuns.Job.PAYMENT_HOLDS,
+                com.stayinn.jobs.JobRuns.Origin.SCHEDULED,null));
             var cancel=pool.submit(()->{
                 try { cancellation.cancel(buyer,id,token); }
                 catch(AuthFailure ex) { assertEquals(409,ex.status); }
             });
-            first.get();second.get();cancel.get();
+            assertEquals(0,first.get().failed());
+            assertEquals(0,second.get().failed());
+            cancel.get();
         }
         assertEquals("EXPIRED",trips.detail(buyer,id).state());
         assertSettlement(id,"15.00/0.00/0.00/0.00");
@@ -1308,6 +1314,7 @@ class HotelTests {
     }
 
 
+    @Autowired com.stayinn.jobs.Sweeps sweeps;
     @Autowired com.stayinn.booking.Arrivals desk;
 
     void atDesk(LocalDate day,int hour,int minute,int second) throws Exception {
