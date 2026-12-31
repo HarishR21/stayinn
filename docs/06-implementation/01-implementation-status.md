@@ -372,3 +372,5 @@ On enhance from 38167f9. PW-01 compacts physical room and occupancy entry in Add
 PW-10 extends API-NTF-01 to API-NTF-03 with optional hotelId. Updated the Angular client and HotelTests for owned hotel filtering, page totals, booking destinations and shared read state. Backend verification was already underway before the verification order changed. It passed 204 tests.
 
 PW-02 through PW-11 connect the shared Partner dashboard, portfolio filters, hotel operations and scoped inbox. See DEC-280, frontend/src/app/features/partner/workspace.ts and frontend/e2e/workspace.spec.ts. Combined verification pending.
+
+At 049d208 Angular passed 146 tests. Follow-up unit coverage exercises rendered dashboard retry, onboarding, inventory loading, route redirects, hotel selection and both guest limit adjustments.

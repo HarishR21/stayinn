@@ -2,6 +2,16 @@ import { RoomDraft, RoomDrafts, capacityError } from './room-draft';
 import { newType } from './rooms';
 
 describe('Physical room batches',()=>{
+  it('preserves each limit after individual adjustments with the steppers',()=>{
+    const type=newType(), draft=new RoomDraft(type);
+    draft.limit('adults',1);
+    draft.limit('occupancy',3);
+    expect([type.adults,type.children]).toEqual([1,3]);
+    draft.limit('children',2);
+    draft.limit('occupancy',4);
+    expect([type.adults,type.children]).toEqual([1,2]);
+  });
+
   it('preserves padding, trims floors and resets only the completed batch',()=>{
     const type=newType(), draft=new RoomDraft(type);
     draft.start='009';
