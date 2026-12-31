@@ -12,7 +12,13 @@ import { AuthService, BookingInput, BookingsService, GuestProfile, QuoteRequest,
   styles:[`
     dialog { width:min(94vw,34rem); max-height:92dvh; overflow-wrap:anywhere; }
     form { margin-top:1rem; }
-    input[type=checkbox] { display:inline; width:auto; margin-right:.4rem; }
+    .step { color:var(--action); font-size:.86rem; font-weight:700; }
+    .itinerary { margin:1rem 0; padding:1rem; border:1px solid var(--line); border-radius:.8rem; font-size:.92rem; }
+    legend { font-weight:750; font-size:1.1rem; }
+    .balance strong,.policy { color:var(--muted); font-size:.9rem; }
+    .balance h3 { margin:.45rem 0; }
+    input[readonly] { background:var(--wash); }
+    input[type=checkbox] { display:inline; width:1.1rem; height:1.1rem; vertical-align:middle; margin-right:.4rem; }
     .balance { padding:1rem; background:#eef6ff; border-radius:.75rem; }
     h3 { font-size:1.1rem; font-weight:700; }
     a { color:#0059be; text-decoration:underline; }

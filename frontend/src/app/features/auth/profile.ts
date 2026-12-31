@@ -12,7 +12,7 @@ import { GuestAccess } from '../../core/guest-access';
 @Component({
   imports: [MatButton,TitleCasePipe,ReactiveFormsModule,PasswordForm,Deactivate],
   template: `
-    <section class="max-w-lg mx-auto my-8 border border-slate-200 rounded-3xl p-6 sm:p-10 wrap-anywhere">
+    <section class="account max-w-2xl mx-auto my-8 border border-slate-200 rounded-3xl p-6 sm:p-10 wrap-anywhere">
       @if (access.restricted()) {
         <h1>Partner account</h1>
         <p class="lead">{{access.session()?.status === 'PENDING_APPROVAL' ? 'Awaiting approval' : 'Application rejected'}}</p>

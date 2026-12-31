@@ -28,3 +28,14 @@ dialog input[type=date] { display:block; max-width:100%; padding:.55rem; font:in
 dialog input[readonly] { background:#edf6ff; }
 dialog label { display:block; margin:1rem 0; }
 dialog button { margin:.4rem .4rem 0 0; }
+.empty { padding:3rem 1rem; background:var(--wash); border-radius:1rem; text-align:center; }
+article,section { box-shadow:var(--shadow); }
+.trip .badge { float:right; }
+.trip a { color:white; background:var(--action); padding:.7rem 1rem; border-radius:.7rem; margin-top:.5rem; }
+.balance>strong { display:block; font-size:1.25rem; padding-top:.8rem; border-top:1px solid #bfcee1; }
+[role=timer] { background:#fff2c6; padding:.3rem .6rem; border-radius:.5rem; font-variant-numeric:tabular-nums; }
+section button { margin:.35rem .35rem 0 0; }
+fieldset label:has(input[type=radio]) { border-radius:.6rem; padding:.6rem; border:1px solid var(--line); margin:.2rem; }
+fieldset label:has(input:checked) { color:var(--action); background:var(--wash); border-color:var(--action); }
+@media(max-width:600px) { .trip .badge { float:none; } nav button { flex:auto; font-size:.875rem; } }
+.step { color:var(--action); font-weight:700; font-size:.86rem; }

@@ -8,6 +8,7 @@ import { BookingsService, TripPage } from '../../api';
   styleUrls:['./trips.css'],
   template:`
     <h1>My Trips</h1>
+    <p>View your booking details, payments and past stays.</p>
     <nav aria-label="Trip groups">
       @for(tab of tabs;track tab[0]){
         <button [attr.aria-pressed]="group()===tab[0]" [disabled]="loading()" (click)="load(tab[0])">{{tab[1]}}</button>
@@ -18,15 +19,15 @@ import { BookingsService, TripPage } from '../../api';
       <p role="alert">{{error()}}</p><button (click)="load(group())">Retry</button>
     } @else if(data();as page){
       @for(trip of page.items;track trip.bookingId){
-        <article>
+        <article class="trip">
           <span class="badge">{{trip.state?.replaceAll('_',' ')}}</span>
           <h2>{{trip.hotelName}}</h2>
-          <p>{{trip.checkIn}} → {{trip.checkOut}} · {{trip.quote?.rooms?.length}} room(s)</p>
+          <p>{{trip.checkIn}} → {{trip.checkOut}} · {{trip.quote?.rooms?.length}} {{trip.quote?.rooms?.length===1?'room':'rooms'}}</p>
           <p>{{trip.bookingReference}} · ₹{{trip.amountDue}} due</p>
           <a [routerLink]="['/my-trips',trip.bookingId]">View booking</a>
         </article>
       } @empty {
-        <p>No stays in this group.</p><a routerLink="/">Find a stay</a>
+        <div class="empty"><p>No stays in this group.</p><a routerLink="/">Find a stay →</a></div>
       }
       @if(page.totalElements!>10){
         <button [disabled]="!page.page" (click)="load(group(),page.page!-1)">Previous</button>

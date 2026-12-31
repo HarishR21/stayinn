@@ -3,7 +3,7 @@ h1 { font: 800 clamp(1.75rem, 3vw, 2.3rem)/1.15 'Plus Jakarta Sans Variable', sa
 .lead { color: #51607a; margin: .6rem 0 1.45rem; overflow-wrap: anywhere; }
 form { display: grid; gap: .9rem; }
 label { font-weight: 650; font-size: .9rem; }
-.entry { margin-top: .3rem; display:flex; align-items:center; border: 1px solid #8795ab; border-radius: .75rem; }
+.entry { margin-top: .3rem; display:flex; align-items:center; border: 1px solid #768aa4; border-radius: .75rem; }
 input { width:100%; min-width:0; padding: .68rem .8rem; outline: none; }
 .prefix { padding-inline: .85rem; border-right: 1px solid #ccd6e5; }
 .entry:focus-within { outline: 2px solid #036ee4; outline-offset: 1px; }
@@ -13,5 +13,12 @@ small:empty { display:none; }
 .error { color:#a11c2a; }
 .link { font-weight: 650; color: #0059be; padding: .5rem .8rem; cursor:pointer; }
 .link:disabled { color:#58667a; cursor: default; }
-button[matButton] { width: 100%; min-height: 3rem; margin-top: .5rem; font-weight: 650; }
+button[matButton] { width: 100%; min-height: 3rem; font-family:inherit; border-radius:.75rem; margin-top: .5rem; font-weight: 650; }
 button:focus-visible { outline: 3px solid #036ee4; outline-offset: 2px; }
+.entry { background:white; }
+.entry:focus-within { background:#f8fbff; }
+input[readonly] { color:var(--muted); }
+.account { box-shadow:var(--shadow); }
+.account dl { padding:1.25rem; border-radius:1rem; background:var(--wash); }
+.account dt { color:var(--muted); }
+.account dd { font-weight:600; }

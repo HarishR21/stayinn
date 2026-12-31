@@ -10,9 +10,11 @@ import { GalleryImage } from '../../api';
     img { object-fit:cover; width:100%; height:100%; }
     .photo { width:100%; display:block; height:clamp(14rem,35vw,32rem); position:relative; }
     .photo span { position:absolute; bottom:1rem; right:1rem; color:white; background:#09224ee0; padding:.5rem 1rem; border-radius:2rem; }
-    .compact { height:10rem; }
+    .compact { height:13rem; }
+    .photo { background:var(--wash); }
+    .fallback { background:var(--wash); color:var(--muted); border-radius:1rem; padding:4rem 1rem; text-align:center; }
+    .rail button { width:6rem; height:4.5rem; flex-shrink:0; }
     .rail { display:flex; gap:.6rem; overflow:auto; padding:.5rem .25rem; }
-    .rail button { width:5rem; height:3.8rem; flex-shrink:0; }
     [aria-pressed=true] { outline:3px solid #036ee4; }
     dialog { margin:auto; background:#081d3d; color:white; border-radius:1rem; padding:1rem; width:min(94vw,65rem); }
     dialog::backdrop { background:#061830d9; }
@@ -23,7 +25,9 @@ import { GalleryImage } from '../../api';
   template:`
     @if(current(); as photo) {
       <button class="photo" [class.compact]="compact()" (click)="viewer.showModal()" [attr.aria-label]="'Enlarge '+label()+' photo'">
-        <img [src]="src(photo)" [alt]="label()"/><span>View photos · {{images().length}}</span>
+        <img [src]="src(photo)" [alt]="label()" (error)="failed.set(src(photo))" [hidden]="failed()===src(photo)"/>
+        @if(failed()===src(photo)){ Photo unavailable }
+        <span>View photos · {{images().length}}</span>
       </button>
       @if(images().length>1) {
         <div class="rail">
@@ -35,7 +39,8 @@ import { GalleryImage } from '../../api';
         </div>
       }
       <dialog #viewer [attr.aria-label]="label()+' photos'" (keydown.arrowleft)="move(-1)" (keydown.arrowright)="move(1)">
-        <img [src]="src(photo)" [alt]="label()"/>
+        <img [src]="src(photo)" [alt]="label()" (error)="failed.set(src(photo))" [hidden]="failed()===src(photo)"/>
+        @if(failed()===src(photo)){ <p>Photo unavailable</p> }
         <footer>
           @if(images().length>1){
             <button (click)="move(-1)">Previous</button>
@@ -45,13 +50,14 @@ import { GalleryImage } from '../../api';
           <button autofocus (click)="viewer.close()">Close</button>
         </footer>
       </dialog>
-    }
+    } @else { <p class="fallback">Photo unavailable</p> }
   `
 })
 export class Gallery {
   images=input.required<GalleryImage[]>();
   label=input.required<string>();
   compact=input(false);
+  failed=signal('');
   index=signal(0);
   current=computed(()=>this.images()[this.index()]??this.images()[0]);
   src(image:GalleryImage) { return '/api/v1/images/'+image.id; }

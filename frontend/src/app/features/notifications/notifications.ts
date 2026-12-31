@@ -29,7 +29,7 @@ import { InboxStore } from './inbox-store';
             @else {<span>Read</span>}
           </div>
         </article>
-      } @empty {<p>No notifications yet.</p>}
+      } @empty {<p class="empty">No notifications yet.</p>}
       @if(store.page() || data.totalElements!>10){
         <nav aria-label="Notification pages">
           <button (click)="store.load(store.page()-1)" [disabled]="!store.page() || store.busy()">Previous</button>
@@ -45,7 +45,9 @@ import { InboxStore } from './inbox-store';
     header{margin-bottom:1.5rem}
     h1{font:800 clamp(1.8rem,4vw,2.6rem)/1.3 'Plus Jakarta Sans Variable',sans-serif;letter-spacing:-.04em}
     h2{font-weight:700;font-size:1.06rem}
-    article{padding:1.1rem;border:1px solid #d6e3f3;border-radius:1rem;margin-bottom:.8rem}
+    .empty{padding:3rem 1rem;text-align:center;background:var(--wash);border-radius:1rem}
+    article{box-shadow:var(--shadow);padding:1.4rem;border:1px solid #d6e3f3;border-radius:1rem;margin-bottom:.8rem}
+    .unread h2::before{content:"●";color:var(--action);margin-right:.5rem}
     .unread{background:#f0f7ff;border-left:4px solid #005cc5}
     article p{margin:.6rem 0;color:#334b6e}
     time,span,header p{font-size:.875rem;color:#485e7d}

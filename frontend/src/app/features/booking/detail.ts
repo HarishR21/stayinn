@@ -14,6 +14,9 @@ import { Breakdown } from '../stay/breakdown';
     @if(error()){
       <p role="alert">{{error()}}</p><button (click)="load()">Retry</button>
     } @else if(trip();as t){
+      @if(t.state==='PENDING_PAYMENT'||t.state==='CONFIRMED'){
+        <p class="step">Step 3 of 3 · Payment and confirmation</p>
+      }
       <h1>{{t.state==='CONFIRMED'?'Booking confirmed':t.state==='CANCELLED'?'Booking cancelled':'Booking details'}}</h1>
       <strong>{{t.bookingReference}}</strong> · <span class="badge">{{t.state?.replaceAll('_',' ')}}</span>
       <section class="balance">
