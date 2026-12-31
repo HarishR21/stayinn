@@ -9,7 +9,7 @@ test('TC-US02-01 and TC-US02-02 registration, password and email sign-in', async
   const password = randomUUID()+'Aa1!';
   await page.goto('/');
   await page.getByRole('link',{name:'Register'}).click();
-  await expect(page.getByRole('heading')).toHaveText('Create your account');
+  await expect(page.getByRole('heading',{level:1})).toHaveText('Create your account');
   for (const width of [360,768,1440]) {
     await page.setViewportSize({width,height:900});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -26,7 +26,7 @@ test('TC-US02-01 and TC-US02-02 registration, password and email sign-in', async
   await page.getByRole('button',{name:'Send verification code'}).click();
   await expect(page.getByLabel('Full name')).toBeFocused();
   await fill();
-  await expect(page.getByRole('heading')).toHaveText('Check your email',{timeout:15000});
+  await expect(page.getByRole('heading',{level:1})).toHaveText('Check your email',{timeout:15000});
   await expect(page.getByRole('button',{name:/Resend code/})).toBeDisabled();
   expect((await page.request.get('/api/v1/users/me')).status()).toBe(401);
   const mail = 'http://localhost:8025/api/v1';

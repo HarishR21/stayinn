@@ -27,7 +27,7 @@ Updated 2026-12-31 | Planning baseline v1.0 approved | Application delivery due 
 
 ## Implementation queue
 
-**Next** Complete the UI enhancement on enhance from development 83441df before US01-02. See DEC-276.
+**Next** Harish R reviews the first UI pass on enhance before merge. See DEC-276 and SES-051. Keep US01-02 after enhancement.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -349,3 +349,6 @@ UI-02/03 · Guest home and discovery. See frontend/src/app/features/home.ts, sea
 UI-04 through UI-07 · Hotel section navigation, photo fallbacks, room choice and summary, auth and profile layout, checkout and confirmation, trips, reviews and inbox. See features/stay, auth, booking and notifications. Angular passed 133/133 with 3228/3405 lines (94.80%) including stay.spec.ts missing photo recovery before the operations shell changes.
 
 UI-08/09 · Partner and Admin navigation, hotel controls, desk, availability, tables, filters, jobs and reports. See app.html, app.ts, app.css, features/ and interface.spec.ts. The sidebar collapses on desktop. Mobile uses a modal drawer. Chromium verified keyboard focus, role-specific links, hidden job controls and restricted Partner access. The final header has a 64 px minimum height. The production frontend and four HTTPS routes passed on stayinn-local.
+
+UI-10 · Frontend at 58d077c with updated coverage and test assertions. Angular passed 135/135 in 24 files. Line coverage was 3262/3444 (94.71%). Compose rebuilt the local frontend and infrastructure/deploy.ps1 -SmokeOnly passed all four routes. Home fit at 320/360/768/1024/1440 px. Chromium passed 15 enabled cases with nine opt-in skips, including seven interface.spec.ts cases. See ERR-050. No backend code or API changes.
+Isolated Chromium passed TC-US03-02/03, TC-US05-02, TC-US06-01/02 and TC-US09-01 on stayinn-catalog. Stopped all five isolated services with volumes preserved. The five regular services remained healthy. Three gated payment journeys, restarts, hosted checks and release-only checks were outside this run.

@@ -18,7 +18,7 @@ test('TC-US09-01 Publish from Past stays and read as a visitor',async({page,play
   await page.locator('input#password').fill(password);
   await page.getByLabel('Confirm password').fill(password);
   await page.getByRole('button',{name:'Send verification code'}).click();
-  await expect(page.getByRole('heading')).toHaveText('Check your email',{timeout:15000});
+  await expect(page.getByRole('heading',{level:1})).toHaveText('Check your email',{timeout:15000});
   await expect(page.getByRole('button',{name:/Resend code/})).toBeDisabled();
   let code = '';
   await expect.poll(async () => {
