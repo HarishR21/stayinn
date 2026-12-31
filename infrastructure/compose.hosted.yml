@@ -1,0 +1,30 @@
+# Local Jenkins targets only. Never attach these development services to a public route.
+services:
+  db:
+    profiles: !override [unused]
+  backend:
+    depends_on: !override
+      minio:
+        condition: service_healthy
+    networks: [default, postgres]
+    environment:
+      DB_URL: jdbc:postgresql://stayinn-pg:5432/${TARGET_DB:?}
+      SPRING_FLYWAY_ENABLED: ${ENABLE_FLYWAY:-true}
+      STAYINN_DEMO_ENABLED: ${SEED_ENABLED:-false}
+      STAYINN_DEMO_PASSWORD: ${STAYINN_DEMO_PASSWORD:?}
+      STAYINN_DEMO_GUESTS: ${DEMO_GUESTS:-150}
+      STAYINN_DEMO_BOOKINGS: ${DEMO_BOOKINGS:-2400}
+      TEST_ADMIN_PASSWORD: ""
+      IMAGE_ENDPOINT: http://minio:9000
+    volumes:
+      - "${ASSETS:?}/seeder:/demo:ro"
+      - "${ASSETS:?}/room-valid.png:/demo-room.png:ro"
+    healthcheck:
+      start_period: 420s
+networks:
+  postgres:
+    external: true
+    name: ${PG_NETWORK:?}
+volumes:
+  objects:
+    name: ${TARGET_DB:?}_objects

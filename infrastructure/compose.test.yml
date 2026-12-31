@@ -1,0 +1,11 @@
+services:
+  backend:
+    image: ${CI_BACKEND:?}
+    depends_on:
+      minio:
+        condition: service_healthy
+  frontend:
+    image: ${CI_FRONTEND:?}
+    volumes:
+      - "${CI_TLS:?}/localhost.crt:/tls/localhost.crt:ro"
+      - "${CI_TLS:?}/localhost.key:/tls/localhost.key:ro"

@@ -1,47 +1,165 @@
-// US01-01 verification only. No credentials, publication or rollout in this job.
+def ci
+def plan
+
 pipeline {
     agent { label 'windows' }
     options {
         skipDefaultCheckout()
         disableConcurrentBuilds()
-        skipStagesAfterUnstable()
-        timeout(time: 45, unit: 'MINUTES')
+        disableRestartFromStage()
+        timeout(time: 240, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '5'))
     }
     parameters {
-        string(name: 'REVISION', defaultValue: '', description: 'Full SHA for the selected SCM branch')
+        choice(name: 'RUN_MODE', choices: ['VERIFY','BUILD','PUBLISH','DEPLOY','ROLLBACK','CUSTOM'])
+        gitParameter(name: 'BRANCH', type: 'PT_BRANCH', branchFilter: 'origin/(.*)', defaultValue: 'development',
+                     selectedValue: 'DEFAULT', sortMode: 'ASCENDING_SMART', quickFilterEnabled: true)
+        string(name: 'REVISION', defaultValue: '', trim: true, description: 'Optional full SHA on BRANCH. Empty pins the first fetched tip.')
+        choice(name: 'TARGET_ENV', choices: ['ISOLATED','HOSTED'], description: 'Both targets are private localhost stacks.')
+        string(name: 'EXISTING_IMAGE_TAG', defaultValue: '', trim: true, description: 'CUSTOM published pair or ROLLBACK history tag (blank selects previous).')
+        choice(name: 'SEED_MODE', choices: ['NONE','IF_EMPTY','VERIFY_ONLY','RESET_AND_SEED'], description: 'DEPLOY or CUSTOM. Reset switches to new storage and retains the old data.')
+        choice(name: 'SEED_PROFILE', choices: ['STANDARD','MINIMAL','CUSTOM'])
+        string(name: 'SEED_GUEST_COUNT', defaultValue: '150', description: 'Custom seed, 10 to 1000')
+        string(name: 'SEED_BOOKING_COUNT', defaultValue: '2400', description: 'Custom seed, 120 to 5000')
+        booleanParam(name: 'VERIFY_SEED_DATA', defaultValue: true)
+        string(name: 'BUILD_TIMEOUT_MINUTES', defaultValue: '120')
+        string(name: 'HEALTH_TIMEOUT_SECONDS', defaultValue: '600')
+        booleanParam(name: 'SEND_NOTIFICATION', defaultValue: false, description: 'Email STAYINN_NOTIFY on completion')
+        booleanParam(name: 'USE_BUILD_CACHE', defaultValue: true)
+        booleanParam(name: 'PULL_BASE_IMAGES', defaultValue: true)
+        booleanParam(name: 'RUN_BACKEND_TESTS', defaultValue: true, description: 'CUSTOM stage switches and gates below. Backend unit tests.')
+        booleanParam(name: 'RUN_INTEGRATION_TESTS', defaultValue: true)
+        booleanParam(name: 'RUN_FRONTEND_TESTS', defaultValue: true)
+        booleanParam(name: 'RUN_CONTRACT_CHECK', defaultValue: true)
+        booleanParam(name: 'RUN_E2E_TESTS', defaultValue: true)
+        booleanParam(name: 'FAIL_FAST', defaultValue: false)
+        booleanParam(name: 'CONTINUE_ON_TEST_FAILURE', defaultValue: false, description: 'CUSTOM only. Keep failed status but allow later stages including deployment.')
+        string(name: 'MAX_BACKEND_FAILURES', defaultValue: '0')
+        string(name: 'MAX_FRONTEND_FAILURES', defaultValue: '0')
+        string(name: 'MAX_E2E_FAILURES', defaultValue: '0')
+        string(name: 'MAX_TOTAL_FAILURES', defaultValue: '0')
+        booleanParam(name: 'CHECK_COVERAGE', defaultValue: true)
+        string(name: 'MIN_BACKEND_BUSINESS', defaultValue: '90')
+        string(name: 'MIN_BACKEND_OVERALL', defaultValue: '80')
+        string(name: 'MIN_FRONTEND_BUSINESS', defaultValue: '75')
+        booleanParam(name: 'FAIL_ON_LOW_COVERAGE', defaultValue: true)
+        booleanParam(name: 'RUN_DEPENDENCY_SCAN', defaultValue: true)
+        booleanParam(name: 'RUN_SECRET_SCAN', defaultValue: true)
+        booleanParam(name: 'RUN_IMAGE_SCAN', defaultValue: true)
+        string(name: 'MAX_CRITICAL', defaultValue: '0')
+        string(name: 'MAX_HIGH', defaultValue: '0')
+        booleanParam(name: 'IGNORE_UNFIXED', defaultValue: false)
+        booleanParam(name: 'FAIL_ON_SCAN_FINDINGS', defaultValue: true)
+        booleanParam(name: 'BUILD_BACKEND_IMAGE', defaultValue: true)
+        booleanParam(name: 'BUILD_FRONTEND_IMAGE', defaultValue: true)
+        booleanParam(name: 'USE_EXISTING_IMAGES', defaultValue: false)
+        booleanParam(name: 'PUSH_IMAGES', defaultValue: false)
+        booleanParam(name: 'DEPLOY_APPLICATION', defaultValue: false)
+        booleanParam(name: 'BACKUP_DATABASE', defaultValue: true)
+        booleanParam(name: 'RUN_MIGRATIONS', defaultValue: true, description: 'CUSTOM only. Existing databases only when disabled.')
+        booleanParam(name: 'RUN_SMOKE_TESTS', defaultValue: false, description: 'CUSTOM. May also probe an existing target without deploying.')
+        booleanParam(name: 'AUTO_ROLLBACK', defaultValue: true)
+        booleanParam(name: 'CLEAN_TEST_ENVIRONMENT', defaultValue: true)
+        booleanParam(name: 'ARCHIVE_REPORTS', defaultValue: true)
     }
     stages {
-        stage('Verify checkout') {
+        stage('Manual selection') {
             steps {
                 script {
-                    if (!(params.REVISION ==~ /[0-9a-f]{40}/)) {
-                        error('Supply a full commit SHA')
+                    if (isUnix()) { error 'StayInn requires a Windows Docker agent' }
+                    def causes = currentBuild.getBuildCauses('hudson.model.Cause$UserIdCause')
+                    if (!causes || currentBuild.getBuildCauses().size() != 1) {
+                        error 'Start this job manually with Build with Parameters.'
                     }
-                    def revision = checkout scm
-                    if (revision.GIT_COMMIT != params.REVISION) {
-                        error('Checkout differs from selected revision')
-                    }
-                    currentBuild.description = params.REVISION
+                    deleteDir()
+                    dir('control') { checkout scm }
+                    ci = load 'control/infrastructure/ci.groovy'
+                    plan = ci.configure(params)
+                    env.OPERATOR = causes[0].userId
+                    env.ACTIONS = plan.join(',')
+                    currentBuild.description = "${params.RUN_MODE} / ${params.TARGET_ENV} / ${env.OPERATOR}"
+                    writeFile file: 'evidence/selection.txt', text: "${currentBuild.description}\n${env.ACTIONS}\n${params.BRANCH} ${params.REVISION} ${params.EXISTING_IMAGE_TAG}\n${params.SEED_MODE} ${params.SEED_PROFILE}\n"
+                    echo "Operator ${env.OPERATOR}, ${params.RUN_MODE}, ${params.TARGET_ENV}, ${params.SEED_MODE}: ${env.ACTIONS}"
                 }
             }
         }
-        stage('Tests') {
-            parallel {
-                stage('Backend') {
-                    steps { script { (load 'infrastructure/ci.groovy').backendTests() } }
+        stage('Execute selection') {
+            options { timeout(time: params.BUILD_TIMEOUT_MINUTES.toInteger(), unit: 'MINUTES') }
+            stages {
+                stage('Pin application') {
+                    when { expression { plan.contains('source') } }
+                    steps { script { ci.runStep('checkout') } }
                 }
-                stage('Frontend') {
-                    steps { script { (load 'infrastructure/ci.groovy').frontendTests() } }
+                stage('Tests') {
+                    when { expression { plan.contains('backend') || plan.contains('frontend') } }
+                    steps { script { ci.tests(plan) } }
+                }
+                stage('API contract') {
+                    when { expression { plan.contains('contract') } }
+                    steps { script { ci.runStep('contract') } }
+                }
+                stage('Source scans') {
+                    when { expression { plan.contains('dependencies') || plan.contains('secrets') } }
+                    steps { script { ci.runStep('scanSource') } }
+                }
+                stage('Resolve images') {
+                    when { expression { plan.contains('images') } }
+                    steps { script { ci.runStep('images') } }
+                }
+                stage('Image scans') {
+                    when { expression { plan.contains('scanImages') } }
+                    steps { script { ci.runStep('scanImages') } }
+                }
+                stage('Playwright') {
+                    when { expression { plan.contains('browser') } }
+                    steps {
+                        script {
+                            try { ci.runStep('browser') }
+                            finally {
+                                if (fileExists('evidence/browser/playwright.xml')) { ci.results(['browser']) }
+                            }
+                        }
+                    }
+                }
+                stage('Publish pair') {
+                    when { expression { plan.contains('push') } }
+                    steps { script { ci.publish('push') } }
+                }
+                stage('Target operation') {
+                    when { expression { plan.contains('target') } }
+                    steps {
+                        lock(resource: "stayinn-${params.TARGET_ENV}") {
+                            script {
+                                ci.runStep('target')
+                                if (plan.contains('stable') && currentBuild.currentResult == 'SUCCESS') {
+                                    ci.publish('stable')
+                                }
+                            }
+                        }
+                    }
                 }
             }
-        }
-        stage('Contract') {
-            steps { script { (load 'infrastructure/ci.groovy').checkContract() } }
         }
     }
     post {
         always {
-            archiveArtifacts artifacts: 'backend/target/surefire-reports/*.xml,backend/target/site/jacoco/**,backend/target/openapi.json', allowEmptyArchive: true
+            script {
+                if (fileExists('evidence')) {
+                    archiveArtifacts artifacts: 'evidence/**', fingerprint: true
+                    if (params.RUN_MODE != 'CUSTOM' || params.ARCHIVE_REPORTS) {
+                        archiveArtifacts artifacts: 'app/backend/target/site/jacoco/**,app/backend/target/openapi.json,app/frontend/coverage/**', allowEmptyArchive: true
+                    }
+                }
+            }
+        }
+        cleanup {
+            script {
+                deleteDir()
+                if (params.SEND_NOTIFICATION && env.STAYINN_NOTIFY?.trim()) {
+                    mail to: env.STAYINN_NOTIFY, subject: "${currentBuild.currentResult} StayInn #${env.BUILD_NUMBER}",
+                         body: "${currentBuild.description} ${params.TARGET_ENV} ${env.BUILD_URL}"
+                }
+            }
         }
     }
 }

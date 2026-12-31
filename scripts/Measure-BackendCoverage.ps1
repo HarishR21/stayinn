@@ -1,6 +1,10 @@
 # Run after backend/mvnw.cmd verify. Extend this selection when adding business modules.
+param(
+    [string]$ReportPath = "$PSScriptRoot/../backend/target/site/jacoco/jacoco.csv",
+    [int]$Overall = 80, [int]$Business = 90, [switch]$ReportOnly
+)
 $ErrorActionPreference = 'Stop'
-$report = Import-Csv -LiteralPath "$PSScriptRoot/../backend/target/site/jacoco/jacoco.csv"
+$report = Import-Csv -LiteralPath $ReportPath
 $logic = $report | Where-Object {
     ($_.PACKAGE -eq 'com.stayinn.auth' -and
         $_.CLASS -match '^(AccountService|InvitationService|LinkToken|AuthHistory|AuthLimits|LoginService|RegistrationInput|RegistrationService|PasswordService|ProfileService|ResetService|ResetMail|SessionService|OtpCodes)(\.|$)') -or
@@ -17,8 +21,11 @@ function Measure-StayInnLines($Name, $Rows, $Minimum) {
     if (!$total) { throw "$Name is unmeasured." }
     $percent = 100 * $covered / $total
     Write-Output ("{0} {1}/{2} ({3:F2}%)" -f $Name, $covered, $total, $percent)
-    if ($percent -lt $Minimum) { throw "$Name is below $Minimum%." }
+    if ($percent -lt $Minimum) {
+        if (!$ReportOnly) { throw "$Name is below $Minimum%." }
+        Write-Warning "$Name is below $Minimum%."
+    }
 }
 
-Measure-StayInnLines 'Backend overall' $report 80
-Measure-StayInnLines 'Backend business logic' $logic 90
+Measure-StayInnLines 'Backend overall' $report $Overall
+Measure-StayInnLines 'Backend business logic' $logic $Business
