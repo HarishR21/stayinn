@@ -77,7 +77,7 @@ class WebSecurity {
                 .requestMatchers(HttpMethod.POST,"/api/v1/coupon-previews").hasRole("GUEST")
                 .requestMatchers(HttpMethod.GET,"/api/v1/bookings/*/check-out-preview").hasRole("PARTNER")
                 .requestMatchers(HttpMethod.POST,"/api/v1/bookings/*/check-out").hasRole("PARTNER")
-                .requestMatchers(HttpMethod.GET,"/api/v1/hotels/*/front-desk","/api/v1/bookings/*/room-options").hasRole("PARTNER")
+                .requestMatchers(HttpMethod.GET,"/api/v1/hotels/*/front-desk","/api/v1/hotels/*/occupancy","/api/v1/bookings/*/room-options").hasRole("PARTNER")
                 .requestMatchers(HttpMethod.POST,"/api/v1/bookings/*/desk-payments","/api/v1/bookings/*/check-in").hasRole("PARTNER")
                 .requestMatchers("/api/v1/bookings","/api/v1/bookings/**","/api/v1/payment-attempts/**").hasRole("GUEST")
                 .requestMatchers("/api/v1/coupons","/api/v1/coupons/**").hasRole("ADMIN")

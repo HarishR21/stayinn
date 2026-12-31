@@ -1343,7 +1343,8 @@ class HotelTests {
         var check="bookings/"+id+"/check-in?hotelId="+property;
         var request=assignment(id,"11200.00");
         var stranger=login(UUID.randomUUID(),"PARTNER","ACTIVE");
-        for(var url:List.of(path,options)) {
+        var board=root+"hotels/"+property+"/occupancy";
+        for(var url:List.of(path,options,board)) {
             mvc.perform(get(url).cookie(stranger)).andExpect(status().isNotFound());
             mvc.perform(get(url).cookie(login(UUID.randomUUID(),"GUEST","ACTIVE"))).andExpect(status().isForbidden());
         }
@@ -1357,7 +1358,17 @@ class HotelTests {
         for(var amount:Arrays.asList(null,"5000.00","11201.00"))
             change(partner,check,assignment(id,amount)).andExpect(status().isConflict());
         assertEquals(0,count("select count(*) from room_commitment where booking_id=? and fixed",id));
-        change(partner,check,request).andExpect(status().isOk()).andExpect(jsonPath("$.receiptId").isNotEmpty());
+        var pair=request.assignments().getFirst();
+        var body=Map.of("version",request.version(),"payment",request.payment(),"assignments",List.of(
+            new com.stayinn.booking.Arrivals.Assignment(pair.commitmentId(),pair.roomId(),List.of(" Guest One "))));
+        change(partner,check,Map.of("version",request.version(),"payment",request.payment(),"assignments",List.of(
+            new com.stayinn.booking.Arrivals.Assignment(pair.commitmentId(),pair.roomId(),Collections.nCopies(20,"Excess")))))
+            .andExpect(status().isBadRequest());
+        mvc.perform(get(board).cookie(partner)).andExpect(jsonPath("$[0].status").value("VACANT"))
+            .andExpect(jsonPath("$[0].contact").doesNotExist());
+        change(partner,check,body).andExpect(status().isOk()).andExpect(jsonPath("$.receiptId").isNotEmpty());
+        mvc.perform(get(board).cookie(partner)).andExpect(jsonPath("$[0].status").value("OCCUPIED"))
+            .andExpect(jsonPath("$[0].occupants").value("Guest One"));
         change(partner,check,request).andExpect(status().isConflict());
         assertEquals("11200.00",trips.detail(buyer,id).collected());
         assertEquals("0.00",trips.detail(buyer,id).amountDue());
@@ -1365,6 +1376,7 @@ class HotelTests {
         assertEquals(owner,db.sql("select actor_id from booking_history where booking_id=? and actor_type='PARTNER'")
             .param(id).query(UUID.class).single());
         atDesk(arrival.plusDays(2),11,0,1);
+        mvc.perform(get(board).cookie(partner)).andExpect(jsonPath("$[0].status").value("OVERDUE"));
         mvc.perform(get(path).param("queue","OVERDUE").cookie(partner)).andExpect(status().isOk())
             .andExpect(jsonPath("$.counts.CURRENT").value(1)).andExpect(jsonPath("$.counts.DEPARTURES").value(1))
             .andExpect(jsonPath("$.items[0].numbers").isNotEmpty()).andExpect(jsonPath("$.counts.BALANCES").value(0));

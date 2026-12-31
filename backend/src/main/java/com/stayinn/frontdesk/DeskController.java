@@ -47,6 +47,12 @@ public class DeskController {
         return UUID.fromString(auth.getName());
     }
 
+    @GetMapping("/hotels/{hotelId}/occupancy")
+    @Operation(summary="API-DSK-07 Current physical rooms and checked-in occupants at an owned hotel")
+    public List<DeskQueries.OccupancyRoom> roomOccupancy(@PathVariable UUID hotelId,HttpSession session,Authentication auth) {
+        return queries.occupancy(partner(session,auth),hotelId);
+    }
+
     @GetMapping("/hotels/{hotelId}/front-desk")
     @Operation(summary="API-DSK-01 List a hotel queue with filtered counts. Zero-based pages of ten.",
         description="NO_SHOWS includes settled and outstanding arrivals, newest first. Refund totals here cover only no-show obligations. Only unpaid retained debts can be collected.")

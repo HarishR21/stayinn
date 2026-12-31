@@ -186,9 +186,10 @@ API-SRC-04 requires CSRF and a JSON body with `checkIn`, `checkOut`, optional `a
 | API-DSK-01 | GET | `/api/v1/hotels/{hotelId}/front-desk` | P | Select ARRIVALS, DEPARTURES, CURRENT, OVERDUE, BALANCES or NO_SHOWS. Filter all counts by reference or primary Guest name with search. Zero-based page of ten. NO_SHOWS lists newest arrival dates first and includes settled stays. |
 | API-DSK-02 | GET | `/api/v1/bookings/{bookingId}/room-options` | P | Send hotelId and optional ordered selected room UUIDs. Each row offers choices consistent with preceding selections and suggests a feasible completion. |
 | API-DSK-03 | POST | `/api/v1/bookings/{bookingId}/desk-payments` | P | Send hotelId, version and the full retained cancellation or no-show payment. Record one receipt. |
-| API-DSK-04 | POST | `/api/v1/bookings/{bookingId}/check-in` | P | Send hotelId, booking version, every commitmentId and roomId pair and payment only if due. Commit receipt, actual assignments, Partner audit and check-in together. |
+| API-DSK-04 | POST | `/api/v1/bookings/{bookingId}/check-in` | P | Send hotelId, booking version, every commitmentId and roomId pair and payment only if due. Commit receipt, actual assignments, Partner audit and check-in together. Optionally send occupants per assignment, up to the booked headcount, with nonblank names of at most 100 characters. |
 | API-DSK-05 | GET | `/api/v1/bookings/{bookingId}/check-out-preview` | P | Send hotelId. Return previewId, expiresAt, actual check-in, zone, scheduled departure, payment method, unused nights with discounted net, GST and total, and refundable INR. |
 | API-DSK-06 | POST | `/api/v1/bookings/{bookingId}/check-out` | P | Send hotelId, previewId and refundUnused. Include manualRefund only for a full desk refund using the desk payment fields. Return state, occurredAt, releasedNights per room, refund and retained amounts. A stale five-minute preview or changed settlement returns 409. |
+| API-DSK-07 | GET | `/api/v1/hotels/{hotelId}/occupancy` | P | Active owner only. Return physical room status in hotel time, current fixed assignments with newline-separated names, and separate booking contact. Vacant means physically unoccupied and does not promise availability. |
 
 ## Commission and platform reports
 
