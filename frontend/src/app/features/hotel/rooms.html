@@ -60,15 +60,16 @@
       <div class="columns">
         @for(key of limits;track key){
           @let caption='Maximum '+key;
+          @let value=type[key] ?? 0;
           <div>
             <label [for]="key+'-'+index">{{caption}}</label>
             <div class="counter">
-              <button [attr.aria-label]="'Decrease '+key" [disabled]="type[key]<=(key==='occupancy'?1:0)"
-                (click)="draft.limit(key,type[key]-1)">−</button>
+              <button [attr.aria-label]="'Decrease '+key" [disabled]="value<=(key==='occupancy'?1:0)"
+                (click)="draft.limit(key,value-1)">−</button>
               <input [id]="key+'-'+index" type="number" required [min]="key==='occupancy'?1:0"
-                [max]="key==='occupancy'?null:type.occupancy" [ngModel]="type[key]" (ngModelChange)="draft.limit(key,$event)" />
-              <button [attr.aria-label]="'Increase '+key" [disabled]="key!=='occupancy' && type[key]>=type.occupancy"
-                (click)="draft.limit(key,type[key]+1)">+</button>
+                [max]="key==='occupancy'?null:(type.occupancy ?? null)" [ngModel]="type[key]" (ngModelChange)="draft.limit(key,$event)" />
+              <button [attr.aria-label]="'Increase '+key" [disabled]="key!=='occupancy' && value>=(type.occupancy ?? 0)"
+                (click)="draft.limit(key,value+1)">+</button>
             </div>
           </div>
         }

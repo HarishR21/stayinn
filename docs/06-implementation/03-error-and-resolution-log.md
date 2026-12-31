@@ -240,3 +240,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-053 - Physical room entry consumed a full section
 
 2026-12-31 · Harish R · Shorten numbering, start and floor controls and keep Add rooms in the same desktop row. Reflow within narrow containers. Preserve batch validation and individually edited guest limits. See frontend/e2e/room-wizard.spec.ts.
+
+### ERR-054 - Optional occupancy in the generated client
+
+2026-12-31 · Harish R · Angular strict templates rejected arithmetic on optional UnitType.occupancy. Use a numeric fallback for the stepper and a nullable HTML maximum. Keep the raw field bound so required validation still reports an empty input.
