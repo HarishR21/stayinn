@@ -1,12 +1,21 @@
 <a class="skip" href="#content" (click)="$event.preventDefault(); content.focus()">Skip to content</a>
 <ng-template #links>
-  <strong>{{workspace.hotel()?'Hotel':portal()}} workspace</strong>
+  <div class="rail-head">
+    <button class="desktop fold" type="button" [attr.aria-expanded]="!collapsed()" (click)="toggle()"
+      [attr.aria-label]="collapsed()?'Expand sidebar':'Collapse sidebar'" [title]="collapsed()?'Expand sidebar':'Collapse sidebar'">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z M9 4v16"/><path [attr.d]="collapsed()?'M13 9l3 3-3 3':'M17 9l-3 3 3 3'"/></svg>
+    </button>
+    <strong>{{workspace.hotel()?'Hotel':portal()}} workspace</strong>
+  </div>
   @for (item of tools(); track item[0]) {
-    <a [routerLink]="item[0]" routerLinkActive="current" ariaCurrentWhenActive="page"
-       [routerLinkActiveOptions]="{paths:'exact',queryParams:'ignored',fragment:'ignored',matrixParams:'ignored'}" (click)="drawer.close()">{{item[1]}}</a>
+    <a [attr.aria-label]="item[1]" [title]="item[1]" [routerLink]="item[0]" routerLinkActive="current" ariaCurrentWhenActive="page"
+       [routerLinkActiveOptions]="{paths:'exact',queryParams:'ignored',fragment:'ignored',matrixParams:'ignored'}" (click)="drawer.close()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon(item[0])"/></svg>
+      <span>{{item[1]}}</span>
+    </a>
   }
 </ng-template>
-<header>
+<header [class.work]="portal()">
   <dialog #drawer aria-label="Workspace menu">
     <button class="toggle" autofocus (click)="drawer.close()">Close menu</button>
     @if(portal()){ <nav class="tools" aria-label="Workspace"><ng-container [ngTemplateOutlet]="links" /></nav> }
@@ -16,7 +25,6 @@
     <a class="explore" routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{exact:true}">Explore stays</a>
     @if (access.signedIn()) {
       @if (portal()) {
-        <button class="desktop toggle" aria-controls="tools" [attr.aria-expanded]="!collapsed()"
           (click)="collapsed.set(!collapsed())">{{collapsed()?'Show':'Hide'}} menu</button>
         <button class="mobile toggle" aria-haspopup="dialog" (click)="drawer.showModal()">Menu</button>
       }
@@ -26,8 +34,19 @@
         @if (access.session()?.role==='GUEST') {
           <a routerLink="/my-trips" routerLinkActive="active" ariaCurrentWhenActive="page">My Trips</a>
         }
-        <a routerLink="/profile" routerLinkActive="active" ariaCurrentWhenActive="page">Profile</a>
+        @if(!portal()){<a routerLink="/profile" routerLinkActive="active" ariaCurrentWhenActive="page">Profile</a>}
         <app-notification-bell />
+        @if(portal()){
+          <button class="user" popovertarget="account-actions" aria-label="Account menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon('profile')"/></svg>
+            <span>{{portal()}}</span> ▾
+          </button>
+          <div popover id="account-actions" #account>
+            <a routerLink="/profile" (click)="account.hidePopover()">Profile</a>
+            <button [disabled]="leaving()" (click)="logout()">Sign out</button>
+            @if(failed()){<p role="alert">Sign out failed. Try again.</p>}
+          </div>
+        }
       }
     } @else {
       <a class="host" routerLink="/register/partner">List your property</a>
@@ -52,7 +71,7 @@
 }
 <div class="workspace" [class.operations]="portal()">
   @if (portal()) {
-    <nav id="tools" class="desktop tools" aria-label="Workspace" [hidden]="collapsed()">
+    <nav id="tools" class="desktop tools" aria-label="Workspace" [class.compact]="collapsed()">
       <ng-container [ngTemplateOutlet]="links" />
     </nav>
   }
@@ -67,6 +86,7 @@
     }
     <router-outlet (activate)="pageChanged(logo)" /></main>
 </div>
+@if(!portal()){
 <footer>
   <div><strong>StayInn</strong><p>Find your place. Feel at home.</p><small>© StayInn</small></div>
   <div>
@@ -90,3 +110,4 @@
     @if(!access.signedIn()){ <a routerLink="/register/partner">Become a partner</a> }
   </div>
 </footer>
+}
