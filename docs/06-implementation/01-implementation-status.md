@@ -412,3 +412,9 @@ GU-12 - Link stay updates directly to bookings and clarify price and cancellatio
 GU-13 - Adapt trip facts and checkout fields to small screens and distinguish hotel links for screen readers.
 
 GU-14 - Exercise deadlines, monetary precision, responsive trips and public cover access before combined verification.
+
+### Guest verification · Harish R · 2026-12-31
+
+On ui/enhance-guest-dashboard at 3862823 the final Angular run passed 152 tests with 3607/3786 lines (95.27%). Maven clean verify passed 204 tests. Client generation, API drift and TypeScript checks passed. Chromium completed all 20 enabled regular cases in one run, including guest-experience.spec.ts. Six enabled isolated cases passed across runs. The sign-in restoration check passed separately after ERR-061. Three opt-in payment-provider journeys were skipped. The original five-second password recovery check passed on rerun.
+
+Desktop and mobile visual checks used mock guest data with repository images. The last guest copy and mobile header edits after visual review are covered by the final build and Angular rerun. The full browser suites used the previous frontend image. No release-only image boundaries or burst tests ran. No changes to the master or booking rules.
