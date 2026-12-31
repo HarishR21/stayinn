@@ -1,12 +1,12 @@
 package com.stayinn.notification;
 
+import com.stayinn.jobs.Work;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.UUID;
 import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mail.*;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -29,14 +29,17 @@ public class DeliveryWorker {
     private record Delivery(long id,UUID eventId,UUID recipient,String channel,int attempts,
                             String email,String subject,String body) {}
 
-    @Scheduled(cron="${stayinn.delivery.cron:*/10 * * * * *}",zone="UTC")
-    public void dispatch() {
+    public void dispatch() { dispatch(new Work()); }
+
+    public void dispatch(Work work) {
         for (int i=0;i<100;i++) {
-            if (!deliverOne()) break;
+            if (!deliverOne(work)) break;
         }
     }
 
-    public boolean deliverOne() {
+    public boolean deliverOne() { return deliverOne(new Work()); }
+
+    private boolean deliverOne(Work work) {
         return Boolean.TRUE.equals(tx.execute(transaction -> {
             var delivery=db.sql("""
                 select d.id,d.event_id,d.recipient,d.channel,d.attempts,a.email,e.subject,e.body
@@ -76,6 +79,7 @@ public class DeliveryWorker {
             db.sql("""
                 update notification_delivery set attempts=attempts+1,status=?,last_error=?,due_at=? where id=?
                 """).params(status,error,Timestamp.from(clock.instant().plusSeconds(delay)),item.id()).update();
+            if(error==null) work.processed(); else work.failed();
             return true;
         }));
     }
