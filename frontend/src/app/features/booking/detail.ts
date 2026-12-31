@@ -25,7 +25,7 @@ import { Breakdown } from '../stay/breakdown';
       <p role="alert">{{error()}}</p><button (click)="load()">Retry</button>
     } @else if(trip();as t){
       <header class="outcome" [class.confirmed]="t.state==='CONFIRMED'">
-        <p class="guest-kicker">Booking reference · {{t.bookingReference}}</p>
+        <p class="guest-kicker">Booking reference · <strong>{{t.bookingReference}}</strong></p>
         <h1>{{t.state==='CONFIRMED'?'Booking confirmed':t.state==='CANCELLED'?'Booking cancelled':t.state==='PENDING_PAYMENT'?'Complete your booking':'Booking details'}}</h1>
         @if(t.state==='CONFIRMED'){
           <p>You’re all set. Keep this reference handy for check-in.</p>
@@ -33,7 +33,7 @@ import { Breakdown } from '../stay/breakdown';
       </header>
       <section class="balance">
         <h2>{{t.hotelName}}</h2>
-        <p>Check-in {{t.checkIn | stayDate}} at noon · Check-out {{t.checkOut | stayDate}} at 11 am (hotel time)</p>
+        <p>Check-in <time [attr.datetime]="t.checkIn">{{t.checkIn | stayDate}}</time> at noon · Check-out <time [attr.datetime]="t.checkOut">{{t.checkOut | stayDate}}</time> at 11 am (hotel time)</p>
         @if (t.checkedOutAt) {
           <p>Checked out {{departureTime(t.checkedOutAt,t.zone!)}} · {{t.zone}}</p>
           <p>Checkout refund {{t.checkoutRefund | rupees}}</p>
@@ -48,14 +48,14 @@ import { Breakdown } from '../stay/breakdown';
           }
         }
         @if(t.retainedCharge!=null){
-          <p>Retained charge {{t.retainedCharge | rupees}}</p>
+          <p>Charge for this stay {{t.retainedCharge | rupees}}</p>
           @if(t.method==='PAY_AT_HOTEL'&&t.amountDue!=='0.00'){<p>Outstanding charge payable to the hotel.</p>}
         }
         @if(t.collected){
           <dl class="settlement">
-            <dt>Collected for stay</dt><dd>{{t.collected | rupees}}</dd>
-            <dt>Total refund owed, including completed</dt><dd>{{t.refundCommitted | rupees}}</dd>
-            <dt>Refund completed</dt><dd>{{t.refunded | rupees}}</dd>
+            <dt>Amount paid</dt><dd>{{t.collected | rupees}}</dd>
+            <dt>Total refund, including amounts already returned</dt><dd>{{t.refundCommitted | rupees}}</dd>
+            <dt>Already refunded</dt><dd>{{t.refunded | rupees}}</dd>
           </dl>
         }
         <strong>Amount due {{t.amountDue | rupees}}</strong>
@@ -67,7 +67,7 @@ import { Breakdown } from '../stay/breakdown';
         <section aria-labelledby="review-heading">
           <h2 id="review-heading">Review your stay</h2>
           @if(t.canReview){
-            <p>Your first name, stay month and review will be public. You can’t edit a published review.</p>
+            <p>Your first name, the month of your stay and your review will be public. Check your review before publishing. You can’t edit it afterwards.</p>
             <fieldset [disabled]="busy()">
               <legend>Rating out of 5</legend>
               @for(score of [1,2,3,4,5];track score){
@@ -98,11 +98,11 @@ import { Breakdown } from '../stay/breakdown';
           @else {The payment window has ended. Check your status for the latest update.}</p>
           <button class="primary" [disabled]="busy()||!seconds()" (click)="pay()">Pay difference {{m.plan?.topUp | rupees}}</button>
           <button [disabled]="busy()" (click)="load()">Check status</button>
-          <button [disabled]="busy()" (click)="abandon()">Abandon change</button>
+          <button [disabled]="busy()" (click)="abandon()">Keep original dates</button>
         </section>
       }
       @if(t.canChange){<app-move-dates [trip]="t" (updated)="load()" />}
-      @if(t.datesChanged){<p>Dates changed. This stay has used its one date change.</p>}
+      @if(t.datesChanged){<p>Your dates have been updated. You can change dates once per booking.</p>}
       @if(t.state==='PENDING_PAYMENT'){
         <section class="pay-now" aria-labelledby="payment-heading">
           <h2 id="payment-heading">Complete payment</h2>
@@ -124,13 +124,13 @@ import { Breakdown } from '../stay/breakdown';
           @else {
             @for(entry of history();track entry.paymentId||entry.attemptId){
               <div class="payment">
-              <p><strong>{{entry.amount | rupees}} · {{entry.status}}</strong> · {{entry.paymentId||entry.orderId||entry.attemptId}}</p>
-              @if(entry.applied===false){<p>This payment was not applied to the stay. It is refunded separately.</p>}
+              <p><strong>{{entry.amount | rupees}} · {{entry.status | guestStatus}}</strong> · {{entry.paymentId||entry.orderId||entry.attemptId}}</p>
+              @if(entry.applied===false){<p>This payment didn’t go towards your booking. You’ll receive a separate refund.</p>}
               @for(part of entry.refunds;track part.refundId){
                 @if(part.reason==='NO_SHOW'){<strong>Missed arrival refund</strong>}
                 <div class="portion">
-                  <p>Refund {{part.amount | rupees}} · {{part.status}} · {{part.refundId}}</p>
-                  <small>{{part.reason?.replaceAll('_',' ')}} @if(part.providerId){ · Razorpay {{part.providerId}} }</small>
+                  <p>Refund {{part.amount | rupees}} · {{part.status | guestStatus}} · {{part.refundId}}</p>
+                  <small>{{part.reason | guestStatus}} @if(part.providerId){ · Razorpay {{part.providerId}} }</small>
                   @if(part.status==='FAILED'){
                     <p role="alert">Refund failed. Your booking status is unchanged. Keep this refund reference for support.</p>
                   } @else if(part.status!=='PROCESSED'){
@@ -138,7 +138,7 @@ import { Breakdown } from '../stay/breakdown';
                   }
                 </div>
               } @empty {
-                @if(entry.refundId){<p>Refund {{entry.refundAmount | rupees}} · {{entry.refundStatus}} · {{entry.refundId}}</p>}
+                @if(entry.refundId){<p>Refund {{entry.refundAmount | rupees}} · {{entry.refundStatus | guestStatus}} · {{entry.refundId}}</p>}
               }
               </div>
             } @empty {<p>No payment attempts yet.</p>}
@@ -146,10 +146,12 @@ import { Breakdown } from '../stay/breakdown';
           <button [disabled]="busy()" (click)="load()">Refresh payments</button>
         </section>
       }
+      <section>
       <h2>Guest details</h2>
       <p>{{t.selection?.primaryName}} · {{t.email}} · +91 {{t.selection?.mobile}}</p>
       @if(t.selection?.occupants?.length){<p>Additional guests · {{t.selection?.occupants?.join(', ')}}</p>}
       @if(t.selection?.requests){<p>Requests · {{t.selection?.requests}}</p>}
+      </section>
       @for(room of t.quote?.rooms;track $index;let i=$index){
         <article>
           <h2>Room {{i+1}} · {{room.name}}</h2>
@@ -159,11 +161,12 @@ import { Breakdown } from '../stay/breakdown';
         </article>
       }
       @if(t.canCancel){
+        <section>
         <h2>Cancellation policy</h2>
         @if(t.state==='PENDING_PAYMENT'){
           <p>You can cancel this booking at no charge. Any payment received later will be refunded.</p>
         } @else {
-          <p>Cancel more than 24 hours before local noon on arrival for no charge. Later cancellations and no-shows cost the first night for every room. Cancellation closes at check-in or 23:59 on arrival, whichever comes first.</p>
+          <p>Cancel free more than 24 hours before noon on your arrival date. Later cancellations and missed check-ins cost the first night for each room. You can cancel until you check in or 11:59 pm on arrival day, whichever comes first. All times are local to the hotel.</p>
         }
         <button class="danger" [disabled]="busy()" (click)="preview()">Cancel booking</button>
         <dialog #cancelDialog aria-labelledby="cancel-title" (cancel)="busy()?$event.preventDefault():null">
@@ -171,10 +174,10 @@ import { Breakdown } from '../stay/breakdown';
           <p>{{t.hotelName}} · {{t.bookingReference}}</p>
           @if(amounts();as value){
             @if(value.collected){
-              <p>Collected for this stay {{value.collected | rupees}}</p>
-              <p>Already refunded or committed {{value.previouslyCommitted | rupees}}</p>
+              <p>Paid for this stay {{value.collected | rupees}}</p>
+              <p>Refunded or being processed {{value.previouslyCommitted | rupees}}</p>
             }
-            <p>Retained charge {{value.retained | rupees}}</p>
+            <p>Cancellation charge {{value.retained | rupees}}</p>
             <p>Refund {{value.refund | rupees}}</p>
             <p>Amount due {{value.amountDue | rupees}}</p>
             @if(value.portions?.length){
@@ -186,7 +189,7 @@ import { Breakdown } from '../stay/breakdown';
               </ul>
             }
             @if(t.selection?.coupon){
-              <p>{{t.state==='PENDING_PAYMENT'?'The reserved coupon will be released.':'The coupon use will remain consumed.'}}</p>
+              <p>{{t.state==='PENDING_PAYMENT'?'This booking won’t count towards your coupon limit.':'Cancelling won’t restore this coupon use.'}}</p>
             }
             <label><input type="checkbox" [checked]="consent()" (change)="consent.set($any($event.target).checked)"> I accept these amounts and want to cancel all rooms.</label>
             <button class="danger" [disabled]="busy()||!consent()" (click)="confirm()">Confirm cancellation</button>
@@ -195,10 +198,11 @@ import { Breakdown } from '../stay/breakdown';
           @if(t.pendingMove){<p>Cancelling the original stay also releases your proposed dates.</p>}
           @if(failure()){
             <p role="alert">{{failure()}}</p>
-            <button [disabled]="busy()" (click)="preview()">Refresh preview</button>
+            <button [disabled]="busy()" (click)="preview()">Check charges again</button>
           }
           <button [disabled]="busy()" (click)="cancelDialog.close();load()">Close</button>
         </dialog>
+        </section>
       }
     } @else {<p role="status" class="guest-loading">Loading booking…</p>}
   `
@@ -241,7 +245,7 @@ export default class TripDetail {
     const modal=this.dialog().nativeElement;
     if(!modal.open) modal.showModal();
     try { this.amounts.set(await firstValueFrom(this.api.previewCancellation(this.id))); }
-    catch(e:any) { this.failure.set(e.error?.detail??'Could not load this preview.'); }
+    catch(e:any) { this.failure.set(e.error?.detail??'We couldn’t check the cancellation charges. Try again.'); }
     finally { this.busy.set(false); }
   }
 
@@ -305,7 +309,7 @@ export default class TripDetail {
     try {
       await firstValueFrom(this.auth.csrf().pipe(switchMap(()=>this.api.abandonMove(this.id,move))));
       await this.load();
-    } catch { this.paymentMessage.set('Could not abandon the change. Check status before retrying.'); }
+    } catch { this.paymentMessage.set('We couldn’t cancel the date change. Check your booking before trying again.'); }
     finally { this.busy.set(false); }
   }
   async pay(){
