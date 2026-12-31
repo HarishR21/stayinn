@@ -225,6 +225,14 @@ To change commission, sign in as an Admin and open **Hotel submissions → View 
 
 For TC-US09-02 use the isolated setup below with the development Admin, `STAYINN_HOTEL_TEST=1` and `STAYINN_COMMISSION_TEST=1`. Run `npx.cmd playwright test e2e/hotel.spec.ts -g TC-US03-03 --workers=1` from frontend. This variant creates a Partner and hotel, books a future stay, updates commission, moves that stay and books the original dates again. It reads the isolated PostgreSQL settlement and inbox records and checks the Partner email in Mailpit.
 
+### Platform reports
+
+Sign in as an Admin and open **Reports**. The initial range covers 30 dates ending today in India. Select the first and last date, optionally choose a city and hotel, then apply the filters. The corresponding API range excludes the day after the last selection. Each hotel uses its local dates. Toggle chart series with the legend buttons and use the scrollable tables for exact amounts. N/A indicates a zero denominator.
+
+Occupancy uses historical active room counts less maintenance blocks. A sale alone does not establish occupancy. Rates use the final arrival date of bookings that reached confirmation. The city table includes pre-tax charges when incurred, even for unpaid desk debts. Refunds are grouped by the date owed. Collection updates the outstanding balance without recognizing revenue a second time.
+
+For TC-US09-03 add `STAYINN_REPORT_TEST=1` to the isolated TC-US09-02 run. Both stays belong to a new hotel, independent of TC-US09-01's copied checkout. The test filters the dashboard, checks its charts and tables at three widths and exercises Guest and Partner denial.
+
 ## Isolated browser checks
 
 Run TC-US03-02 and TC-US03-03 separately after the regular suite, from the project root with the same TLS and external settings. This second stack keeps catalog fixtures in separate named volumes. The optional restart check affects only the catalog backend.

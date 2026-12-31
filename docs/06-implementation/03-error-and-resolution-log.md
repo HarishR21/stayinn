@@ -208,3 +208,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-045 - Dashboard tests ran outside the frontend coverage selection
 
 2026-12-31 · Harish R · The Angular suite ran reports.spec.ts but the coverage include list in frontend/angular.json omitted features/reports. Added the folder and reran all 124 tests. Verify new feature folders appear in the coverage table as well as the test list. Reports reached 97.14% line coverage.
+
+### ERR-046 - Windows command wrapper split the combined Playwright filter
+
+2026-12-31 · Harish R · npx.cmd interpreted the alternation pipe as a command separator. From frontend with the isolated EP-09 flags enabled, `npx.cmd playwright test e2e/hotel.spec.ts e2e/reviews.spec.ts -g TC-US0[39]-0[13] --workers=1` selected both intended cases and passed 2/2.
