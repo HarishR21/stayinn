@@ -418,3 +418,7 @@ GU-14 - Exercise deadlines, monetary precision, responsive trips and public cove
 On ui/enhance-guest-dashboard at 3862823 the final Angular run passed 152 tests with 3607/3786 lines (95.27%). Maven clean verify passed 204 tests. Client generation, API drift and TypeScript checks passed. Chromium completed all 20 enabled regular cases in one run, including guest-experience.spec.ts. Six enabled isolated cases passed across runs. The sign-in restoration check passed separately after ERR-061. Three opt-in payment-provider journeys were skipped. The original five-second password recovery check passed on rerun.
 
 Desktop and mobile visual checks used mock guest data with repository images. The last guest copy and mobile header edits after visual review are covered by the final build and Angular rerun. The full browser suites used the previous frontend image. No release-only image boundaries or burst tests ran. No changes to the master or booking rules.
+
+### 2026-12-31 · Guest landing and shared profile controls · Done
+
+DEC-282 and ERR-062 on ui/enhance-guest-dashboard through 09bc6ee. All 44 focused Angular tests (auth, partner and stay) and both Playwright journeys (registration.spec.ts and administration.spec.ts, TC-US02-01 through TC-US02-04) passed. Production frontend built and stayinn-local frontend healthy. Unrelated suites and the isolated review journey were not run.

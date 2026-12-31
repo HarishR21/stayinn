@@ -368,3 +368,8 @@ Short chronological log so each new Codex conversation knows where the previous 
 - Preserve the deferred release checks, US01-02 after UI review and existing local image fixtures. No push or merge.
 
 - Verification through 3862823 passed 204 backend and 152 Angular tests, 20 regular and six isolated browser cases across runs, four HTTPS checks and the production build. The isolated stack is stopped with volumes retained. Local frontend healthy. Three opt-in payment journeys remain unexecuted. Harish R reviews the guest branch before merging.
+
+### SES-056 - 2026-12-31 - Guest landing and profile dialogs · Harish R
+
+- On ui/enhance-guest-dashboard, 9656c3b updates guest sessions and navigation, d462619 adds shared profile dialogs and separates deactivation, 09bc6ee checks restored guests. See frontend/src/app/features/auth, DEC-282, ERR-062 and the status tracker for the focused verification.
+- Review Explore stays and Profile on local HTTPS. Keep DEC-232 permissions. Leave the merge to Harish R. Existing release checks and US01-02 remain deferred.

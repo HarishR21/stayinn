@@ -272,3 +272,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-061 - Restored room selection used the old plural label
 
 2026-12-31 · Harish R · The isolated TC-US05-02 assertion expected “0 adults · 1 children”. Match “1 child” in the second room and check that review made no booking submission. Keep the exact total and inventory checks.
+
+### ERR-062 - Guest sign-in bypassed the personalized homepage
+
+2026-12-31 · Harish R · Login and registration defaulted to Profile. The public homepage also lacks the profile guard that refreshes session state. Apply SessionInfo in frontend/src/app/core/guest-access.ts before navigation and verify the welcome text before opening Profile in frontend/e2e/registration.spec.ts (TC-US02-01 to TC-US02-03).
