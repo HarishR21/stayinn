@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class Departures {
     private final DepartureSettlement settlement;
+    private final BookingHistory history;
     private final NightlyStock stock;
     private final JdbcClient db;
     private final Clock clock;
@@ -70,6 +71,7 @@ public class Departures {
             values (?,?,?,'PARTNER',?,'CHECKED_IN','CHECKED_OUT',?)
             """).params(id,context.stay().version()+1,time,actor,request.refundUnused?"CHECK_OUT_REFUND":"CHECK_OUT").update();
         db.sql("delete from checkout_preview where booking_id=?").param(id).update();
+        history.deskNotification(id,false);
         return new DepartureResult("CHECKED_OUT",now,amounts.nights().size(),refund.toPlainString(),retained.toPlainString());
     }
 }

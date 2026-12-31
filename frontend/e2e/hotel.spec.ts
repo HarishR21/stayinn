@@ -211,6 +211,17 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
         await expect(admin.locator('hotel-commission li')).toContainText('15.00% → 12.75%');
         await fits(admin);
         expect(await mail('StayInn hotel commission changed')).toContain(name);
+        await test.step('TC-US10-01 follow the Guest booking and Partner commission links',async()=>{
+          const trip=guest.url();
+          await guest.goto('/notifications');
+          await expect(guest.locator('article')).toHaveCount(1,{timeout:45000});
+          await guest.locator('article').getByRole('link').click();
+          await expect(guest).toHaveURL(trip);
+          await page.goto('/notifications');
+          await page.locator('article').filter({hasText:'hotel commission changed'}).getByRole('link').click();
+          await expect(page).toHaveURL('/partner/hotels/'+hotel);
+          await expect(page.locator('hotel-commission')).toHaveCount(0);
+        });
 
         await button(guest,'Change dates').click();
         const move=guest.getByRole('dialog',{name:'Change dates'});

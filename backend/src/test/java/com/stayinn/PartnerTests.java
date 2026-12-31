@@ -158,6 +158,10 @@ class PartnerTests {
         mvc.perform(get(root+queue).cookie(admin).param("size","100")).andExpect(status().isBadRequest());
         var current=partners.mine(user).applicationId();
         send(queue+"/"+current+"/approve",admin,null).andExpect(status().isNoContent());
+        NotificationChecks.assertRecipients(db,application,"PARTNER_SUBMITTED",user);
+        NotificationChecks.assertRecipients(db,application,"PARTNER_REJECTED",user);
+        NotificationChecks.assertRecipients(db,current,"PARTNER_RESUBMITTED",user);
+        NotificationChecks.assertRecipients(db,current,"PARTNER_APPROVED",user);
         mvc.perform(get(mine).cookie(applicant)).andExpect(status().isUnauthorized());
         var active=login(email);
         mvc.perform(get(mine).cookie(active)).andExpect(status().isForbidden());
@@ -215,6 +219,53 @@ class PartnerTests {
         assertEquals(4,count("select count(*) from partner_application_history where account_id=?",user));
         assertEquals(1,count("select count(*) from notification_event where target_id=? and event_type='PARTNER_RESUBMITTED'",current));
         assertEquals(2,count("select count(*) from notification_delivery d join notification_event e on e.id=d.event_id where e.target_id=? and event_type='PARTNER_APPROVED'",current));
+    }
+
+    @Autowired Outbox outbox;
+
+    @Test void inboxPagingOwnershipAndReadIsolation() throws Exception {
+        submit();
+        var url=root+"notifications";
+        mvc.perform(get(url)).andExpect(status().isUnauthorized());
+        mvc.perform(get(url).cookie(applicant)).andExpect(status().isForbidden());
+        var other=UUID.randomUUID();
+        var guest=create(other,"GUEST");
+        tx.executeWithoutResult(status->{
+            for(int i=0;i<11;i++)
+                outbox.enqueue("REFUND_FAILED",UUID.randomUUID(),"Refund failed","Review",List.of(adminId,other));
+        });
+        while(worker.deliverOne()) { }
+        mvc.perform(get(url+"?page=-1").cookie(admin)).andExpect(status().isBadRequest());
+        mvc.perform(get(url+"?size=100").cookie(admin)).andExpect(status().isBadRequest());
+        mvc.perform(get(url+"?sort=body").cookie(admin)).andExpect(status().isBadRequest());
+        var first=mvc.perform(get(url).cookie(admin)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.unreadCount").value(12)).andExpect(jsonPath("$.items.length()").value(10))
+            .andReturn().getResponse();
+        var id=json.readTree(first.getContentAsString()).path("items").get(0).path("id").asString();
+        mvc.perform(get(url+"?page=1").cookie(admin)).andExpect(jsonPath("$.items.length()").value(2))
+            .andExpect(jsonPath("$.items[0].id").value(org.hamcrest.Matchers.not(id)));
+        var single="notifications/"+id+"/mark-read";
+        mvc.perform(post(root+single).cookie(admin)).andExpect(status().isForbidden());
+        send(single,guest,null).andExpect(status().isNotFound());
+        send(single,admin,null).andExpect(jsonPath("$.unreadCount").value(11));
+        now=now.plusSeconds(30);
+        send(single,admin,null).andExpect(jsonPath("$.unreadCount").value(11));
+        assertEquals(now.minusSeconds(30),db.sql("select read_at from inbox_message where id=?")
+            .param(UUID.fromString(id)).query(java.sql.Timestamp.class).single().toInstant());
+        for(int i=0;i<2;i++)
+            send("notifications/mark-all-read",admin,null).andExpect(jsonPath("$.unreadCount").value(0));
+        mvc.perform(get(url+"?size=25").cookie(admin)).andExpect(jsonPath("$.totalElements").value(12))
+            .andExpect(jsonPath("$.items[?(@.destination == '/admin/partner-applications')]").isNotEmpty());
+        mvc.perform(get(url).cookie(guest)).andExpect(jsonPath("$.unreadCount").value(11))
+            .andExpect(jsonPath("$.items[0].destination").doesNotExist());
+    }
+
+    @Test void pollingDoesNotExtendAdminIdleTime() throws Exception {
+        admin=create(adminId,"ADMIN");
+        now=now.plusSeconds(899);
+        mvc.perform(get(root+"notifications").cookie(admin)).andExpect(status().isOk());
+        now=now.plusSeconds(1);
+        mvc.perform(get(root+"notifications").cookie(admin)).andExpect(status().isUnauthorized());
     }
 
     @Test void concurrentWorkersDeliverOncePerRecipientAndChannel() throws Exception {

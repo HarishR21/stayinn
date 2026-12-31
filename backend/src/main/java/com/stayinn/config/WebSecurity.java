@@ -78,12 +78,16 @@ class WebSecurity {
                 .requestMatchers("/api/v1/coupons","/api/v1/coupons/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET,"/api/v1/reports/summary","/api/v1/reports/hotel-days",
                     "/api/v1/reports/arrivals","/api/v1/reports/cities").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET,"/api/v1/notifications").hasAnyRole("GUEST","PARTNER","ADMIN")
+                .requestMatchers(HttpMethod.POST,"/api/v1/notifications/*/mark-read","/api/v1/notifications/mark-all-read")
+                    .hasAnyRole("GUEST","PARTNER","ADMIN")
                 .requestMatchers("/api/v1/**").denyAll()
                 .anyRequest().authenticated())
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint((req, res, cause) -> {
                     if (req.getRequestURI().startsWith("/api/v1/") &&
                             !req.getRequestURI().matches("/api/v1/reports/(summary|hotel-days|arrivals|cities)") &&
+                            !req.getRequestURI().matches("/api/v1/notifications(/mark-all-read|/[^/]+/mark-read)?") &&
                             !req.getRequestURI().startsWith("/api/v1/partner-applications") &&
                             !req.getRequestURI().matches("/api/v1/(cities|amenities|hotels|room-types|rooms|maintenance-blocks|hotel-submissions|coupons|coupon-previews|bookings|payment-attempts)(/.*)?") &&
                             !java.util.Set.of("/api/v1/sessions/current","/api/v1/users/me","/api/v1/users/me/change-password").contains(req.getRequestURI()))

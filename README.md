@@ -145,7 +145,15 @@ docker @dc up -d --build --wait --wait-timeout 300
 1. Open [Partner registration](https://localhost:8443/register/partner), enter a business name and complete email verification through Mailpit. The applicant can check status and sign out.
 2. In another browser profile, use the development Admin above. Open [Applications](https://localhost:8443/admin/partner-applications), search by email and reject with a reason of 5–500 characters. In the applicant window select **Refresh status**. Correct the business name, full name or mobile and resubmit.
 3. Refresh the Admin queue with **Apply filters**, inspect **Application history** and approve the new submission. Approval ends restricted sessions. Sign in again as the Partner to see [My hotels](https://localhost:8443/partner/hotels).
-4. Check Mailpit for submission, resubmission and decision emails. The ten-second delivery worker also stores inbox messages. Inbox navigation follows in US10-01. Failed channels retry after 1, 5 and 15 minutes. A crash after SMTP acceptance but before recording success can cause a repeat email.
+4. Check Mailpit for submission, resubmission and decision emails. After approval, sign in again to see the retained messages under the notification bell.
+
+## Notification center
+
+Sign in with an active Guest, Partner or Admin account. Open the bell for three recent messages or choose **View all notifications** to visit `/notifications`. The page shows ten entries at a time. Mark one or all as read, then reload to check that the messages remain. A details link appears only where the role has a destination. Pending and rejected Partners keep application-only access.
+
+The worker checks for deliveries every ten seconds. The bell polls every 30 seconds without extending the idle timeout. Email and inbox deliveries retry independently after 1, 5 and 15 minutes from each failure. A fourth failure ends automatic attempts. A crash after SMTP acceptance but before recording success can cause a repeat email. OTPs, invitations and password resets stay out of the business inbox.
+
+For TC-US10-01 run the regular browser suite with the development Admin and Mailpit. The registration and Partner journeys check inbox isolation and read persistence. The isolated TC-US09-02 journey below also follows Guest and Partner links to the booking and hotel.
 
 ## Try city and amenity catalogs
 
@@ -302,7 +310,8 @@ Harish R creates one branch per epic from `development`. Commit each verified st
 | Local | Hotel switching, owner gallery updates, suspension and independent reactivation |
 | Local | Room types, occupancy limits, room galleries, individual numbers, transfers and active counts |
 | Local | Partner availability calendar, nightly overrides, maintenance scheduling, release history and daily inventory preparation |
-| Pending | Guest discovery and quotes, booking and other business features, inbox UI, verified Jenkins deployment, final seed data and public hosting |
+| Local | Guest discovery and quotes, bookings, payments, changes and cancellation, front desk, reviews, commission, reports and notification center |
+| Pending | Scheduled work controls, verified Jenkins deployment, final seed data and public hosting |
 
 The delivery target is **31 December 2026 evening, India time**. The [risk register](docs/05-delivery/03-risk-register.md) flags the schedule. Hosting and hosted storage still need verification. The [final dataset](docs/05-delivery/04-deliverables-and-seed-data.md) will cover Chennai, Coimbatore and Bengaluru. Use isolated fixtures for development until then.
 

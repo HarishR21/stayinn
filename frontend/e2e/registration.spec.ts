@@ -74,6 +74,13 @@ test('TC-US02-01 and TC-US02-02 registration, password and email sign-in', async
     await page.locator('input#password').fill(password);
     await page.getByRole('button',{name:'Sign in',exact:true}).click();
     await expect(page.getByText(email)).toBeVisible();
+    await test.step('TC-US10-01 Guest authentication mail stays outside the inbox',async()=>{
+      await page.getByRole('button',{name:'Notifications, 0 unread'}).click();
+      await page.getByRole('link',{name:'View all notifications'}).click();
+      await expect(page.locator('main')).toContainText('No notifications yet.');
+      await page.getByRole('link',{name:'Profile',exact:true}).click();
+      await expect(page.getByText(email)).toBeVisible();
+    });
     await page.reload();
     await page.getByRole('button',{name:'Sign out'}).click();
     await expect(page).toHaveURL('/');

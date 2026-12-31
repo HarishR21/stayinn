@@ -212,3 +212,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-046 - Windows command wrapper split the combined Playwright filter
 
 2026-12-31 · Harish R · npx.cmd interpreted the alternation pipe as a command separator. From frontend with the isolated EP-09 flags enabled, `npx.cmd playwright test e2e/hotel.spec.ts e2e/reviews.spec.ts -g TC-US0[39]-0[13] --workers=1` selected both intended cases and passed 2/2.
+
+### ERR-047 - Incomplete local Maven package
+
+2026-12-31 · Harish R · The focused departureManualReceiptAndOwnership test passed, then Spring Boot repackage could not find the main class in the incomplete archive. The cause was not reproduced. The 19-test rerun packaged successfully. With sources stable, `backend/mvnw.cmd -B -o -ntp clean verify "-Djacoco.append=false"` passed 196/196 and generated the runnable archive. Check the final build result separately from Surefire counts.

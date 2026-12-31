@@ -14,7 +14,7 @@ export const reportApiErrors: HttpInterceptorFn = (request, next) => {
       error: (response: unknown) => {
         if (!(response instanceof HttpErrorResponse)) return;
         // These views present actionable errors inline. Anonymous session probes may return 401.
-        if (/^\/api\/v1\/(hotels|rooms|room-types|maintenance-blocks|hotel-submissions|cities|amenities|admin-invitations|registrations|password-resets|login-challenges|sessions|users|csrf)(\/|$)/.test(request.url)) return;
+        if (/^\/api\/v1\/(notifications|hotels|rooms|room-types|maintenance-blocks|hotel-submissions|cities|amenities|admin-invitations|registrations|password-resets|login-challenges|sessions|users|csrf)(\/|$)/.test(request.url)) return;
         const id = response.headers.get('X-Correlation-ID');
         errors.message.set('Request failed. Please try again.' + (id ? ' Reference ' + id : ''));
       },

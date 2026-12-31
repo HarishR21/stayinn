@@ -3,6 +3,7 @@ package com.stayinn.booking;
 import com.stayinn.notification.Outbox;
 import java.sql.Timestamp;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -13,6 +14,17 @@ import org.springframework.stereotype.Component;
 class BookingHistory {
     private final JdbcClient db;
     private final Outbox outbox;
+
+    void guestMessage(UUID booking,String type,String subject,String body) {
+        UUID guest=db.sql("select guest_id from booking where id=?").param(booking).query(UUID.class).single();
+        outbox.enqueue(type,booking,subject,body,List.of(guest));
+    }
+
+    void deskNotification(UUID booking,boolean arrival) {
+        String action=arrival?"Check-in":"Checkout";
+        guestMessage(booking,arrival?"BOOKING_CHECKED_IN":"BOOKING_CHECKED_OUT",
+            action+" complete",action+" is complete. View your stay in My Trips.");
+    }
 
     @EventListener
     public void record(BookingService.Changed change) {

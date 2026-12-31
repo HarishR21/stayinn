@@ -1,0 +1,60 @@
+import { DatePipe } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { InboxStore } from './inbox-store';
+
+@Component({
+  imports:[DatePipe,RouterLink],
+  template:`
+    <header>
+      <div>
+        <h1>Notifications</h1>
+        @if(store.latest()){<p role="status">{{store.count()}} unread</p>}
+      </div>
+      <button (click)="store.mark()" [disabled]="!store.count() || store.busy()">Mark all as read</button>
+    </header>
+    @if(store.error()){
+      <p role="alert">{{store.error()}} <button (click)="store.load()">Retry</button></p>
+    } @else if(store.current();as data){
+      @for(item of data.items;track item.id){
+        <article [class.unread]="!item.readAt">
+          <div>
+            <h2>{{item.subject}}</h2>
+            <time [attr.datetime]="item.deliveredAt">{{item.deliveredAt | date:'medium'}}</time>
+          </div>
+          <p>{{item.body}}</p>
+          <div>
+            @if(item.destination){<a [routerLink]="item.destination">View details<span class="sr-only"> for {{item.subject}}</span></a>}
+            @if(!item.readAt){<button (click)="store.mark(item.id)" [disabled]="store.busy()">Mark as read</button>}
+            @else {<span>Read</span>}
+          </div>
+        </article>
+      } @empty {<p>No notifications yet.</p>}
+      @if(store.page() || data.totalElements!>10){
+        <nav aria-label="Notification pages">
+          <button (click)="store.load(store.page()-1)" [disabled]="!store.page() || store.busy()">Previous</button>
+          Page {{store.page()+1}}
+          <button (click)="store.load(store.page()+1)" [disabled]="(store.page()+1)*10>=data.totalElements! || store.busy()">Next</button>
+        </nav>
+      }
+    } @else {<p role="status">Loading notifications…</p>}
+  `,
+  styles:`
+    :host{width:min(100%,52rem);min-width:0;margin:1.5rem auto;overflow-wrap:anywhere}
+    header,article div,nav{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+    header{margin-bottom:1.5rem}
+    h1{font:800 clamp(1.8rem,4vw,2.6rem)/1.3 'Plus Jakarta Sans Variable',sans-serif;letter-spacing:-.04em}
+    h2{font-weight:700;font-size:1.06rem}
+    article{padding:1.1rem;border:1px solid #d6e3f3;border-radius:1rem;margin-bottom:.8rem}
+    .unread{background:#f0f7ff;border-left:4px solid #005cc5}
+    article p{margin:.6rem 0;color:#334b6e}
+    time,span,header p{font-size:.875rem;color:#485e7d}
+    button,a{cursor:pointer;font-weight:650;color:#005cc5;padding:.55rem 0}
+    button:disabled{color:#65758c;cursor:default}
+    button:enabled:hover,a{text-decoration:underline}
+    header button:enabled{background:#005cc5;color:white;padding:.7rem 1rem;border-radius:2rem}
+  `
+})
+export default class Notifications {
+  protected store=inject(InboxStore);
+}

@@ -135,6 +135,10 @@ class HotelTests {
         assertEquals("PENDING_APPROVAL",reviews.detail(owner,false,second).hotel().status());
         assertEquals(4,reviews.detail(admin,true,id).history().size());
         assertEquals(4,count("select count(*) from notification_event where target_id=?",id));
+        assertMessages(id,"HOTEL_SUBMITTED",owner);
+        assertMessages(id,"HOTEL_RESUBMITTED",owner);
+        assertMessages(id,"HOTEL_APPROVED",owner);
+        assertMessages(id,"HOTEL_REJECTED",owner);
         assertEquals(180,count("select count(*) from nightly_inventory n join room_type t on n.type_id=t.id where total=1 and blocked+held+sold=0 and hotel_id=?",id));
         assertEquals("7500.10",db.sql("select base_price::text from room_type where hotel_id=?").param(id).query(String.class).single());
         assertThrows(AuthFailure.class,()->cities.deactivate(admin,city,new CityService.CityVersion(0L)));
@@ -352,6 +356,8 @@ class HotelTests {
         assertEquals("Open",reviews.detail(owner,false,id).history().getFirst().reason());
         assertEquals(1,count("select count(*) from sellable_hotel where id=?",id));
         assertEquals(4,count("select count(*) from notification_delivery d join notification_event e on e.id=d.event_id where target_id=? and event_type in ('HOTEL_SUSPENDED','HOTEL_REACTIVATED')",id));
+        assertMessages(id,"HOTEL_SUSPENDED",owner);
+        assertMessages(id,"HOTEL_REACTIVATED",owner);
         mvc.perform(get(image)).andExpect(status().isOk());
     }
 
@@ -591,6 +597,7 @@ class HotelTests {
             .andExpect(jsonPath("$.datesChanged").value(true)).andExpect(jsonPath("$.amountDue").value(p.plan().deskBalance()));
         moves.confirm(buyer,id,p.previewId());
         assertThrows(AuthFailure.class,()->movePreviews.preview(buyer,id,arrival));
+        assertMessages(id,"BOOKING_CHANGED",buyer,owner);
         assertEquals(0,payments.history(id).size());
     }
 
@@ -844,6 +851,9 @@ class HotelTests {
         receive(paid);
         assertEquals("CONFIRMED",trips.detail(buyer,id).state());
         assertSettlement(id,"15.00/19900.00/2985.00/16915.00");
+        assertMessages(id,"PAYMENT_FAILED",buyer);
+        assertMessages(id,"PAYMENT_SUCCESS",buyer);
+        assertMessages(id,"BOOKING_CONFIRMED",buyer,owner);
         assertEquals(4,count("select sum(sold) from nightly_inventory where type_id=?",unit));
         assertEquals(0,count("select sum(held) from nightly_inventory where type_id=?",unit));
         var preview=cancellation.preview(buyer,id);
@@ -852,6 +862,8 @@ class HotelTests {
         cancellation.cancel(buyer,id,preview.previewId());
         assertEquals(1,count("select count(*) from coupon_use where booking_id=? and state='CONSUMED'",id));
         assertEquals(1,payments.history(id).stream().filter(p->preview.refund().equals(p.refundAmount())).count());
+        assertMessages(id,"BOOKING_CANCELLED",buyer,owner);
+        assertMessages(id,"REFUND_INITIATED",buyer);
         assertSettlement(id,"15.00/0.00/0.00/0.00");
         var today=time.instant().atZone(ZoneId.of("Asia/Kolkata")).toLocalDate();
         report("cities",today,today.plusDays(1)).andExpect(jsonPath("$[0].amounts.refunds").value(trip.totalPrice()))
@@ -901,6 +913,8 @@ class HotelTests {
         verify(gateway,times(2)).refund(item.paymentId(),item.refundId(),amount);
         assertEquals("PROCESSED",payments.history(id).getFirst().refundStatus());
         assertEquals(1,count("select count(*) from payment_history where entity_id=? and status='PROCESSED'",item.refundId()));
+        assertMessages(id,"REFUND_FAILED",buyer);
+        assertMessages(id,"REFUND_COMPLETED",buyer);
     }
 
     @Test void paymentPollBatchIsBoundedAndFair() throws Exception {
@@ -966,6 +980,7 @@ class HotelTests {
         }
         holds.expireDue(buyer);
         receive(order);
+        assertMessages(id,"BOOKING_EXPIRED",buyer);
         assertEquals("EXPIRED",trips.detail(buyer,id).state());
         assertEquals(1,count("select count(*) from booking_history where booking_id=? and actor_type='SYSTEM'",id));
         assertEquals(1,count("select count(*) from coupon_use where booking_id=? and state='RELEASED'",id));
@@ -1403,6 +1418,8 @@ class HotelTests {
 
     @Test void departureManualReceiptAndOwnership() throws Exception {
         var id=deskArrival(3);
+        assertMessages(id,"BOOKING_CHECKED_IN",buyer);
+        assertMessages(id,"PAYMENT_SUCCESS",buyer);
         atDesk(arrival.plusDays(1),11,0,0);
         var path="bookings/"+id+"/check-out";
         var url=root+path+"-preview?hotelId="+property;
@@ -1428,6 +1445,7 @@ class HotelTests {
         assertEquals(3,soldNights());
         assertEquals("CHECKED_IN",trips.detail(buyer,id).state());
         body.put("manualRefund",Map.of("amount","11200.00","method","UPI","reference","refund-1"));
+        assertMessages(id,"BOOKING_CHECKED_OUT");
         change(partner,command,body).andExpect(status().isOk()).andExpect(jsonPath("$.state").value("CHECKED_OUT"))
             .andExpect(jsonPath("$.releasedNights").value(2)).andExpect(jsonPath("$.retained").value("5600.00"));
         change(partner,command,body).andExpect(status().isConflict());
@@ -1437,10 +1455,16 @@ class HotelTests {
         assertEquals(trip.refunded(),trip.refundCommitted());
         assertEquals(time.instant(),trip.checkedOutAt());
         assertEquals(1,count("select count(*) from desk_refund where booking_id=?",id));
+        assertMessages(id,"BOOKING_CHECKED_OUT",buyer);
+        assertMessages(id,"REFUND_COMPLETED",buyer);
         assertEquals(0,count("select count(*) from payment_refund r join payment_receipt p using(payment_id) where booking_id=?",id));
         assertEquals(owner,db.sql("select actor_id from booking_history where booking_id=? and next_state='CHECKED_OUT'")
             .param(id).query(UUID.class).single());
         assertEquals("750.00",db.sql("select commission::text from booked_stay where booking_id=?").param(id).query(String.class).single());
+    }
+
+    private void assertMessages(UUID target,String event,UUID... recipients) {
+        NotificationChecks.assertRecipients(db,target,event,recipients);
     }
 
     @Test void departureCutoffAndStaleConsent() throws Exception {
@@ -2178,6 +2202,40 @@ class HotelTests {
             .andExpect(jsonPath("$[0].amounts.occupiedRevenue").value("4000.00")).andExpect(jsonPath("$[0].amounts.retained").value("2000.00"));
     }
 
+    @Autowired javax.sql.DataSource dataSource;
+
+    @Test void bookingNotificationRollbackAndMailRecovery() throws Exception {
+        setupBooking();
+        var input=inputFor(checkout(arrival,1,null));
+        var key=UUID.randomUUID();
+        var rolledBack=bookingTx.execute(tx->{
+            UUID id=bookings.create(buyer,key,input);
+            assertMessages(id,"BOOKING_CONFIRMED",buyer,owner);
+            tx.setRollbackOnly();
+            return id;
+        });
+        assertEquals(0,count("select count(*) from notification_event where target_id=?",rolledBack));
+        UUID id=bookings.create(buyer,key,input);
+        assertEquals(id,bookings.create(buyer,key,input));
+        var sender=mock(org.springframework.mail.MailSender.class);
+        doThrow(new org.springframework.mail.MailSendException("private detail"))
+            .when(sender).send(argThat((org.springframework.mail.SimpleMailMessage m)->m.getTo()[0].equals(buyer+"@example.test")));
+        var worker=new com.stayinn.notification.DeliveryWorker(db,sender,clock,dataSource);
+        while(worker.deliverOne()) { }
+        assertEquals("CONFIRMED",trips.detail(buyer,id).state());
+        assertEquals(1,count("select count(*) from inbox_message where recipient=?",buyer));
+        mvc.perform(get(root+"notifications").cookie(customer))
+            .andExpect(jsonPath("$.items[0].destination").value("/my-trips/"+id));
+        mvc.perform(get(root+"notifications").cookie(partner))
+            .andExpect(jsonPath("$.items[?(@.destination == '/partner/hotels/"+property+"/front-desk')]").isNotEmpty());
+        assertEquals(1,count("select count(*) from notification_delivery where recipient=? and last_error='MailSendException' and attempts=1",buyer));
+        reset(sender);
+        time=Clock.offset(time,Duration.ofMinutes(1));
+        while(worker.deliverOne()) { }
+        assertEquals(1,count("select count(*) from notification_delivery where recipient=? and channel='EMAIL' and attempts=2 and last_error is null and status='SENT'",buyer));
+        assertEquals(1,count("select count(*) from inbox_message where recipient=?",buyer));
+    }
+
     @Test void bookingConcurrentReplayZeroAndCommission() throws Exception {
         setupBooking();
         var code=offer(1,1,"1000000");
@@ -2193,6 +2251,8 @@ class HotelTests {
             assertSettlement(id,"15.00/0.00/0.00/0.00");
             reserve(customer,key,body).andExpect(status().isCreated()).andExpect(jsonPath("$.amountDue").value("0.00"));
             assertEquals(1,count("select count(*) from booking_payment where amount=0 and outcome='SUCCESS' and booking_id=?",id));
+            assertMessages(id,"PAYMENT_SUCCESS",buyer);
+            assertMessages(id,"BOOKING_CONFIRMED",buyer,owner);
             assertEquals(1,count("select count(*) from coupon_use where booking_id=?",id));
             assertEquals(1,count("select count(*) from booking_history where booking_id=?",id));
             assertEquals(4,count("select sum(sold) from nightly_inventory where type_id=?",unit));
@@ -2323,6 +2383,7 @@ class HotelTests {
                 and previous_state='CONFIRMED' and next_state='NO_SHOW' and trigger_name='ARRIVAL_CUTOFF'
             """,id));
         assertEquals(1,count("select count(*) from notification_event where target_id=? and event_type='BOOKING_NO_SHOW'",id));
+        assertMessages(id,"BOOKING_NO_SHOW",buyer,owner);
         assertEquals(0,count("select count(*) from room_commitment where booking_id=? and (fixed or released_at is null)",id));
     }
 

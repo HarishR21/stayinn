@@ -43,14 +43,16 @@ public class DeliveryWorker {
                 from notification_delivery d join notification_event e on e.id=d.event_id
                 join account a on a.id=d.recipient
                 where d.status='PENDING' and d.due_at<=?
-                order by d.due_at,d.id limit 1 for update of d skip locked
+                -- Deliver the inbox batch before waiting on SMTP for the same deadline.
+                order by d.due_at,(d.channel='INBOX') desc,d.id limit 1 for update of d skip locked
                 """).param(Timestamp.from(clock.instant())).query(Delivery.class).optional();
             if (delivery.isEmpty()) return false;
             var item=delivery.get();
             String status="SENT";
             String error=null;
             int delay=0;
-            var savepoint=transaction.createSavepoint();
+            // Inbox changes need a savepoint. SMTP failures leave the database transaction usable.
+            var savepoint=item.channel().equals("INBOX") ? transaction.createSavepoint() : null;
             try {
                 if (item.channel().equals("INBOX")) {
                     db.sql("""
@@ -66,7 +68,7 @@ public class DeliveryWorker {
                     sender.send(mail);
                 }
             } catch (RuntimeException failure) {
-                transaction.rollbackToSavepoint(savepoint);
+                if(savepoint!=null) transaction.rollbackToSavepoint(savepoint);
                 error=failure.getClass().getSimpleName();
                 delay=DELAYS[item.attempts()];
                 status=delay==0 ? "FAILED" : "PENDING";
