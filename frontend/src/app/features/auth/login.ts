@@ -3,6 +3,7 @@ import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { firstValueFrom } from 'rxjs';
+import { GuestAccess } from '../../core/guest-access';
 import { resumeUrl } from '../stay/resume';
 import { AuthService, LoginChallenge } from '../../api';
 
@@ -13,6 +14,7 @@ import { AuthService, LoginChallenge } from '../../api';
 })
 export default class Login {
   readonly stay=inject(ActivatedRoute).snapshot.queryParamMap.get('stay');
+  private access = inject(GuestAccess);
   private api = inject(AuthService);
   private router = inject(Router);
   private host = inject(ElementRef);
@@ -94,7 +96,8 @@ export default class Login {
       }
       this.password.reset();
       this.api.csrf().subscribe({error:()=>{}});
-      const home=session.role==='PARTNER'
+      this.access.startSession(session);
+      const home=session.role==='GUEST' ? '/' : session.role==='PARTNER'
         ? (session.status==='ACTIVE' ? '/partner/dashboard?start=1' : '/partner/application') : '/profile';
       const review=resumeUrl(this.router,this.stay,session.role==='GUEST' && session.status==='ACTIVE');
       await this.router.navigateByUrl(review??home,{replaceUrl:true});
