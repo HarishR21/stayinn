@@ -9,7 +9,7 @@ export interface Selection { type:CalendarRow; night:CalendarNight }
   imports:[DatePipe],
   styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css','./calendar.css'],
   template:`
-    <p id="calendar-help">Select a night to review rates and maintenance. Scroll across for more dates.</p>
+    <p id="calendar-help">Select a night to see its details below. Scroll across for more dates.</p>
     <div class="scroll" role="region" tabindex="0" aria-label="Nightly availability" aria-describedby="calendar-help">
       <table>
         <thead><tr>

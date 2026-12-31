@@ -9,9 +9,10 @@ import { InboxStore } from './inbox-store';
     <header>
       <div>
         <h1>Notifications</h1>
+        @if(store.workspace.hotel();as row){<p>Only updates for {{row.name}}</p>}
         @if(store.latest()){<p role="status">{{store.count()}} unread</p>}
       </div>
-      <button (click)="store.mark()" [disabled]="!store.count() || store.busy()">Mark all as read</button>
+      <button (click)="store.mark()" [disabled]="!store.count() || store.busy()">{{store.workspace.id()?'Mark hotel updates as read':'Mark all as read'}}</button>
     </header>
     @if(store.error()){
       <p role="alert">{{store.error()}} <button (click)="store.load()">Retry</button></p>
@@ -34,6 +35,7 @@ import { InboxStore } from './inbox-store';
             </h2>
             <time [attr.datetime]="item.deliveredAt">{{item.deliveredAt | date:'shortTime'}}</time>
           </div>
+          @if(item.hotelName && !store.workspace.id()){<strong>{{item.hotelName}}</strong>}
           <p>{{item.body}}</p>
           <div>
             @if(item.destination){<a [routerLink]="item.destination">View details<span class="sr-only"> for {{item.subject}}</span></a>}
@@ -41,7 +43,7 @@ import { InboxStore } from './inbox-store';
             @else {<span>Read</span>}
           </div>
         </article>
-      } @empty {<div class="empty"><h2>No notifications yet.</h2><p>New account and activity updates will appear here. Open the bell for your latest messages.</p></div>}
+      } @empty {<div class="empty"><h2>No notifications yet.</h2><p>{{store.workspace.id()?'Updates for this hotel will appear here.':'New account and activity updates will appear here.'}} Open the bell for your latest messages.</p></div>}
       @if(store.page() || data.totalElements!>10){
         <nav aria-label="Notification pages">
           <button (click)="store.load(store.page()-1)" [disabled]="!store.page() || store.busy()">Previous</button>

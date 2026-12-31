@@ -1,3 +1,5 @@
+import { Workspace } from './features/partner/workspace';
+import { Switcher } from './features/hotel/switcher';
 import { NotificationBell } from './features/notifications/bell';
 import { GuestAccess } from './core/guest-access';
 import { ApiErrors } from './core/api-errors';
@@ -7,12 +9,13 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 
 @Component({
   selector: 'app-root',
-  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, RouterOutlet, NotificationBell],
+  imports: [Switcher, NgTemplateOutlet, RouterLink, RouterLinkActive, RouterOutlet, NotificationBell],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
 export class App {
   protected readonly access = inject(GuestAccess);
+  protected readonly workspace = inject(Workspace);
   protected readonly collapsed = signal(false);
   protected readonly portal = computed(() => {
     const session = this.access.session();
@@ -27,7 +30,8 @@ export class App {
     ['/admin/coupons','Coupons'],
     ['/admin/reports','Reports'],
     ...(this.access.session()?.manualJobs ? [['/admin/jobs','Scheduled jobs']] : []),
-  ] : [['/partner/hotels','My hotels'], ['/partner/hotels/new','List another hotel']]);
+    ['/notifications','Inbox'],
+  ] : this.workspace.links());
   private router = inject(Router);
   private initial = true;
 

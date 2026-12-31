@@ -1,11 +1,10 @@
 <a class="skip" href="#content" (click)="$event.preventDefault(); content.focus()">Skip to content</a>
 <ng-template #links>
-  <strong>{{portal()}} workspace</strong>
+  <strong>{{workspace.hotel()?'Hotel':portal()}} workspace</strong>
   @for (item of tools(); track item[0]) {
     <a [routerLink]="item[0]" routerLinkActive="current" ariaCurrentWhenActive="page"
-       [routerLinkActiveOptions]="{exact:item[0]==='/partner/hotels'}" (click)="drawer.close()">{{item[1]}}</a>
+       [routerLinkActiveOptions]="{paths:'exact',queryParams:'ignored',fragment:'ignored',matrixParams:'ignored'}" (click)="drawer.close()">{{item[1]}}</a>
   }
-  <a routerLink="/notifications" routerLinkActive="current" ariaCurrentWhenActive="page" (click)="drawer.close()">Inbox</a>
 </ng-template>
 <header>
   <dialog #drawer aria-label="Workspace menu">
@@ -57,7 +56,16 @@
       <ng-container [ngTemplateOutlet]="links" />
     </nav>
   }
-  <main #content id="content" tabindex="-1"><router-outlet (activate)="pageChanged(logo)" /></main>
+  <main #content id="content" tabindex="-1">
+    @if(workspace.hotel();as hotel){
+      <div class="context">
+        <div><a routerLink="/partner/dashboard">Dashboard</a> / <a routerLink="/partner/hotels">All hotels</a>
+          <strong>{{hotel.name}} · {{hotel.city}}</strong>
+        </div>
+        <hotel-switcher [current]="hotel.id!" [section]="workspace.section()"/>
+      </div>
+    }
+    <router-outlet (activate)="pageChanged(logo)" /></main>
 </div>
 <footer>
   <div><strong>StayInn</strong><p>Find your place. Feel at home.</p><small>© StayInn</small></div>
@@ -74,7 +82,7 @@
   } @else if(!access.restricted()){
     <div><strong>Your account</strong>
       <a routerLink="/profile">Account settings</a>
-      <a routerLink="/notifications">Recent updates</a>
+      <a [routerLink]="workspace.inbox()">Recent updates</a>
     </div>
   }
   <div><strong>Resources</strong>

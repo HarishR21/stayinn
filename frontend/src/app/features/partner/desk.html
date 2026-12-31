@@ -1,6 +1,5 @@
 <section class="directory">
   <a class="link" [routerLink]="['/partner/hotels',hotel]">Hotel details</a>
-  <hotel-switcher [current]="hotel" [desk]="true"/>
   <div class="actions">
     <h1>Front desk</h1>
     <button matButton="outlined" [disabled]="busy()" (click)="load(queue,page)">Refresh</button>
@@ -11,16 +10,16 @@
   @else if (data(); as view) {
     <h2>{{view.hotel?.name}}</h2>
     <p class="lead">Updated {{local(view)}} · {{view.hotel?.zone}} · Check-in 12:00 to before 23:59</p>
+    <div role="group" class="queues" aria-label="Front desk queues">
+      @for (q of queues; track q[0]) {
+        <button [attr.aria-pressed]="queue===q[0]" (click)="load(q[0])">{{q[1]}} <strong>{{view.counts?.[q[0]]}}</strong></button>
+      }
+    </div>
     <form class="actions" (ngSubmit)="load(queue,0,search)">
       <label>Booking reference or guest name<input name="term" maxlength="100" [(ngModel)]="search"/></label>
       <button matButton="filled">Search</button>
       <button matButton="text" type="button" (click)="search='';load(queue,0,'')">Clear</button>
     </form>
-    <div class="queues" aria-label="Front desk queues">
-      @for (q of queues; track q[0]) {
-        <button [attr.aria-pressed]="queue===q[0]" (click)="load(q[0])">{{q[1]}} <strong>{{view.counts?.[q[0]]}}</strong></button>
-      }
-    </div>
     @if (queue==='NO_SHOWS') {
       <p>Missed arrivals appear here after the automatic check at or after 23:59 hotel time. The first night is retained for every room.</p>
     }

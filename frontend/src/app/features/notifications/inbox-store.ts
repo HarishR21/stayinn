@@ -1,3 +1,4 @@
+import { Workspace } from '../partner/workspace';
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { forkJoin, map, Subscription } from 'rxjs';
 import { InboxPage, NotificationsService } from '../../api';
@@ -5,6 +6,7 @@ import { GuestAccess } from '../../core/guest-access';
 
 @Injectable({providedIn:'root'})
 export class InboxStore {
+  readonly workspace=inject(Workspace);
   private api=inject(NotificationsService);
   private access=inject(GuestAccess);
   private fetch?:Subscription;
@@ -19,6 +21,7 @@ export class InboxStore {
   constructor() {
     effect(cleanup=>{
       if(this.access.session()?.status!=='ACTIVE') return;
+      this.workspace.id();
       untracked(()=>this.load(0));
       const timer=setInterval(()=>this.load(),30000);
       cleanup(()=>{
@@ -40,8 +43,9 @@ export class InboxStore {
     if(page!==this.page()) this.current.set(null);
     this.page.set(page);
     this.error.set('');
-    const first=this.api.notifications(0);
-    const request=page ? forkJoin({latest:first,current:this.api.notifications(page)}) :
+    const list=(index:number)=>this.api.notifications(index,undefined,undefined,this.workspace.id());
+    const first=list(0);
+    const request=page ? forkJoin({latest:first,current:list(page)}) :
       first.pipe(map(latest=>({latest,current:latest})));
     this.fetch=request.subscribe({
       next:({latest,current})=>{this.latest.set(latest);this.current.set(current);},
@@ -54,7 +58,7 @@ export class InboxStore {
     this.fetch?.unsubscribe();
     this.busy.set(true);
     this.error.set('');
-    this.mutation=(id ? this.api.markRead(id) : this.api.markAllRead()).subscribe({
+    this.mutation=(id ? this.api.markRead(id,this.workspace.id()) : this.api.markAllRead(this.workspace.id())).subscribe({
       next:()=>{this.busy.set(false);this.load();},
       error:e=>{this.busy.set(false);this.failed(e.status);}
     });
@@ -62,7 +66,7 @@ export class InboxStore {
 
   private failed(status:number) {
     if(status===401) return this.access.expire();
-    if(status===403) {
+    if(status===403 || status===404) {
       this.latest.set(null);
       this.current.set(null);
       this.error.set('You do not have access to this inbox.');

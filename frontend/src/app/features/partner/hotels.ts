@@ -1,3 +1,4 @@
+import { operational } from './workspace';
 import { Component, inject, signal } from '@angular/core';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { RouterLink, ActivatedRoute } from '@angular/router';
@@ -17,6 +18,7 @@ import { GuestAccess } from '../../core/guest-access';
         @if (!admin) { <a matButton="filled" routerLink="/partner/hotels/new">Add hotel</a> }
       </div>
       <p class="lead">{{admin ? 'Review each property independently.' : 'Each hotel needs a separate review before it can appear in search.'}}</p>
+      @if(unavailable){<p role="alert">That hotel could not be opened. Choose a property from your list.</p>}
       <form class="filters" [formGroup]="filters" (ngSubmit)="load()">
         <label>Find a hotel<input placeholder="Hotel, city or business" maxlength="150" formControlName="search" /></label>
         <label>Status<select formControlName="status">
@@ -45,6 +47,9 @@ import { GuestAccess } from '../../core/guest-access';
                 @if (row.decidedAt) { <small>Reviewed {{row.decidedAt | date:'mediumDate'}}</small> }
                 @if (row.reason) { <p class="error mt-2">{{row.reason}}</p> }
                 <div class="actions mt-3">
+                  @if(!admin && operational(row)){
+                    <a matButton="filled" [routerLink]="[base,row.id,'overview']">Open hotel</a>
+                  }
                   <a [routerLink]="[base,row.id]" class="link">View details</a>
                   @if (!admin && row.status==='REJECTED') {
                     <a [routerLink]="[base,row.id,'correct']" class="link">Correct listing</a>
@@ -83,9 +88,13 @@ import { GuestAccess } from '../../core/guest-access';
 export default class Hotels {
   private api=inject(HotelsService);
   private access=inject(GuestAccess);
-  readonly admin=!!inject(ActivatedRoute).snapshot.data['admin'];
+  private route=inject(ActivatedRoute).snapshot;
+  readonly admin=!!this.route.data['admin'];
+  readonly unavailable=!this.admin && this.route.queryParamMap?.has('unavailable');
+  readonly operational=operational;
+  private status=this.route.queryParamMap?.get('status')??'';
   readonly base=this.admin ? '/admin/hotel-submissions' : '/partner/hotels';
-  readonly filters=inject(FormBuilder).nonNullable.group({search:'',status:this.admin?'PENDING_APPROVAL':''});
+  readonly filters=inject(FormBuilder).nonNullable.group({search:'',status:this.admin?'PENDING_APPROVAL':(['APPROVED','PENDING_APPROVAL','REJECTED','SUSPENDED'].includes(this.status)?this.status:'')});
   applied=this.filters.getRawValue();
   readonly busy=signal(false);
   readonly data=signal<Portfolio|null>(null);

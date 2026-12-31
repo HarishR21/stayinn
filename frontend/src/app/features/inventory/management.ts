@@ -4,33 +4,32 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { InventoryService, ManagedRoom, ManagedType } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
-import { Switcher } from '../hotel/switcher';
 import { Types } from './types';
 import { Rooms } from './rooms';
 import { MatButton } from '@angular/material/button';
 
 @Component({
-  imports:[RouterLink,Switcher,Types,Rooms,MatButton],
+  imports:[RouterLink,Types,Rooms,MatButton],
   styleUrls:['../auth/auth.css','../auth/accounts.css','../hotel/hotel.css'],
   template:`
     <section class="directory">
       <a class="link" [routerLink]="['/partner/hotels',id]">Back to hotel</a>
-      <hotel-switcher [current]="id"/>
       <h1>Room management</h1>
       @if (busy()) { <p role="status">Loading rooms…</p> }
       @else if (error()) {
         <p class="error" role="alert">{{error()}}</p>
         <button class="link" (click)="load()">Reload</button>
       } @else {
-        <p class="lead">{{hotel}}</p>
+        <p class="lead">{{hotel}} · {{types.length}} room types · {{rooms.length}} physical rooms</p>
         <a class="link" [routerLink]="['/partner/hotels',id,'availability']">Availability</a>
         @if (message()) { <p role="status">{{message()}}</p> }
-        <div class="actions my-4">
+        <div class="actions my-4" role="group" aria-label="Inventory views">
           <button [matButton]="physical?'outlined':'filled'" [attr.aria-pressed]="!physical" [disabled]="editing" (click)="physical=false">Room types</button>
           <button [matButton]="physical?'filled':'outlined'" [attr.aria-pressed]="physical" [disabled]="editing" (click)="physical=true">Physical rooms</button>
           <button class="link" [disabled]="editing" (click)="load()">Refresh inventory</button>
         </div>
         @if (physical) {
+          <p>Find a room by number, floor or type. Edit its details or take it out of service.</p>
           <physical-rooms [items]="rooms" [types]="types" [hotel]="id" [version]="version"
             (editing)="editing=$event;message.set('')" (saved)="load($event)"/>
         } @else {

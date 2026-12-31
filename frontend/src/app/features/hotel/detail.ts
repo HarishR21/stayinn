@@ -8,18 +8,16 @@ import { AuthService, HotelDetail, HotelsService } from '../../api';
 import { GuestAccess } from '../../core/guest-access';
 import { Photos } from './photos';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Switcher } from './switcher';
 import { Summary } from './summary';
 import { Commission } from './commission';
 
 @Component({
-  imports:[RouterLink,DatePipe,TitleCasePipe,MatButton,FormsModule,Summary,Switcher,Commission],
+  imports:[RouterLink,DatePipe,TitleCasePipe,MatButton,FormsModule,Summary,Commission],
   providers:[Photos],
   styleUrls:['../auth/auth.css','../auth/accounts.css','./hotel.css'],
   template:`
     <section class="directory">
       <a class="link" [routerLink]="admin?'/admin/hotel-submissions':'/partner/hotels'">{{admin?'Hotel submissions':'My hotels'}}</a>
-      @if (!admin) { <hotel-switcher [current]="id"/> }
       @if (error()) { <p class="error" role="alert">{{error()}} <button class="link" (click)="load()">Refresh</button></p> }
       @if (data(); as detail) {
         @let row=detail.hotel!;
@@ -28,6 +26,8 @@ import { Commission } from './commission';
           <span class="badge" [class.active]="row.status==='APPROVED'">{{row.status?.replace('_',' ') | titlecase}}</span>
         </div>
         <p class="lead">{{row.businessName}} · {{row.roomCount}} rooms · Submitted {{row.submittedAt | date:'medium'}}</p>
+        @if(!admin && row.status==='PENDING_APPROVAL'){<p class="panel">Your listing is under review. You’ll receive a notification when a decision is made.</p>}
+        @if(!admin && row.status==='SUSPENDED'){<p class="panel">New sales are paused. You can manage current stays and maintenance.</p>}
         @if (row.reason) { <p class="error">{{row.reason}}</p> }
         @if (admin) { <hotel-commission [hotelId]="id"/> }
         @if (!admin && (row.status==='APPROVED' || row.status==='SUSPENDED')) {
@@ -42,10 +42,12 @@ import { Commission } from './commission';
           <a class="link" [routerLink]="['/partner/hotels',id,'correct']">Correct listing</a>
         }
         <listing-summary [value]="detail.listing!" [city]="row.city+', '+row.state" [names]="detail.amenityNames!"/>
+        <section class="panel">
         <h2>Review history</h2>
         @for (entry of detail.history; track $index) {
-          <p class="my-2">{{entry.action?.replace('HOTEL_','') | titlecase}} · {{entry.occurredAt | date:'medium'}} {{entry.reason}}</p>
+          <p class="border-l-2 border-blue-200 pl-3 my-3">{{entry.action?.replace('HOTEL_','') | titlecase}} · {{entry.occurredAt | date:'medium'}} {{entry.reason}}</p>
         }
+        </section>
         @if (admin && (row.status==='APPROVED' || row.status==='SUSPENDED')) {
           @let suspend=row.status==='APPROVED';
           <div class="actions mt-5">
@@ -104,7 +106,9 @@ export default class Detail {
       this.id=params.get('id') ?? this.id;
       this.reason='';
       this.reject=false;
-      void this.load();
+      const property=this.route.snapshot.data['property'];
+      if(property) this.data.set(property);
+      else void this.load();
     });
   }
 

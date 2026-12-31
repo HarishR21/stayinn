@@ -62,7 +62,7 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
   await button(page,'Refresh status').click();
   await expect(page).toHaveURL(/\/login/);
   await signIn(page,email,password);
-  await expect(page).toHaveURL('/partner/hotels');
+  await expect(page).toHaveURL('/partner/dashboard');
   await expect(page.getByText('No hotels yet')).toBeVisible();
   await fits(page);
 
@@ -306,7 +306,7 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
         await guest.close();
         return;
       }
-      await page.getByRole('link',{name:'Front desk',exact:true}).click();
+      await page.getByRole('main').getByRole('link',{name:'Front desk',exact:true}).click();
       await expect(page.getByText('Arrival Guest',{exact:true})).toBeVisible();
       await fits(page);
       if(missed) {
@@ -582,7 +582,7 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
     await expect(types.filter({hasText:'Standard'})).toContainText('0 active rooms');
   });
   await test.step('TC-US04-02 Calendar, maintenance conflicts and early release',async()=>{
-    await page.getByRole('link',{name:'Availability',exact:true}).click();
+    await page.getByRole('main').getByRole('link',{name:'Availability',exact:true}).click();
     const grid=page.locator('availability-grid');
     const suite=grid.getByRole('row').filter({hasText:'Suite'});
     const nights=suite.getByRole('button');

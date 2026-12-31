@@ -370,3 +370,5 @@ On enhance from ff6711d. DEC-278 and ERR-052 cover BR-CAT-05/06/07 and BR-SRC-01
 On enhance from 38167f9. PW-01 compacts physical room and occupancy entry in Add Hotel and corrections. Browser coverage includes desktop alignment, steppers, mobile fit and custom limits. Harish R requested combined verification after the implementation commits.
 
 PW-10 extends API-NTF-01 to API-NTF-03 with optional hotelId. Updated the Angular client and HotelTests for owned hotel filtering, page totals, booking destinations and shared read state. Backend verification was already underway before the verification order changed. It passed 204 tests.
+
+PW-02 through PW-11 connect the shared Partner dashboard, portfolio filters, hotel operations and scoped inbox. See DEC-280, frontend/src/app/features/partner/workspace.ts and frontend/e2e/workspace.spec.ts. Combined verification pending.
