@@ -38,6 +38,37 @@ describe('StayInn', () => {
     expect(fixture.nativeElement.querySelector('stay-search input')).toBeTruthy();
   });
 
+  it('matches photos by city and state across pages and preserves the displayed quote context', async () => {
+    TestBed.configureTestingModule({providers:[provideRouter(routes),provideHttpClient(),provideHttpClientTesting()]});
+    const fixture=TestBed.createComponent(App);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/');
+    fixture.detectChanges();
+    const http=TestBed.inject(HttpTestingController);
+    const city={id:'1',name:'Chennai',state:'Tamil Nadu'};
+    http.expectOne(r=>r.url.endsWith('/cities')).flush({items:[city],totalElements:12});
+    http.expectOne(r=>r.params.get('search')==='Coimbatore').flush({items:[
+      {id:'2',name:'Coimbatore',state:'Kerala'},
+      {id:'3',name:'Coimbatore',state:'Tamil Nadu',active:false}
+    ]});
+    http.expectOne(r=>r.params.get('search')==='Bengaluru').flush({items:[
+      {id:'4',name:'Bengaluru',state:'Karnataka'}
+    ]});
+    const query=http.expectOne(r=>r.url.endsWith('/hotels'));
+    expect(query.request.params.get('cityId')).toBe('1');
+    expect(query.request.params.get('room')).toBe('2,0');
+    query.flush({items:[{hotelId:'a',name:'Garden Hotel',totalPrice:'4032.00',reviewCount:1,rating:'4.5'}]});
+    fixture.detectChanges();
+    const root:HTMLElement=fixture.nativeElement;
+    expect(root.querySelectorAll('.place button')).toHaveLength(2);
+    expect(root.querySelector('.place button[aria-label="Bengaluru"]')).toBeTruthy();
+    expect(root.querySelector('.place button[aria-label="Coimbatore"]')).toBeNull();
+    const link=root.querySelector<HTMLAnchorElement>('.listing')!;
+    expect(link.textContent).toContain('₹4032.00');
+    expect(new URL(link.href).searchParams.get('checkIn')).toBe(query.request.params.get('checkIn'));
+    expect(new URL(link.href).searchParams.get('room')).toBe('2,0');
+  });
+
   for (const [path, title] of [['/', 'Find your place'], ['/about', 'From check-in']]) {
     it('renders ' + path, async () => {
       TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()] });

@@ -167,6 +167,7 @@ test('TC-US02-01 and TC-US02-02 registration, password and email sign-in', async
     await signIn(changed);
     await enter(page.getByRole('button',{name:'Sign out'}));
     await expect(page).toHaveURL('/');
+    await expect(page.getByRole('link',{name:'StayInn home'})).toBeFocused();
     await enter(page.getByRole('link',{name:'Sign in',exact:true}));
     await enter(page.getByRole('link',{name:'Forgot password?'}));
     for (const width of [360,768,1440]) {

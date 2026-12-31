@@ -1,55 +1,69 @@
+import { DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
-import { catchError, of } from 'rxjs';
-import { CatalogService } from '../api';
+import { RouterLink, convertToParamMap } from '@angular/router';
+import { catchError, forkJoin, map, of, shareReplay, switchMap } from 'rxjs';
+import { CatalogService, City } from '../api';
 import { GuestAccess } from '../core/guest-access';
+import { Discovery, defaults } from './search/discovery';
 import { SearchBox } from './search/search-box';
+import { BookingGuide } from './booking-guide';
+
+const destinations = [
+  { name:'Chennai', state:'Tamil Nadu', photo:'/chennai.jpg', idea:'A morning by the sea' },
+  { name:'Coimbatore', state:'Tamil Nadu', photo:'/coimbatore.jpg', idea:'A break near the hills' },
+  { name:'Bengaluru', state:'Karnataka', photo:'/bengaluru.jpg', idea:'A weekend in the city' },
+];
+
+function matches(city:City, place:typeof destinations[number]) {
+  return city.name?.toLowerCase() === place.name.toLowerCase() && city.state === place.state;
+}
 
 @Component({
-  imports: [SearchBox, RouterLink],
+  imports: [SearchBox, RouterLink, DatePipe, BookingGuide],
   styleUrl: 'home.css',
-  template: `
-    <section class="welcome">
-      <p>Hotels across India</p>
-      <h1>Find your place.<br />Feel at home.</h1>
-      <span>Compare rooms and prices with GST included.</span>
-    </section>
-    <stay-search #search />
-    @if (cities()?.items?.length) {
-      <section class="destinations" aria-label="Explore destinations">
-        <strong>Explore by city</strong>
-        @for(city of cities()?.items?.slice(0,6); track city.id) {
-          <button (click)="search.select(city); search.submit()">{{city.name}} <span aria-hidden="true">↗</span></button>
-        }
-      </section>
-    }
-    <section class="guide">
-      <h2>Why book with StayInn?</h2>
-      <div class="cards">
-        @for (item of highlights; track item.title) {
-          <article>
-            <img [src]="item.photo" loading="lazy" alt="" />
-            <h3>{{item.title}}</h3>
-            <p>{{item.copy}}</p>
-          </article>
-        }
-      </div>
-    </section>
-    @if (!access.signedIn()) {
-      <section class="partner">
-        <div><h2>Welcome guests to your hotel</h2><p>Create a partner account to list your property and manage bookings.</p></div>
-        <a routerLink="/register/partner">Get started <span aria-hidden="true">→</span></a>
-      </section>
-    }
-  `,
+  templateUrl: 'home.html',
 })
 export default class Home {
   protected access = inject(GuestAccess);
-  protected cities = toSignal(inject(CatalogService).listCities('', undefined, 0, 10).pipe(catchError(() => of(null))));
-  protected highlights = [
-    { photo:'/bright-hotel.png', title:'Choose your room', copy:'Compare room photos, amenities and space for everyone in your group.' },
-    { photo:'/sunlit-boutique.png', title:'Know the full price', copy:'See nightly rates, taxes and the total for all your rooms before you book.' },
-    { photo:'/coastal-resort.png', title:'Keep your plans together', copy:'Find your booking, check payment details and manage your stay in My Trips.' },
+  private discovery = inject(Discovery);
+  private catalog = inject(CatalogService).listCities('', undefined, 0, 10).pipe(
+    switchMap(page => {
+      const first = page.items ?? [];
+      if ((page.totalElements ?? 0) <= first.length) return of(first);
+      const missing = destinations.filter(place => !first.some(city => matches(city, place)));
+      if (!missing.length) return of(first);
+      return forkJoin(missing.map(place => this.discovery.cities(place.name).pipe(
+        map(cities => cities.filter(city => matches(city, place))),
+        catchError(() => of([] as City[])),
+      ))).pipe(map(extra => first.concat(extra.flat())));
+    }),
+    map(cities => cities.filter(city => city.id && city.active !== false)),
+    catchError(() => of([] as City[])),
+    shareReplay({bufferSize:1, refCount:true}),
+  );
+  protected cities = toSignal(this.catalog, {initialValue:[] as City[]});
+  protected destinations = destinations;
+  protected match(place:typeof destinations[number]) {
+    return this.cities().find(city => matches(city, place));
+  }
+  protected shortcuts = toSignal(this.catalog.pipe(map(cities => cities.filter(city =>
+    !destinations.some(place => matches(city, place))
+  ).slice(0,6))));
+  // A single priced example search. Changes to the main form never rewrite these dates or prices.
+  protected featured = toSignal(this.catalog.pipe(switchMap(cities => {
+    const city = cities[0];
+    if (!city) return of(null);
+    const {checkIn,checkOut} = defaults();
+    const query = {cityId:city.id,checkIn,checkOut,room:['2,0'],sort:'rating,desc'};
+    return this.discovery.results(convertToParamMap(query)).pipe(
+      map(page => page.items.length ? {city,query,hotels:page.items.slice(0,3)} : null),
+      catchError(() => of(null)),
+    );
+  })));
+  protected ideas = [
+    { photo:'/bright-hotel.png', title:'A trip with family', copy:'Enter adults and children for each room to compare options that fit your group.' },
+    { photo:'/sunlit-boutique.png', title:'A working visit', copy:'Filter for the amenities you need and check the address against your plans.' },
+    { photo:'/coastal-resort.png', title:'A weekend away', copy:'Compare the full weekend price and read what recent guests liked about their stay.' },
   ];
 }

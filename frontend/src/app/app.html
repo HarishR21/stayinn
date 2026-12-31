@@ -12,7 +12,7 @@
     <button class="toggle" autofocus (click)="drawer.close()">Close menu</button>
     @if(portal()){ <nav class="tools" aria-label="Workspace"><ng-container [ngTemplateOutlet]="links" /></nav> }
   </dialog>
-  <a routerLink="/" aria-label="StayInn home"><img src="/stayinn.png" alt="StayInn" /></a>
+  <a #logo routerLink="/" aria-label="StayInn home"><img src="/stayinn.png" alt="StayInn" /></a>
   <nav aria-label="Main">
     <a class="explore" routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{exact:true}">Explore stays</a>
     @if (access.signedIn()) {
@@ -57,11 +57,28 @@
       <ng-container [ngTemplateOutlet]="links" />
     </nav>
   }
-  <main #content id="content" tabindex="-1"><router-outlet /></main>
+  <main #content id="content" tabindex="-1"><router-outlet (activate)="pageChanged(logo)" /></main>
 </div>
 <footer>
-  <span>© StayInn</span>
-  <a routerLink="/about">About</a>
-  @if(!access.signedIn()){ <a routerLink="/register/partner">Become a partner</a> }
-  <a href="/swagger-ui.html">API documentation <span aria-hidden="true">↗</span></a>
+  <div><strong>StayInn</strong><p>Find your place. Feel at home.</p><small>© StayInn</small></div>
+  <div>
+    <strong>Explore</strong>
+    <a routerLink="/">Search for hotels</a>
+    <a routerLink="/about">About</a>
+  </div>
+  @if(!access.signedIn()){
+    <div><strong>Your stay</strong>
+      <a routerLink="/login">Access your bookings</a>
+      <a routerLink="/register">Join StayInn</a>
+    </div>
+  } @else if(!access.restricted()){
+    <div><strong>Your account</strong>
+      <a routerLink="/profile">Account settings</a>
+      <a routerLink="/notifications">Recent updates</a>
+    </div>
+  }
+  <div><strong>Resources</strong>
+    @if(!access.signedIn()){ <a routerLink="/register/partner">Become a partner</a> }
+    <a href="/swagger-ui.html">API documentation <span aria-hidden="true">↗</span></a>
+  </div>
 </footer>

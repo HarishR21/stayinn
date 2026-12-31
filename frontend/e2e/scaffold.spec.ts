@@ -14,7 +14,7 @@ for (const width of [360, 768, 1440]) {
     await page.getByRole('link', { name: 'About', exact: true }).click();
     await expect(page).toHaveURL(/\/about$/);
     await page.reload();
-    await expect(page.getByRole('heading')).toContainText('From check-in');
+    await expect(page.getByRole('heading',{level:1})).toContainText('From check-in');
   });
 }
 

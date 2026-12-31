@@ -3,7 +3,7 @@ import { GuestAccess } from './core/guest-access';
 import { ApiErrors } from './core/api-errors';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 @Component({
   selector: 'app-root',
@@ -28,6 +28,21 @@ export class App {
     ['/admin/reports','Reports'],
     ...(this.access.session()?.manualJobs ? [['/admin/jobs','Scheduled jobs']] : []),
   ] : [['/partner/hotels','My hotels'], ['/partner/hotels/new','List another hotel']]);
+  private router = inject(Router);
+  private initial = true;
+
+  protected pageChanged(logo: HTMLAnchorElement) {
+    if (this.initial) {
+      this.initial = false;
+      return;
+    }
+    // A link in the footer can open a shorter page. Start at the new page header.
+    window.scrollTo(0, 0);
+    if (this.router.routerState.snapshot.root.firstChild?.routeConfig?.path === '') {
+      logo.focus({preventScroll:true});
+    }
+  }
+
   constructor() { void this.access.refresh(); }
   protected readonly errors = inject(ApiErrors);
 }

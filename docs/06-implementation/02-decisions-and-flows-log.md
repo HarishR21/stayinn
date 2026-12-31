@@ -283,6 +283,7 @@ Fast-read summary of **locked decisions** and **critical flows/invariants** for 
 | DEC-274 | 2026-12-31 | Notification center | Show recent messages in the shared bell and ten per page at /notifications. Poll every 30 seconds without extending idle sessions. Keep restricted Partners on their application page. | DEC-153 and BR-NTF-03. Recheck current permissions on linked resources. |
 | DEC-275 | 2026-12-31 | Scheduled work | Share eligibility and run history across automatic and private Admin sweeps. Restore 30-second date change expiry. Keep prompt first refund submission separate from five-minute reconciliation. | DEC-154/155 and DEC-273. Admin requests preserve SYSTEM booking attribution. |
 | DEC-276 | 2026-12-31 | UI enhancement | Harish R approved the enhance branch before US01-02. Retain DEC-186 through DEC-193, existing APIs and role boundaries. Start with Guest discovery, then booking and accounts, Partner and Admin. Use repository photos and keep the sourcing checklist local. | No deployment or release testing scope change. |
+| DEC-277 | 2026-12-31 | Guest page content | Use the four supplied temporary JPEGs on enhance. A city photo is editorial until a name and state match an active catalog destination. Feature up to three live results for one city with explicit dates, room count, occupancy and GST-inclusive totals. | Keep account and operational guidance role-specific. No changes to booking rules. |
 
 See [authentication flows and permissions](../02-requirements/03-auth-and-rbac-matrix.md) for DEC-033 through DEC-050.
 

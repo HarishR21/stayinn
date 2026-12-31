@@ -352,3 +352,7 @@ UI-08/09 · Partner and Admin navigation, hotel controls, desk, availability, ta
 
 UI-10 · Frontend at 58d077c with updated coverage and test assertions. Angular passed 135/135 in 24 files. Line coverage was 3262/3444 (94.71%). Compose rebuilt the local frontend and infrastructure/deploy.ps1 -SmokeOnly passed all four routes. Home fit at 320/360/768/1024/1440 px. Chromium passed 15 enabled cases with nine opt-in skips, including seven interface.spec.ts cases. See ERR-050. No backend code or API changes.
 Isolated Chromium passed TC-US03-02/03, TC-US05-02, TC-US06-01/02 and TC-US09-01 on stayinn-catalog. Stopped all five isolated services with volumes preserved. The five regular services remained healthy. Three gated payment journeys, restarts, hosted checks and release-only checks were outside this run.
+
+## UI content and imagery · 2026-12-31 · Harish R
+
+Second pass on enhance from c971129, DEC-277. See frontend/src/app/features/home.html, home.ts, booking-guide.ts and about.ts. Four temporary JPEGs support the homepage and city cards. Additional city lookups resolve photographed destinations beyond page one. A single availability search uses the first active catalog city and default one-night stay for two adults. No results or a failed lookup hides featured listings. The FAQ and editorial sections stay available. The local sourcing checklist remains untracked.

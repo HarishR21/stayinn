@@ -27,7 +27,11 @@ dialog button { margin-left:1rem; }
 @media(max-width:380px) { header:has(.toggle.mobile) img { width:5.7rem; } .toggle { padding:0 .35rem; } }
 router-outlet { display:none; }
 footer { padding-block:2rem; background:var(--wash); font-size:.86rem; color:var(--muted); }
-footer span:first-child { margin-right:auto; color:var(--ink); }
+footer { display:grid; grid-template-columns:2fr repeat(3,1fr); align-items:start; gap:1.5rem; border-top:1px solid var(--line); }
+footer div { display:grid; gap:.3rem; font-weight:450; }
+footer strong { color:var(--ink); margin-bottom:.45rem; font-size:.96rem; }
+footer a { padding-block:.3rem; }
+footer small { margin-top:.5rem; }
 @media(max-width:800px) {
   header,nav { font-size:.85rem; gap:.85rem; }
   header img { width:8rem; }
