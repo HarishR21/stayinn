@@ -6,7 +6,7 @@ import { BookingsService, Trip, TripPage } from '../../api';
 
 @Component({
   imports:[Rupees, StayDate, GuestStatus,RouterLink],
-  styleUrls:['./trips.css'],
+  styleUrls:['./trips.css','./trip-cards.css'],
   template:`
     <h1>My Trips</h1>
     <p>View your booking details, payments and past stays.</p>

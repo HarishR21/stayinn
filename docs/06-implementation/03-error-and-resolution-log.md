@@ -260,3 +260,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-058 - Guest display expectations after the wording update
 
 2026-12-31 · Harish R · Four Angular assertions still expected a guest Swagger link, uppercase refund state or ungrouped search price. Check the Booking FAQs link, absence of developer navigation and exact formatted refund and hotel totals. The existing scaffold browser test still checks direct API documentation access.
+
+### ERR-059 - Shared booking stylesheet exceeded the warning budget
+
+2026-12-31 · Harish R · The production build warned about 4.39 kB of CSS shared between My Trips, payment details and date changes. Load the list layout only in Trips and keep the existing style budget.
