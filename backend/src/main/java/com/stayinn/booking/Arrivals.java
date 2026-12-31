@@ -24,7 +24,13 @@ public class Arrivals {
     public enum Tender { CASH, UPI, CARD }
     public record DeskPayment(@NotNull @Pattern(regexp="[0-9]{1,18}\\.[0-9]{2}") String amount,
         @NotNull Tender method,@Size(max=80) String reference) {}
-    public record Assignment(@NotNull UUID commitmentId,@NotNull UUID roomId) {}
+    public record Assignment(@NotNull UUID commitmentId,@NotNull UUID roomId,
+                             List<@NotBlank @Size(max=100) String> occupants) {
+        public Assignment(UUID commitmentId,UUID roomId) { this(commitmentId,roomId,List.of()); }
+        public Assignment {
+            occupants=occupants==null?List.of():occupants;
+        }
+    }
     public record CheckIn(@NotNull Integer version,@NotEmpty @Size(max=4) List<@NotNull @Valid Assignment> assignments,
                           @Valid DeskPayment payment) {}
     public record DeskResult(String state,Instant occurredAt,UUID receiptId) {}
@@ -72,6 +78,18 @@ public class Arrivals {
         for(var pair:input.assignments)
             if(chosen.put(pair.commitmentId,pair.roomId)!=null) throw new AuthFailure(400,"VALIDATION_FAILED");
         rooms.plan(hotel,id,List.of(),chosen);
+        for(var pair:input.assignments) {
+            if(pair.occupants.isEmpty()) continue;
+            int capacity=db.sql("select adults+children from room_commitment where id=? and booking_id=? and fixed")
+                .params(pair.commitmentId,id).query(Integer.class).single();
+            if(pair.occupants.size()>capacity) throw new AuthFailure(400,"VALIDATION_FAILED");
+            int position=0;
+            for(String name:pair.occupants) {
+                if(name.chars().anyMatch(Character::isISOControl)) throw new AuthFailure(400,"VALIDATION_FAILED");
+                db.sql("insert into room_occupant(commitment_id,position,full_name) values (?,?,?)")
+                    .params(pair.commitmentId,++position,name.strip()).update();
+            }
+        }
         var now=eligible(stay);
         var receipt=collect(actor,id,stay,input.payment,now);
         db.sql("""
