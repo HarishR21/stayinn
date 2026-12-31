@@ -1,0 +1,73 @@
+<div class="actions">
+  <h2>Room types and inventory</h2>
+  <strong class="total" aria-live="polite">{{total()}} {{total()===1?'room':'rooms'}} across {{types().length}} {{types().length===1?'type':'types'}}</strong>
+</div>
+<p class="lead">Create a type for each combination of room features and nightly rate. Add the actual room numbers for each type.</p>
+@for(type of types(); track type; let index=$index) {
+  @let draft=drafts().get(type);
+  <section class="panel" [attr.aria-label]="'Room type '+(index+1)">
+    <div class="actions">
+      <h3>Type {{index+1}} · {{type.name || 'New room type'}}</h3>
+      <strong>{{type.rooms.length}} {{type.rooms.length===1?'room':'rooms'}} added</strong>
+      @if(types().length>1){<button class="link error" (click)="remove(index)">Remove type</button>}
+    </div>
+    <div class="fields">
+      <label>Room type name<input required maxlength="120" placeholder="Deluxe" [(ngModel)]="type.name" /></label>
+      <label>Nightly rate (₹)<input required inputmode="decimal" pattern="[0-9]{1,13}([.][0-9]{1,2})?" [(ngModel)]="type.price" /></label>
+    </div>
+    <fieldset class="inventory" (keydown.enter)="onEnter($event, type)" (input)="draft.error=''">
+      <legend>Physical rooms</legend>
+      <div class="modes">
+        <button [attr.aria-pressed]="!draft.manual" (click)="draft.switchMode(false)">Number in order</button>
+        <button [attr.aria-pressed]="draft.manual" (click)="draft.switchMode(true)">Custom numbers</button>
+      </div>
+      <div class="columns">
+        @if(draft.manual){
+          <label class="custom">Room numbers<input placeholder="001..003, G01, A-101" [(ngModel)]="draft.custom" /></label>
+        } @else {
+          <div>
+            <label [for]="'count-'+index">Number of rooms</label>
+            <div class="counter">
+              <button aria-label="Decrease room count" [disabled]="!draft.count || draft.count<=1"
+                (click)="draft.count=draft.count-1; draft.error=''">−</button>
+              <input [id]="'count-'+index" type="number" min="1" max="500" required [(ngModel)]="draft.count" />
+              <button aria-label="Increase room count" [disabled]="draft.count>=500"
+                (click)="draft.count=draft.count+1; draft.error=''">+</button>
+            </div>
+          </div>
+          <label>Starting room number<input inputmode="numeric" placeholder="101" [(ngModel)]="draft.start" /></label>
+        }
+        <label>Floor (optional)<input maxlength="40" placeholder="Ground" [(ngModel)]="draft.floor" /></label>
+      </div>
+      <small>{{draft.manual?'Separate numbers with commas. Use 001..010 for a range.':'Enter the first room number. Leading zeros are kept.'}} Add up to 500 at once.</small>
+      <div class="actions mt-3">
+        <button class="add" (click)="draft.add(types())">Add rooms</button>
+        @if(draft.pending || draft.error){<button class="link" (click)="draft.clear()">Clear entry</button>}
+        @if(!draft.manual && draft.range){<span aria-live="polite">Preview · {{draft.range.replace('..',' – ')}}</span>}
+      </div>
+      @if(draft.error){<p class="error" role="alert">{{draft.error}}</p>}
+      <p class="assigned" aria-live="polite">{{type.rooms.length}} {{type.rooms.length===1?'room':'rooms'}} added to this type</p>
+      <div class="choices">
+        @for(room of type.rooms;track room.number;let i=$index){
+          <button class="badge" [attr.aria-label]="'Remove room '+room.number" (click)="type.rooms.splice(i,1); draft.error=''">
+            {{room.number}} @if(room.floor){ · Floor {{room.floor}} } ×
+          </button>
+        }
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Guest limits per room</legend>
+      <div class="columns">
+        <label>Maximum occupancy<input type="number" min="1" required [ngModel]="type.occupancy" (ngModelChange)="draft.occupancy($event)" /></label>
+        <label>Maximum adults<input type="number" min="0" required [max]="type.occupancy!" [(ngModel)]="type.adults" (ngModelChange)="draft.adultsEdited=true" /></label>
+        <label>Maximum children<input type="number" min="0" required [max]="type.occupancy!" [(ngModel)]="type.children" (ngModelChange)="draft.childrenEdited=true" /></label>
+      </div>
+      <small>Adults and children together must fit within maximum occupancy. Each limit can be lower.</small>
+      @if(capacityError(type);as problem){<p class="error" role="alert">{{problem}}</p>}
+    </fieldset>
+    <label>Room description<textarea required maxlength="3000" rows="3" [(ngModel)]="type.description"></textarea></label>
+    <amenity-options [options]="options()" [selected]="type.amenities"/>
+    <hotel-photos [items]="type.images"/>
+  </section>
+}
+<button class="link" (click)="addType()">+ Add room type</button>

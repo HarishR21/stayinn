@@ -27,7 +27,7 @@ Updated 2026-12-31 | Planning baseline v1.0 approved | Application delivery due 
 
 ## Implementation queue
 
-**Next** Harish R reviews the second UI pass on enhance before merge. See DEC-277 and SES-052. Keep US01-02 after enhancement.
+**Next** Continue Partner UI review on enhance after the Add Hotel changes. See DEC-278 and SES-053. Keep US01-02 after enhancement.
 
 | Stories | State | Evidence and next action |
 |---|---|---|
@@ -360,3 +360,7 @@ Second pass on enhance from c971129, DEC-277. See frontend/src/app/features/home
 Guest and workspace content · features/search and stay expose amenity lists, capacity comparisons, policies and empty search recovery. Auth and My Trips explain next actions. Notifications group each page by local day. Partner onboarding retains profile access, queues explain review scope and reports distinguish room-nights from arrivals. Angular passed 136/136 (3344/3534 lines, 94.62%). Production frontend built and infrastructure/deploy.ps1 -SmokeOnly passed four HTTPS checks. The running frontend contains the four new JPEGs and excludes test fixtures and collages.
 
 At 4365639, npx.cmd playwright test e2e --workers=1 passed 17 enabled cases. The isolated catalog, coupons, hotel and reviews suites passed TC-US03-02/03, TC-US05-02, TC-US06-01/02 and TC-US09-01. Three gated online payment journeys were skipped. Stopped stayinn-catalog with volumes preserved and confirmed all five stayinn-local services healthy. See SES-052 and ERR-051.
+
+## Partner Add Hotel and correction wizard · Harish R · 2026-12-31
+
+On enhance from ff6711d. DEC-278 and ERR-052 cover BR-CAT-05/06/07 and BR-SRC-01. See frontend/src/app/features/hotel/room-draft.ts, rooms.html, wizard.ts and photos.ts. npm.cmd test -- --watch=false --coverage passed 141 tests with 3414/3579 lines (95.38%). Isolated e2e/hotel.spec.ts passed TC-US03-03 and TC-US05-02 before the final validation message adjustment. Final Chromium e2e/room-wizard.spec.ts verified generated and custom numbers, collisions, immediate warning clearance, removal, occupancy preservation, review and Back with a simulated Partner. Checked 320/360/768/1440 px. Production frontend, five local services and four HTTPS smoke checks passed.

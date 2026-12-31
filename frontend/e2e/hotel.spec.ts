@@ -96,7 +96,7 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
   await fill('Room type name','Suite');
   await fill('Nightly rate','4500.50');
   await fill('Room description','Sea view');
-  await fill('Total occupancy','8');
+  await fill('Maximum occupancy','8');
   await expect(page.getByLabel('Maximum adults')).toHaveValue('8');
   await expect(page.getByLabel('Maximum children')).toHaveValue('8');
   await fill('Maximum children','4');
@@ -105,7 +105,17 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
   const commission=process.env.STAYINN_COMMISSION_TEST==='1';
   await page.getByLabel('Room photos').setInputFiles((commission||process.env.STAYINN_DESK_TEST==='1') && existsSync(deskImage)
     ?deskImage:'public/bright-hotel.png');
-  await fill('Room numbers','001..003, G01, A-101');
+  await fill('Maximum occupancy','9');
+  await expect(page.getByLabel('Maximum children')).toHaveValue('4');
+  await fill('Maximum occupancy','8');
+  await fill('Starting room number','001');
+  await button(page,'Increase room count').click();
+  await button(page,'Increase room count').click();
+  await expect(page.getByText('Preview · 001 – 003')).toBeVisible();
+  await button(page,'Add rooms').click();
+  await expect(page.getByText('3 rooms added',{exact:true})).toBeVisible();
+  await button(page,'Custom numbers').click();
+  await fill('Room numbers','G01, A-101');
   await button(page,'Add rooms').click();
   await fits(page);
   await next();
@@ -133,7 +143,11 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
   await page.reload();
   await page.getByRole('link',{name:'Correct listing'}).click();
   await fill('Street address','12 Quay Road');
-  await next(); await next(); await next();
+  await next(); await next();
+  await expect(page.getByLabel('Maximum occupancy')).toHaveValue('8');
+  await expect(page.getByLabel('Maximum children')).toHaveValue('4');
+  await expect(page.getByText('5 rooms added',{exact:true})).toBeVisible();
+  await next();
   await button(page,'Resubmit hotel').click();
   await status(page,'Pending Approval');
   await admin.reload();
@@ -446,7 +460,7 @@ test('TC-US03-03 Submit, reject, correct and publish a hotel',async ({page,brows
     await fill('Room type name','Single');
     await fill('Nightly rate','1200');
     await fill('Room description','Quiet');
-    await fill('Room numbers','01');
+    await fill('Starting room number','01');
     await button(page,'Add rooms').click();
     await next();
     await button(page,'Submit hotel').click();

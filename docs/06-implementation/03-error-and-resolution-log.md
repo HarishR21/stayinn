@@ -232,3 +232,7 @@ US05-01 repeated the local certificate and parallel startup issues. Set NODE_EXT
 ### ERR-051 - Navigation and selectors after adding page content
 
 2026-12-31 · Harish R · partner.spec.ts unit coverage caught the missing profile shortcut on the empty portfolio. Keep it alongside first-listing guidance. The browser Partner test matched new explanatory text instead of the disclosure, so target the history summary. Scope hotel occupancy to stay-search now that FAQs use summaries too. After sign-out the longer homepage put Sign in beyond the keyboard test’s traversal. app.ts returns focus to the logo on later home activations. registration.spec.ts verifies focus without increasing the tab limit. Angular 136/136 and Chromium 17/17 enabled passed.
+
+### ERR-052 - Room count and occupancy in the listing wizard
+
+2026-12-31 · Harish R · The type count was read-only and Add rooms appeared after photos. Changing total occupancy overwrote both guest limits. In features/hotel/rooms.html, room-draft.ts and wizard.ts, put numbering beside type details, preserve customized limits and show incomplete batch errors at the controls. Keep draft state outside the listing request. See room-draft.spec.ts and e2e/room-wizard.spec.ts.

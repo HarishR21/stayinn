@@ -40,6 +40,15 @@ export class Photos {
 @Component({
   selector:'hotel-photos',
   styleUrls:['../auth/auth.css','../auth/accounts.css','./hotel.css'],
+  styles: `
+    input[type=file] { background:var(--wash); border:1px dashed #6684a7; padding:1rem; }
+    input::file-selector-button { color:var(--action); font-weight:650; margin-right:.6rem; cursor:pointer; }
+    .gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,12rem),1fr)); }
+    figure { border:1px solid var(--line); border-radius:.9rem; padding:.45rem; }
+    .gallery img { width:100%; height:9rem; object-fit:cover; }
+    figure strong { color:var(--action); padding:.45rem; }
+    .link { font-size:.9rem; min-height:44px; }
+  `,
   template:`
     <label>{{hotel() ? 'Hotel photos' : 'Room photos (optional)'}}
       <input type="file" multiple accept="image/jpeg,image/png,image/webp" #picker
@@ -48,6 +57,7 @@ export class Photos {
     <small>{{hotel() ? '1–10 photos. The first photo is the cover.' : 'Up to 5 photos.'}}
       JPEG, PNG or WebP · 5 MB each · up to 4096 × 4096 px</small>
     @if (error()) { <p role="alert" class="error">{{error()}}</p> }
+    <small aria-live="polite">{{items().length}} of {{limit()}} photos selected</small>
     <div class="gallery">
       @for (key of items(); track key; let i=$index) {
         <figure>

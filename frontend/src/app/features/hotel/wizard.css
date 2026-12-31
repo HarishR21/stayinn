@@ -1,0 +1,14 @@
+ol { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.6rem; margin:1.5rem 0 1rem; }
+li { display:flex; align-items:center; gap:.6rem; padding:.75rem 0; border-bottom:3px solid var(--line); font-weight:600; color:var(--muted); }
+li span { display:grid; place-items:center; border-radius:50%; width:2rem; height:2rem; background:white; flex:none; }
+[aria-current=step] { color:var(--action); border-color:var(--action); }
+[aria-current=step] span { background:var(--action); color:white; }
+.done { border-color:#10735e; color:#085936; }
+.done span { background:#d7f5e9; }
+.review { padding:1.5rem; border-radius:1rem; color:white; background:var(--ink); }
+.review p { margin-top:.55rem; }
+.review p:first-of-type { font-weight:700; }
+@media(max-width:760px) {
+  li { flex-direction:column; text-align:center; font-size:.8rem; }
+  ol { gap:.35rem; }
+}

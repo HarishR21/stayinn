@@ -349,3 +349,8 @@ Short chronological log so each new Codex conversation knows where the previous 
 - On enhance from c971129, 4f496b6 adds destination photos, live stay examples, About and FAQs. 4365639 updates search, rooms, accounts, trips, inbox and operational guidance. See DEC-277 and ERR-051.
 - Angular passed 136/136 with 94.62% line coverage. Production frontend, four HTTPS routes, 17 regular and six isolated Chromium checks passed. Three gated payment journeys were skipped. Local services healthy, isolated catalog stopped with volumes retained.
 - Harish R reviews the second pass before merge. Keep the local image checklist, collages and room fixtures untracked. Replace the four temporary JPEGs with approved final photos before publication. US01-02 stays after UI work and before EP-11. Keep EP-03/04 image boundaries and EP-05 burst checks for release testing.
+
+### SES-053 - 2026-12-31 - Partner room inventory and occupancy · Harish R
+
+- Continue UI enhancement on enhance. Wizard step 3 supports consecutive or custom room batches. Add rooms updates the physical count. Edited category limits and corrected listing limits survive occupancy changes. See DEC-278, ERR-052 and frontend/e2e/room-wizard.spec.ts.
+- Angular 141 passed, two isolated hotel journeys and the focused wizard browser check passed. See 01-implementation-status.md for verification scope. Isolated catalog stopped with volumes preserved. No API changes. Keep US01-02 after UI review and preserve release-only image and search burst checks. No push or merge.
