@@ -36,12 +36,12 @@ public class AccountService {
     AccountPage list(String search, String role, String state, int page, int size, String sort) {
         if (page < 0 || !Set.of(10,25,50).contains(size) || search.length()>254 ||
             !Set.of("fullName,asc","fullName,desc").contains(sort) ||
-            !Set.of("","GUEST","PARTNER","ADMIN").contains(role) ||
+            !Set.of("","ALL","GUEST","PARTNER","ADMIN").contains(role) ||
             !Set.of("","ACTIVE","DEACTIVATED","PENDING_APPROVAL","REJECTED").contains(state))
             throw new AuthFailure(400,"VALIDATION_FAILED");
         String where = """
              from account where role in ('GUEST','PARTNER','ADMIN')
-             and (:role='' or role=:role) and (:state='' or status=:state)
+             and ((:role='' and role<>'ADMIN') or :role='ALL' or role=:role) and (:state='' or status=:state)
              and (strpos(lower(full_name),lower(:q))>0 or strpos(email,lower(:q))>0)
             """;
         var filters = Map.of("role",role,"state",state,"q",search.strip());

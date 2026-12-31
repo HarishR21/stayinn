@@ -46,7 +46,7 @@ Commas mean any listed caller subject to the stated conditions. Preserve DEC-029
 | API-USR-01 | GET | `/api/v1/users/me` | Member | Read own profile. |
 | API-USR-02 | PATCH | `/api/v1/users/me` | Member | Change own name and mobile only. |
 | API-USR-03 | POST | `/api/v1/users/me/change-password` | Member | Verify current password, replace it and revoke all sessions. |
-| API-USR-04 | GET | `/api/v1/users` | A | Find Guest and Partner accounts for administration. Admin rows are read-only. |
+| API-USR-04 | GET | `/api/v1/users` | A | Find Guest and Partner accounts for administration. Use role=ALL or role=ADMIN to include read-only Admin rows. Default search stays limited to Guests and Partners. |
 | API-USR-05 | POST | `/api/v1/users/{userId}/deactivate` | G, P, A | Deactivate self or an eligible Guest or Partner as Admin. Enforce FR-AUT-06. |
 | API-USR-06 | POST | `/api/v1/users/{userId}/reactivate` | A | Restore an eligible Guest or Partner account. Leave hotel suspension intact. |
 | API-PRT-01 | GET | `/api/v1/partner-applications/mine` | Applicant | Read own status and any rejection reason. |

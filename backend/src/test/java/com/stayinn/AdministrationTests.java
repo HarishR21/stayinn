@@ -190,6 +190,12 @@ class AdministrationTests {
         mvc.perform(get(root+"users").cookie(admin).param("size","100")).andExpect(status().isBadRequest());
         mvc.perform(get(root+"users").cookie(admin).param("search",adminId.toString()))
             .andExpect(jsonPath("$.totalElements").value(0));
+        for (var role:List.of("ADMIN","ALL")) {
+            mvc.perform(get(root+"users").cookie(admin).param("search",adminId.toString()).param("role",role))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].role").value("ADMIN"))
+                .andExpect(jsonPath("$.items[0].passwordHash").doesNotExist());
+        }
         send(invite,null,invitation(recipient)).andExpect(status().is4xxClientError());
         send(invite,partner,invitation(recipient)).andExpect(status().isForbidden());
         mvc.perform(post(root+invite).cookie(admin)).andExpect(status().isForbidden());

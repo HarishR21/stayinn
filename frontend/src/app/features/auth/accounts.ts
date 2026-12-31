@@ -47,7 +47,7 @@ export default class Accounts {
     this.busy.set(true);
     this.error.set('');
     try {
-      const data = await firstValueFrom(this.api.listAccounts(search.trim(),role,status,page,size));
+      const data = await firstValueFrom(this.api.listAccounts(search.trim(),role || 'ALL',status,page,size));
       this.result.set(data);
     } catch (e:any) {
       this.result.set(null);

@@ -33,7 +33,7 @@
         <tbody>
           @for (row of data.items; track row.id) {
             <tr>
-              <td><button class="font-bold text-blue-800 cursor-pointer" (click)="info.showModal()">{{row.fullName}}</button><small>{{row.email}}</small>
+              <td><button class="font-semibold text-blue-800 cursor-pointer" (click)="info.showModal()">{{row.fullName}}</button><small>{{row.email}}</small>
                 <dialog #info class="sheet" aria-label="Account details">
                   <button class="link" (click)="info.close()">Close</button>
                   <h2>{{row.fullName}}</h2><p>{{row.email}}</p>
